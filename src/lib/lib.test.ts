@@ -1,0 +1,185 @@
+import { describe, expect, it } from "vitest";
+import {
+  firstResponseHours, median, resolutionDays, segments, waitPareto,
+} from "./analytics";
+import { detectTags, rankAssignees, similarity, type HistoryItem, type Query } from "./assign";
+import { DAY, HOUR, NOW_MS, PEOPLE, generateDataset } from "./generate";
+import { mailDraft, reminderFor } from "./reminders";
+import type { StatusName, Ticket } from "./types";
+
+/** Elle kurulan ticket: adımlar [durum, saat]. Hesabı kağıtta yapabilmek için. */
+function make(key: string, created: number, steps: [StatusName, number][], over: Partial<Ticket> = {}): Ticket {
+  let t = created;
+  let prev: StatusName | null = null;
+  const transitions = steps.map(([to, h]) => {
+    const x = { from: prev, to, at: t };
+    prev = to;
+    t += h * HOUR;
+    return x;
+  });
+  return {
+    key, summary: "Test talebi", module: "Dashboard", customer: "EDAŞ-A", priority: "Medium",
+    effortDays: 2, scoped: false, tags: [], created, assignee: null, transitions, ...over,
+  };
+}
+
+const T0 = NOW_MS - 30 * DAY;
+
+describe("süre hesabı (elle hesaplanan 3 ticket)", () => {
+  // A: destek 10 sa, analiz 6 sa, müşteri 50 sa, analiz 4 sa, Done → toplam 70 sa
+  const a = make("A", T0, [["Waiting for Support", 10], ["In Analyze", 6], ["Waiting for Customer", 50], ["In Analyze", 4], ["Done", 0]]);
+  // B: destek 120 sa (Highest), analiz 8 sa, hâlâ analizde
+  const b = make("B", T0, [["Waiting for Support", 120], ["In Analyze", 8]], { priority: "Highest" });
+  // C: destek 2 sa, müşteri 337 sa (14 gün + 1 sa), iptal
+  const c = make("C", T0, [["Waiting for Support", 2], ["Waiting for Customer", 337], ["Cancelled", 0]]);
+
+  it("A: ilk dönüş 10 sa, çözüm 70 sa", () => {
+    expect(firstResponseHours(a, NOW_MS)).toBe(10);
+    expect(resolutionDays(a)).toBeCloseTo(70 / 24, 6);
+  });
+  it("A: durum başına süreler doğru", () => {
+    const hrs = Object.fromEntries(segments(a, NOW_MS).map((s) => [s.status + s.start, s.hours]));
+    expect(Object.values(hrs).slice(0, 4)).toEqual([10, 6, 50, 4]);
+  });
+  it("B: açık talepte süre 'şimdi'ye kadar sayılır", () => {
+    const segs = segments(b, NOW_MS);
+    expect(segs[1].open).toBe(true);
+    expect(segs[1].hours).toBeCloseTo((NOW_MS - (T0 + 120 * HOUR)) / HOUR, 6);
+    expect(firstResponseHours(b, NOW_MS)).toBe(120);
+  });
+  it("C: iptal kaydı 14 günü aşan beklemenin sonunda", () => {
+    expect(resolutionDays(c)).toBeNull();
+    expect(segments(c, NOW_MS)[1].hours).toBe(337);
+  });
+  it("Pareto: kümülatif oran 1'e ulaşır ve azalan sıralıdır", () => {
+    const p = waitPareto([a, b, c], NOW_MS);
+    expect(p[p.length - 1].cumulative).toBeCloseTo(1, 9);
+    for (let i = 1; i < p.length; i++) expect(p[i - 1].totalHours).toBeGreaterThanOrEqual(p[i].totalHours);
+    expect(p[0].status).toBe("Waiting for Customer"); // 50 + 337
+  });
+  it("medyan: çift ve tek sayıda", () => {
+    expect(median([1, 3, 2])).toBe(2);
+    expect(median([1, 2, 3, 4])).toBe(2.5);
+    expect(median([])).toBeNull();
+  });
+});
+
+describe("hatırlatma sınırları (7., 10., 14. gün)", () => {
+  const waiting = (hours: number) =>
+    make("R", NOW_MS - hours * HOUR, [["Waiting for Customer", 99999]]);
+  const stageAt = (hours: number) => reminderFor(waiting(hours), NOW_MS)!;
+
+  it("6,9 gün: henüz hatırlatma yok", () => {
+    const r = stageAt(6.9 * 24);
+    expect(r.stage).toBe("yeni");
+    expect(r.due).toEqual([]);
+    expect(r.next?.day).toBe(7);
+  });
+  it("tam 7. gün: ilk hatırlatma zamanı gelmiş", () => {
+    const r = stageAt(7 * 24);
+    expect(r.stage).toBe("d7");
+    expect(r.due).toEqual([7]);
+  });
+  it("tam 10. gün: ikinci hatırlatma", () => {
+    expect(stageAt(10 * 24).stage).toBe("d10");
+    expect(stageAt(10 * 24).due).toEqual([7, 10]);
+  });
+  it("13,9 gün: hâlâ son güne ulaşmadı", () => {
+    const r = stageAt(13.9 * 24);
+    expect(r.stage).toBe("d10");
+    expect(r.daysLeft).toBeCloseTo(0.1, 6);
+  });
+  it("tam 14. gün: kapanış aşaması", () => {
+    expect(stageAt(14 * 24).stage).toBe("kapanis");
+  });
+  it("müşteri kontrolünde olmayan durum için hatırlatma üretilmez", () => {
+    const t = make("X", NOW_MS - 5 * DAY, [["In Development", 99999]]);
+    expect(reminderFor(t, NOW_MS)).toBeNull();
+  });
+  it("mail taslağı talep no, gün ve kalan günü içerir", () => {
+    const m = mailDraft(stageAt(10 * 24), 10);
+    expect(m.subject).toContain("R");
+    expect(m.body).toContain("10 gündür");
+    expect(m.body).toContain("4 gün içinde");
+    expect(mailDraft(stageAt(14 * 24), 14).body).toContain("son gün");
+  });
+});
+
+describe("atama puanı", () => {
+  const q: Query = {
+    summary: "EPİAŞ servis cevabı gecikince kayıt tekrar gönderiliyor",
+    module: "Entegrasyonlar", priority: "High", customer: "EDAŞ-A", effortDays: 3,
+    tags: detectTags("EPİAŞ servis cevabı gecikince kayıt tekrar gönderiliyor"),
+  };
+  const h = (assignee: string, over: Partial<HistoryItem> = {}): HistoryItem => ({
+    key: "H", summary: "EPİAŞ servis gecikmesi", module: "Entegrasyonlar", priority: "High", customer: "EDAŞ-A",
+    effortDays: 3, tags: ["EPİAŞ", "API", "performans"], assignee, ...over,
+  });
+
+  it("etiketler metinden bulunur (Türkçe karakter farkına dayanıklı)", () => {
+    expect(q.tags).toEqual(expect.arrayContaining(["EPİAŞ", "API", "performans"]));
+    expect(detectTags("EPIAS servisi")).toContain("EPİAŞ");
+  });
+  it("aynı iş → benzerlik 1'e yakın, farklı modül/etiket → düşük", () => {
+    const same = similarity(q, h("x", { summary: q.summary, tags: q.tags }));
+    expect(same.total).toBeGreaterThan(0.95);
+    const diff = similarity(q, h("x", { module: "Dashboard", tags: ["grafik"], summary: "Pano rengi", customer: "EDAŞ-B", effortDays: 20 }));
+    expect(diff.total).toBeLessThan(0.15);
+  });
+  it("benzer iş yapmış kişi önde; yüklü kişi puan kaybeder", () => {
+    const burak = PEOPLE.find((p) => p.name === "Burak T.")!;
+    const hist = [h("Burak T."), h("Burak T."), h("Burak T."), h("Ayşe K.", { module: "Dashboard", tags: ["grafik"], summary: "Pano" })];
+    const free = rankAssignees(q, hist, PEOPLE, {});
+    expect(free[0].person.name).toBe("Burak T.");
+    const busy = rankAssignees(q, hist, PEOPLE, { "Burak T.": burak.capacityDays });
+    const b = busy.find((r) => r.person.name === "Burak T.")!;
+    expect(b.availability).toBe(0);
+    expect(b.score).toBeLessThan(free[0].score);
+  });
+  it("puan 0–100 arasında", () => {
+    for (const r of rankAssignees(q, [h("Burak T.")], PEOPLE, {})) {
+      expect(r.score).toBeGreaterThanOrEqual(0);
+      expect(r.score).toBeLessThanOrEqual(100);
+    }
+  });
+});
+
+describe("sahte veri", () => {
+  const ds = generateDataset();
+  it("her çalıştırmada aynı (sabit seed)", () => {
+    expect(JSON.stringify(generateDataset())).toBe(JSON.stringify(ds));
+  });
+  it("tüm geçişler zamana göre sıralı ve 'şimdi'den ileri değil", () => {
+    for (const t of ds.tickets) {
+      expect(t.transitions[0].at).toBe(t.created);
+      for (let i = 1; i < t.transitions.length; i++) {
+        expect(t.transitions[i].at).toBeGreaterThanOrEqual(t.transitions[i - 1].at);
+        expect(t.transitions[i].from).toBe(t.transitions[i - 1].to);
+      }
+      expect(t.transitions[t.transitions.length - 1].at).toBeLessThanOrEqual(NOW_MS);
+    }
+  });
+  it("uç durumlar gerçekten var", () => {
+    const byNote = (s: string) => ds.tickets.find((t) => t.key === ds.edgeCases.find((e) => e.note.includes(s))!.key)!;
+    // tam 14. gün: müşteri beklemesi 336 sa sürmüş ve kayıt Done'a ulaşmış
+    const exact = byNote("tam 14. günde");
+    expect(segments(exact, NOW_MS).find((s) => s.status === "Waiting for Customer")!.hours).toBe(336);
+    expect(resolutionDays(exact)).not.toBeNull();
+    // 14 gün + 1 saat: iptal
+    const late = byNote("14 gün + 1 saat");
+    expect(late.transitions.at(-1)!.to).toBe("Cancelled");
+    // Highest 120 sa
+    expect(firstResponseHours(byNote("Highest öncelikli"), NOW_MS)).toBe(120);
+    // açık 7. gün
+    expect(reminderFor(byNote("tam 7. günü"), NOW_MS)!.stage).toBe("d7");
+    expect(reminderFor(byNote("6,9. günü"), NOW_MS)!.stage).toBe("yeni");
+    expect(reminderFor(byNote("tam 10. günü"), NOW_MS)!.stage).toBe("d10");
+    expect(reminderFor(byNote("13,9. günü"), NOW_MS)!.daysLeft).toBeCloseTo(0.1, 1);
+  });
+  it("sprint ve atama için yeterli veri var", () => {
+    const done = ds.tickets.filter((t) => t.transitions.at(-1)!.to === "Done" && t.assignee);
+    expect(done.length).toBeGreaterThan(60);
+    const ready = ds.tickets.filter((t) => t.transitions.at(-1)!.to === "Ready For Development");
+    expect(ready.length).toBeGreaterThanOrEqual(3);
+  });
+});

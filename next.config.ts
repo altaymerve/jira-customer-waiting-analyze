@@ -4,6 +4,8 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // Çok çekirdekli makinelerde 250+ talep sayfasını paralel prerender ederken bellek taşmasın.
+  experimental: { cpus: 4 },
   turbopack: {
     rules: {
       "*.css": {

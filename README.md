@@ -1,36 +1,160 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Talep Akış Analizi
 
-## Getting Started
+Jira taleplerinde **bekleme süresi ve darboğaz analizi**. MDM projesi staj çalışması.
 
-First, run the development server:
+> **Önemli:** Bu repodaki tüm veriler sahte (sentetik) veridir ve sabit bir tohumla (seed) üretilir.
+> Gerçek şirket verisi, müşteri adı ya da ekran görüntüsü içermez. Sahte veriyle bulunan sonuçlar
+> gerçek bir bulgu değildir; aracın **nasıl çalıştığını** gösterir.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Problem
+
+Jira’da açılan bir talep, kapanana kadar üç farklı tarafı bekler. Bu üç beklemenin sahibi farklıdır ve
+hangisinin ne kadar sürdüğü bugün tek bakışta görünmez:
+
+| Bekleme türü | Jira durumu | Kimin kontrolünde |
+|---|---|---|
+| Destek bekleniyor | Waiting for Support | Destek ekibi |
+| Müşteri bekleniyor | Waiting for Customer, Customer Signature, Customer Test, Waiting For Prod | Müşteri |
+| Satış bekleniyor | Waiting For Power | Satış ve müşteri |
+
+Dashboard’da ilk dönüş süresi ve çözüm süresi yükseliyor, ama **zamanın nerede kaybedildiği** belli değil.
+Bu araç, durum geçiş kayıtlarından her durumda geçen süreyi hesaplar ve darboğazı görünür kılar.
+
+## Ne Yapar
+
+| Sayfa | Cevapladığı soru |
+|---|---|
+| **Genel Bakış** | İlk dönüş ve çözüm süresi nasıl değişiyor? Zaman hangi beklemede kaybediliyor (Pareto)? Öncelik sırası işliyor mu? Hangi modül en çok bekliyor? |
+| **Atama Önerisi** | Yeni bir talep, daha önce tamamlanan işlerle kıyaslanınca kime atanmalı? |
+| **Müşteri Hatırlatmaları** | Müşteri yanıtı bekleyen hangi talep, hangi gün hatırlatma almalı (7., 10., 14. gün)? |
+| **Sprint Planı** | Geliştirmeye hazır işler kapasiteye göre kime yerleştirilebilir? |
+| **Statüler** | İki Jira akışı, üç bekleme türü ve bir talebin tam yolculuğu |
+| **Talep Detayı** | Tek bir talep hangi durumda ne kadar kaldı? |
+
+### Kurallar ve varsayımlar
+
+- Süreler **takvim saatiyle** ölçülür (iş saati değil).
+- Müşteri **14 gün** dönmezse kayıt kapanır. Hatırlatma günleri: 7, 10 ve 14 (son gün).
+- **İlk dönüş** = talebin `Waiting for Support` durumunda geçirdiği süre. Talep hâlâ destekteyse geçen süre alt sınır olarak sayılır.
+- “Ek geliştirme mi?” kararı için yazılı bir eşik yoktur; veri setinde bu tutarsızlık bilerek vardır.
+- 14 gün kuralının dört müşteri durumuna da uygulanması bir **varsayımdır**.
+- Kapsamlı işlerde sıranın `Customer Signature → Waiting For Power → analiste dönüş` olması bir **varsayımdır**.
+- Sprint başına kişi kapasitesi (adam/gün) ve devam eden işlerin kalan efor oranı birer **varsayımdır**.
+
+Bu varsayımların hangilerinin doğru olduğu mentorla doğrulanmalıdır.
+
+### Atama puanı nasıl hesaplanır
+
+Her aday için, kişinin tamamladığı işlerden talebe en çok benzeyen **3 işin** ortalaması alınır (uyum);
+az deneyimde hafifçe düşürülür. Üzerine mevcut iş yükü/kapasite oranı (müsaitlik) eklenir.
+
+```
+puan = 100 × (0,75 × uyum + 0,25 × müsaitlik)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Bir geçmiş işin talebe benzerliği:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Bileşen | Ağırlık |
+|---|---|
+| Modül aynı mı | %35 |
+| Teknik etiket örtüşmesi (Jaccard) | %25 |
+| Metin benzerliği (Jaccard) | %15 |
+| Efor yakınlığı | %15 |
+| Aynı müşteri mi | %10 |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Teknik etiketler (EPİAŞ, TEDAŞ, ERP, API, performans, yetkilendirme vb.) talep metninden anahtar
+kelimelerle çıkarılır; yanlış bulunanlar arayüzden devre dışı bırakılabilir. Bu bir **ön analizdir**,
+karar sprint toplantısındadır.
 
-## Learn More
+## Sahte Veri
 
-To learn more about Next.js, take a look at the following resources:
+[src/lib/generate.ts](src/lib/generate.ts) sabit tohumla (`seed = 20261117`) çalışır: her çalıştırmada
+aynı veri çıkar.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- 264 talep (Haziran – Kasım 2026): 240 rastgele üretilen, sprint havuzu için 10 ve 14 uç durum.
+  6 kişi, 4 modül, 5 sahte müşteri (EDAŞ-A … EDAŞ-E).
+- İlk dönüş süresi Haziran’da ~10 saatten Ekim’de ~50 saate çıkacak şekilde kurgulanmıştır.
+- **14 uç durum** bilerek yerleştirilmiştir: müşterinin tam 14. günde dönmesi, 14 gün + 1 saat, 7./10. gün
+  sınırları, Highest öncelikli bir talebin 120 saat destekte beklemesi, iki kez yeniden açılan iş,
+  satışta 25 gün bekleyen iş, 0 saatlik analiz, Backlog’dayken iptal vb. Tam liste uygulamada
+  **Statüler** sayfasındadır.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Çalıştırma
 
-## Deploy on Vercel
+Gereksinim: Node.js 20 veya üstü.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npm install
+npm run dev        # http://localhost:3000
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Komut | Ne yapar |
+|---|---|
+| `npm run dev` | Geliştirme sunucusu |
+| `npm run build` | Üretim derlemesi (tüm talep sayfalarını önceden üretir) |
+| `npm test` | Birim testleri |
+| `npm run typecheck` | TypeScript kontrolü |
+| `npm run lint` | ESLint |
+
+Temayı adres çubuğundan da seçebilirsin: `?theme=dark` ya da `?theme=light`, `?palette=iris`
+(`signature`, `verdant`, `iris`, `ember`).
+
+## Testler
+
+`npm test` 21 test çalıştırır ([src/lib/lib.test.ts](src/lib/lib.test.ts)):
+
+- **Süre hesabı:** kağıtta elle hesaplanabilen üç küçük talep (ilk dönüş, çözüm süresi, açık talepte
+  “şimdi”ye kadar sayma, 14 gün + 1 saatlik iptal), Pareto kümülatif oranı, medyan.
+- **Hatırlatma sınırları:** 6,9 / 7,0 / 10,0 / 13,9 / 14,0. gün ve müşteri dışı durumlar.
+- **Atama puanı:** Türkçe karakter farkına dayanıklı etiket bulma, benzerlik uçları, yükün puanı düşürmesi.
+- **Sahte veri:** sabit seed (iki çalıştırma aynı), geçişlerin zaman sıralı olması, uç durumların gerçekten
+  veride bulunması.
+
+## Yapı
+
+```
+src/
+  app/                 Sayfalar (Next.js App Router)
+    page.tsx             Genel bakış
+    atama/ hatirlatmalar/ sprint/ statuler/ talep/[key]/
+  components/          Arayüz bileşenleri (grafikler, kabuk, atama formu)
+  lib/
+    generate.ts          Sahte veri üretici (sabit seed)
+    analytics.ts         Süre, medyan, Pareto, kırılımlar
+    assign.ts            Benzerlik ve atama puanı
+    reminders.ts         7/10/14. gün mantığı ve e-posta taslağı
+    statuses.ts          Statü sözlüğü ve bekleme sahipleri
+    lib.test.ts          Testler
+```
+
+Teknoloji: Next.js 16, React 19, TypeScript, Tailwind CSS 4, Vitest.
+
+## Tasarım
+
+Görsel dil, kişisel bir tasarım sistemi reposundan (dev-starter) esinlenilmiştir: iki katmanlı token
+yapısı (sistem + palet), açık ve koyu tema, gölge yerine ton farkıyla derinlik, gradyanın yalnızca kısa
+başlık vurgusunda / ana butonda / marka işaretinde kullanılması, tek hareket eğrisi ve Türkçe
+tipografi kuralları (Title Case başlıklar). Yazı tipi: Schibsted Grotesk ve IBM Plex Mono.
+
+## Sınırlar
+
+- Veri sahtedir; gerçek Jira’ya bağlı değildir.
+- Hatırlatma sayfası e-posta **göndermez**, yalnızca taslak üretir. Canlıda gönderim için Jira Automation
+  kuralı önerilmiştir (JQL örneği uygulamada).
+- Atama puanı küçük bir geçmiş kümesine dayanır ve basit bir benzerlik ölçüsü kullanır; kişi becerisi,
+  izin/vardiya ya da iş bağımlılıkları dikkate alınmaz.
+- Sprint planı açgözlü (greedy) bir yerleştirmedir; en iyi çözümü garanti etmez.
+- Mobil görünüm 500 piksel ve üstünde denendi.
+
+## Yapay Zekâyı Nasıl Kullandım
+
+> **TODO (sen yaz):** Bu bölüm senin kendi sözlerinle yazılmalı; mentorların “yönetenin sen olduğunu”
+> görmek istiyor. Aşağıdaki sorular yol göstermek için, yazarken sil.
+>
+> - Hangi araçları kullandın (Claude Code vb.) ve nasıl çalıştın?
+> - Claude’a verdiğin en önemli 3–4 talimat neydi? Neden o şekilde yazdın?
+> - Claude’un hatalı ya da eksik yaptığı bir şeyi nasıl fark ettin ve düzelttirdin?
+>   (Örneğin testler bir zaman damgası tutarsızlığını yakaladı; derleme bellek taşmasıyla düştü.)
+> - Sonuçları nasıl doğruladın? (Elle hesapladığın 3 ticket, testler, ekranlara bakmak.)
+> - Hangi kararları kendin verdin, hangilerini Claude’a bıraktın?
+> - Bir sonraki sefere neyi farklı yaparsın?

@@ -1,0 +1,204 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import {
+  SCORE_FORMULA, WEIGHTS, detectTags, estimateEffort, rankAssignees,
+  type HistoryItem, type Query,
+} from "@/lib/assign";
+import { num, pct } from "@/lib/format";
+import { CUSTOMERS, MODULES, PRIORITIES, type Customer, type ModuleName, type Person, type Priority } from "@/lib/types";
+import { Icon } from "./Icon";
+import { Avatar, Badge, Panel, Ring, Segmented } from "./ui";
+
+const field =
+  "w-full min-h-11 rounded-md border border-line-strong bg-surface px-3.5 py-2.5 text-[15px] text-strong placeholder:text-muted focus:border-primary";
+const label = "mb-2 block text-[13px] font-medium text-body";
+
+const PART_LABEL: Record<keyof typeof WEIGHTS, string> = {
+  module: "Modül", tags: "Teknik etiket", text: "Metin", effort: "Efor", customer: "Müşteri",
+};
+
+export function AssignForm({
+  history, people, loads,
+}: { history: HistoryItem[]; people: Person[]; loads: Record<string, number> }) {
+  const [summary, setSummary] = useState("EPİAŞ’a giden sayaç verisinde zaman damgası kayıyor, servis cevabı gecikince kayıt tekrar gönderiliyor");
+  const [module, setModule] = useState<ModuleName>("Entegrasyonlar");
+  const [priority, setPriority] = useState<Priority>("High");
+  const [customer, setCustomer] = useState<Customer>("EDAŞ-A");
+  const [effort, setEffort] = useState(3);
+  const [off, setOff] = useState<string[]>([]);
+
+  const detected = useMemo(() => detectTags(summary), [summary]);
+  const tags = detected.filter((t) => !off.includes(t));
+  const q: Query = { summary, module, priority, customer, effortDays: effort, tags };
+
+  const ranked = useMemo(() => rankAssignees(q, history, people, loads), [summary, module, priority, customer, effort, off]); // eslint-disable-line react-hooks/exhaustive-deps
+  const estimate = useMemo(() => estimateEffort(q, history), [summary, module, customer, off]); // eslint-disable-line react-hooks/exhaustive-deps
+  const best = ranked[0];
+
+  return (
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,380px)_1fr]">
+      <Panel i={1} title="Yeni Talep" note="Bilgileri değiştir, öneri anında güncellenir.">
+        <form onSubmit={(e) => e.preventDefault()} className="space-y-5">
+          <div>
+            <label htmlFor="summary" className={label}>Talep Özeti</label>
+            <textarea id="summary" rows={4} value={summary} onChange={(e) => setSummary(e.target.value)} className={`${field} resize-y leading-snug`} />
+          </div>
+          <div>
+            <label htmlFor="module" className={label}>Modül</label>
+            <select id="module" value={module} onChange={(e) => setModule(e.target.value as ModuleName)} className={field}>
+              {MODULES.map((m) => <option key={m}>{m}</option>)}
+            </select>
+          </div>
+          <div>
+            <span className={label}>Öncelik</span>
+            <Segmented label="Öncelik" options={PRIORITIES} value={priority} onChange={setPriority} />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="cust" className={label}>Müşteri</label>
+              <select id="cust" value={customer} onChange={(e) => setCustomer(e.target.value as Customer)} className={field}>
+                {CUSTOMERS.map((c) => <option key={c}>{c}</option>)}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="effort" className={label}>Efor (adam/gün)</label>
+              <input id="effort" type="number" min={0.5} max={30} step={0.5} value={effort}
+                onChange={(e) => setEffort(Math.max(0.5, Number(e.target.value) || 0.5))} className={`${field} tabular-nums`} />
+            </div>
+          </div>
+          {estimate !== null && (
+            <p className="-mt-2 text-[13px] text-muted">
+              Benzer 5 işin medyanı: <span className="text-body">{num(estimate)} gün</span>
+              {estimate !== effort && (
+                <button type="button" onClick={() => setEffort(estimate)} className="ml-2 min-h-8 font-medium text-primary-ink underline underline-offset-2">
+                  Bunu Kullan
+                </button>
+              )}
+            </p>
+          )}
+          <div>
+            <span className={label}>Metinden Bulunan Teknik Etiketler</span>
+            {detected.length === 0 ? (
+              <p className="text-[13px] text-muted">Etiket bulunamadı; modül ve metin benzerliği kullanılır.</p>
+            ) : (
+              <ul className="flex flex-wrap gap-2">
+                {detected.map((t) => {
+                  const on = !off.includes(t);
+                  return (
+                    <li key={t}>
+                      <button type="button" aria-pressed={on}
+                        onClick={() => setOff((o) => (on ? [...o, t] : o.filter((x) => x !== t)))}
+                        className={`t-brand min-h-9 rounded-full px-3 text-[13px] ${
+                          on ? "bg-primary-wash font-medium text-primary-ink" : "bg-surface text-muted line-through"
+                        }`}>
+                        {t}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <p className="mt-2 text-[12px] text-muted">Yanlış bulunan etiketi tıklayarak devre dışı bırak.</p>
+          </div>
+        </form>
+      </Panel>
+
+      <div aria-live="polite" className="space-y-5">
+        <div className="panel rise relative overflow-hidden p-6" style={{ ["--i" as string]: 2 }}>
+          <div aria-hidden className="pointer-events-none absolute -right-10 -top-10 size-48 rounded-full bg-primary-wash blur-2xl" />
+          <div className="relative flex flex-wrap items-center gap-5">
+            <Ring value={best.score / 100} size={84} stroke={7}>
+              <span className="text-[24px] font-semibold leading-none tracking-tight text-strong tabular-nums">{num(best.score, 0)}</span>
+            </Ring>
+            <div className="min-w-0 flex-1">
+              <Badge tone="primary">Önerilen Kişi</Badge>
+              <div className="mt-2 flex items-center gap-3">
+                <Avatar name={best.person.name} size={40} />
+                <h2 className="text-[26px] font-semibold tracking-[-0.02em]">{best.person.name}</h2>
+              </div>
+              <p className="mt-1.5 text-[13.5px] text-body">
+                {best.experience} tamamlanmış işten, en benzer {best.matches.length} tanesine göre. {best.person.modules.join(" · ")}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <Panel i={3} title="Tüm Adaylar" note="Kişiye tıklayınca en benzer geçmiş işleri görürsün." padded={false}>
+          <ol className="divide-y divide-line px-5 pb-2 sm:px-6">
+            {ranked.map((r, i) => (
+              <li key={r.person.id} className="py-4">
+                <details open={i === 0}>
+                  <summary className="grid grid-cols-[2rem_auto_1fr_auto] items-center gap-x-3 gap-y-3">
+                    <span className="text-[13px] font-medium tabular-nums text-muted">{i + 1}</span>
+                    <Avatar name={r.person.name} />
+                    <span className="min-w-0">
+                      <span className="block text-[15px] font-medium text-strong">{r.person.name}</span>
+                      <span className="block truncate text-[12.5px] text-muted">{r.person.modules.join(" · ")}</span>
+                    </span>
+                    <span className="flex items-center gap-2">
+                      <span className="text-[22px] font-semibold tabular-nums leading-none text-strong">{num(r.score, 0)}</span>
+                      <Icon name="chevron" size={16} className="chev t-brand text-muted" />
+                    </span>
+                    <span />
+                    <span className="col-span-3 grid grid-cols-2 gap-x-5">
+                      <Meter name="Benzer İşlerle Uyum" value={r.fit} text={pct(r.fit)} />
+                      <Meter name="Müsaitlik" value={r.availability} text={`${num(r.loadDays)} / ${r.person.capacityDays} gün dolu`} />
+                    </span>
+                  </summary>
+                  <div className="mt-4 sm:pl-[3.75rem]">
+                    {r.matches.length === 0 ? (
+                      <p className="text-[13px] text-muted">Bu kişinin tamamlanmış işi yok.</p>
+                    ) : (
+                      <ul className="panel-sunken divide-y divide-line">
+                        {r.matches.map((m) => (
+                          <li key={m.item.key} className="t-brand grid grid-cols-[auto_1fr_auto] gap-x-3 px-4 py-3 first:rounded-t-md last:rounded-b-md hover:bg-raised">
+                            <Link href={`/talep/${m.item.key}`} className="font-mono text-[12px] text-primary-ink underline-offset-2 hover:underline">
+                              {m.item.key}
+                            </Link>
+                            <span className="text-[13.5px] text-strong">
+                              <Link href={`/talep/${m.item.key}`} className="hover:text-primary-ink">{m.item.summary}</Link>
+                              <span className="mt-0.5 block text-[12px] text-muted">
+                                {(Object.keys(WEIGHTS) as (keyof typeof WEIGHTS)[])
+                                  .filter((k) => m.parts[k] > 0)
+                                  .map((k) => `${PART_LABEL[k]} ${pct(m.parts[k])}`)
+                                  .join(" · ")}
+                              </span>
+                            </span>
+                            <span className="text-[14px] font-semibold tabular-nums text-strong">{pct(m.total)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </details>
+              </li>
+            ))}
+          </ol>
+        </Panel>
+
+        <p className="max-w-[70ch] px-1 text-[12.5px] leading-relaxed text-muted">
+          Puan = {pct(SCORE_FORMULA.fit)} × uyum + {pct(SCORE_FORMULA.availability)} × müsaitlik. Uyum, kişinin tamamladığı işlerden
+          talebe en çok benzeyen üçünün ortalamasıdır (az deneyimde hafif düşürülür). Benzerlik: modül {pct(WEIGHTS.module)}, teknik
+          etiket {pct(WEIGHTS.tags)}, metin {pct(WEIGHTS.text)}, efor yakınlığı {pct(WEIGHTS.effort)}, müşteri {pct(WEIGHTS.customer)}.
+          Bu bir ön analizdir; karar sprint toplantısındadır.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function Meter({ name, value, text }: { name: string; value: number; text: string }) {
+  return (
+    <span className="block">
+      <span className="flex justify-between gap-2 text-[12.5px] text-body">
+        <span>{name}</span>
+        <span className="text-strong">{text}</span>
+      </span>
+      <span className="mt-1.5 block h-1.5 rounded-full bg-sunken">
+        <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(100, value * 100)}%` }} />
+      </span>
+    </span>
+  );
+}

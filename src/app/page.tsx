@@ -1,69 +1,155 @@
-import Image from "next/image";
+import { AreaChart } from "@/components/AreaChart";
+import {
+  Accent, BarList, GROUP_LEGEND, Legend, PageHead, Panel, ShareBar, StatTile, groupColor,
+} from "@/components/ui";
+import {
+  firstResponseByPriority, firstResponseHours, isOpen, monthKey, monthLabel, monthlyMedian,
+  resolutionDays, resolvedAt, statusStats, waitByGroup, waitByModule, waitPareto,
+} from "@/lib/analytics";
+import { dataset } from "@/lib/data";
+import { dur, num, pct } from "@/lib/format";
+import { allReminders } from "@/lib/reminders";
+import { STATUS_INFO } from "@/lib/statuses";
+import { MODULES } from "@/lib/types";
 
-export default function Home() {
+/** İlk dönüş her yerde saat cinsinden (dashboard ile aynı birim). */
+const hr = (h: number) => `${Math.round(h)} sa`;
+const MONTHS = ["2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"];
+
+export default function Overview() {
+  const { tickets, nowMs } = dataset;
+
+  const fr = monthlyMedian(tickets, MONTHS, (t) => {
+    const v = firstResponseHours(t, nowMs);
+    return v === null ? null : { month: monthKey(t.created), value: v };
+  });
+  const res = monthlyMedian(tickets, MONTHS, (t) => {
+    const d = resolutionDays(t);
+    const at = resolvedAt(t);
+    return d === null || at === null ? null : { month: monthKey(at), value: d };
+  });
+  const val = (pts: typeof fr, m: string) => pts.find((p) => p.month === m)?.value ?? 0;
+  const frJun = val(fr, "2026-06"), frOct = val(fr, "2026-10");
+  const resJul = val(res, "2026-07"), resOct = val(res, "2026-10");
+
+  const open = tickets.filter(isOpen);
+  const reminders = allReminders(tickets, nowMs);
+  const closing = reminders.filter((r) => r.daysLeft <= 4).length;
+
+  const groups = waitByGroup(tickets, nowMs);
+  const customerShare = groups.find((g) => g.group === "Müşteri")!.share;
+  const pareto = waitPareto(tickets, nowMs);
+  const stats = statusStats(tickets, nowMs).sort((a, b) => b.medianHours - a.medianHours);
+  const byPrio = firstResponseByPriority(tickets, nowMs);
+  const byModule = waitByModule(tickets, MODULES, nowMs);
+
+  const highest = byPrio.find((p) => p.priority === "Highest")?.median ?? 0;
+  const medium = byPrio.find((p) => p.priority === "Medium")?.median ?? 0;
+  const inverted = highest >= medium * 0.9;
+  const worstModule = [...byModule].sort((a, b) => (b.median ?? 0) - (a.median ?? 0))[0];
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <>
+      <PageHead
+        eyebrow="Genel Bakış · 17 Kasım 2026"
+        title={<>Talepler Nerede <Accent>Bekliyor?</Accent></>}
+        lede={
+          <>
+            Haziran’dan Ekim’e ilk dönüş süresi {hr(frJun)} → {hr(frOct)} oldu. Toplam bekleme süresinin {pct(customerShare)}’i
+            müşteri tarafında geçiyor; destek tarafındaki gecikme ise Ağustos’ta {hr(val(fr, "2026-08"))} iken Eylül’de{" "}
+            {hr(val(fr, "2026-09"))}’e sıçradı.
+          </>
+        }
+      />
+
+      <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatTile i={1} label="İlk Dönüş (Ekim, Medyan)" value={hr(frOct)} delta={`${num(frOct / frJun)}× arttı`} tone="critical"
+          spark={fr.map((p) => p.value)} foot={`Haziran: ${hr(frJun)}`} />
+        <StatTile i={2} label="Çözüm Süresi (Ekim, Medyan)" value={dur(resOct * 24)} delta={`${num(resOct / resJul)}× arttı`} tone="serious"
+          spark={res.map((p) => p.value)} sparkColor="var(--s-orange)" foot={`Temmuz: ${dur(resJul * 24)}`} />
+        <StatTile i={3} label="Açık Talep" value={open.length} foot={`${reminders.length} tanesi müşteri yanıtı bekliyor`} />
+        <StatTile i={4} label="Kapanışa 4 Gün ve Altı" value={closing} delta={closing ? "Takip Et" : undefined} tone="warn"
+          foot="14 gün kuralına yaklaşan müşteri beklemeleri" />
+      </div>
+
+      <div className="grid gap-5">
+        <Panel i={5} title="Üç Bekleme Türü" note="Tüm taleplerde biriken toplam bekleme süresinin kimin kontrolünde geçtiği.">
+          <ShareBar
+            parts={groups.map((g) => ({
+              label: { Destek: "Destek (NAR Sistem)", Müşteri: "Müşteri", Satış: "Satış ve Müşteri", Ekip: "Ekip" }[g.group],
+              share: g.share,
+              color: groupColor[g.group],
+              detail: `${num(g.hours / 24, 0)} gün toplam`,
+            }))}
+          />
+        </Panel>
+
+        <div className="grid gap-5 lg:grid-cols-2">
+          <Panel i={6} title="İlk Dönüş Süresi" note="Aylık medyan, saat. Kasım devam ediyor (kesikli); açık taleplerde geçen süre alt sınırdır.">
+            <AreaChart id="fr" points={fr.map((p) => ({ label: monthLabel(p.month), value: p.value, n: p.n }))}
+              format={hr} partialLast ariaLabel="Aylık medyan ilk dönüş süresi (saat)" />
+          </Panel>
+          <Panel i={7} title="Çözüm Süresi" note="Talebin çözüldüğü aya göre medyan, gün.">
+            <AreaChart id="res" points={res.map((p) => ({ label: monthLabel(p.month), value: p.value, n: p.n }))}
+              format={(v) => `${num(v)} gün`} color="var(--s-orange)" partialLast ariaLabel="Aylık medyan çözüm süresi (gün)" />
+          </Panel>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+
+        <div className="grid items-start gap-5 lg:grid-cols-2">
+          <div className="space-y-5">
+          <Panel i={8} title="Zaman Nerede Kaybediliyor?" note="Yalnızca bekleme durumları: toplam süre, pay ve kümülatif oran (Pareto).">
+            <Legend items={GROUP_LEGEND.slice(0, 3)} />
+            <BarList
+              rows={pareto.map((p) => ({
+                label: STATUS_INFO[p.status].tr,
+                hint: p.status,
+                value: p.totalHours,
+                color: groupColor[p.group],
+                text: `${num(p.totalHours / 24, 0)} gün · ${pct(p.share)} · küm. ${pct(p.cumulative)}`,
+              }))}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          </Panel>
+          <Panel i={10} title="Öncelik Sırası İşliyor mu?" note="Dönüşler Highest → Lowest sırasıyla yapılmalı. Önceliğe göre medyan ilk dönüş:">
+            <BarList
+              rows={byPrio.map((p) => ({
+                label: p.priority, hint: `${p.n} talep`, value: p.median ?? 0, color: "var(--primary)", text: dur(p.median),
+              }))}
+            />
+            <p className="mt-5 border-t border-line pt-4 text-[13.5px] text-body">
+              {inverted
+                ? `Highest taleplerin medyan dönüşü (${dur(highest)}), Medium’unkinden (${dur(medium)}) belirgin biçimde kısa değil: öncelik sırası pratikte işlemiyor.`
+                : `Highest talepler (${dur(highest)}) Medium’dan (${dur(medium)}) daha hızlı karşılanıyor; öncelik sırası medyanda korunuyor. Tek tek taleplerde istisna çıkabilir (Statüler sayfasındaki uç durumlara bak).`}
+            </p>
+          </Panel>
+          </div>
+          <div className="space-y-5">
+          <Panel i={9} title="Bir Durumda Bir Kez Ne Kadar Kalınıyor?" note="Durum başına ziyaret medyanı, yüksekten alçağa.">
+            <Legend items={GROUP_LEGEND} />
+            <BarList
+              rows={stats.map((s) => ({
+                label: STATUS_INFO[s.status].tr,
+                hint: `${s.visits} ziyaret`,
+                value: s.medianHours,
+                color: groupColor[s.group],
+                text: dur(s.medianHours),
+              }))}
+            />
+          </Panel>
+          <Panel i={11} title="Hangi Modülün Talepleri En Çok Bekliyor?" note="Bir talebin toplam bekleme süresinin (Destek + Müşteri + Satış) medyanı.">
+            <BarList
+              rows={byModule.map((m) => ({
+                label: m.module, hint: `${m.n} talep`, value: m.median ?? 0, color: "var(--primary)", text: dur(m.median),
+              }))}
+            />
+            {worstModule && (
+              <p className="mt-5 border-t border-line pt-4 text-[13.5px] text-body">
+                En uzun bekleyen modül: <span className="font-medium text-strong">{worstModule.module}</span> ({dur(worstModule.median)}).
+              </p>
+            )}
+          </Panel>
+          </div>
         </div>
-      </main>
-    </div>
+      </div>
+    </>
   );
 }

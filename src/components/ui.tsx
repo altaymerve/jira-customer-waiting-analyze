@@ -1,0 +1,266 @@
+import type { CSSProperties, ReactNode } from "react";
+import type { Group } from "@/lib/statuses";
+
+export const groupColor: Record<Group, string> = {
+  Destek: "var(--s-blue)",
+  Müşteri: "var(--s-orange)",
+  Satış: "var(--s-aqua)",
+  Ekip: "var(--s-gray)",
+};
+
+const delay = (i: number): CSSProperties => ({ ["--i" as string]: i });
+
+export function PageHead({
+  eyebrow, title, lede,
+}: { eyebrow?: string; title: ReactNode; lede: ReactNode }) {
+  return (
+    <header className="rise mb-9 max-w-[72ch]">
+      {eyebrow && (
+        <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-primary-wash px-3 py-1 text-[12.5px] font-medium text-primary-ink">
+          <span aria-hidden className="size-1.5 rounded-full bg-primary" />
+          {eyebrow}
+        </div>
+      )}
+      <h1 className="text-[clamp(1.9rem,3.4vw,2.75rem)] font-semibold leading-[1.08] tracking-[-0.03em]">{title}</h1>
+      <p className="mt-4 text-[16.5px] leading-relaxed text-body">{lede}</p>
+    </header>
+  );
+}
+
+/** Başlıkta tek bir kısa kelimeye gradyan vurgusu. */
+export const Accent = ({ children }: { children: ReactNode }) => <span className="text-display">{children}</span>;
+
+export function Panel({
+  title, note, aside, children, className = "", i = 0, padded = true,
+}: {
+  title?: string; note?: ReactNode; aside?: ReactNode; children: ReactNode; className?: string; i?: number; padded?: boolean;
+}) {
+  return (
+    <section className={`panel rise ${padded ? "p-5 sm:p-6" : ""} ${className}`} style={delay(i)}>
+      {(title || aside) && (
+        <div className={`mb-5 flex items-start justify-between gap-4 ${padded ? "" : "px-5 pt-5 sm:px-6 sm:pt-6"}`}>
+          <div className="min-w-0">
+            {title && <h2 className="text-[17px] font-semibold tracking-tight">{title}</h2>}
+            {note && <p className="mt-1 max-w-[62ch] text-[13.5px] leading-snug text-muted">{note}</p>}
+          </div>
+          {aside}
+        </div>
+      )}
+      {children}
+    </section>
+  );
+}
+
+export function Legend({ items }: { items: { label: string; color: string }[] }) {
+  return (
+    <ul className="mb-4 flex flex-wrap gap-x-4 gap-y-1.5 text-[12.5px] text-body">
+      {items.map((it) => (
+        <li key={it.label} className="flex items-center gap-1.5">
+          <span aria-hidden className="inline-block size-2.5 rounded-full" style={{ background: it.color }} />
+          {it.label}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export const GROUP_LEGEND = [
+  { label: "Destek (NAR Sistem)", color: groupColor.Destek },
+  { label: "Müşteri", color: groupColor.Müşteri },
+  { label: "Satış", color: groupColor.Satış },
+  { label: "Ekip içi çalışma / sıra", color: groupColor.Ekip },
+];
+
+export interface BarRow {
+  label: string;
+  hint?: string;
+  value: number;
+  text: string;
+  color: string;
+}
+
+/** Yatay çubuk listesi: etiket solda, değer çubuğun yanında. Tek eksen. */
+export function BarList({ rows, max }: { rows: BarRow[]; max?: number }) {
+  const top = max ?? Math.max(...rows.map((r) => r.value), 1);
+  return (
+    <ul className="space-y-3.5">
+      {rows.map((r) => (
+        <li key={r.label} title={`${r.label}: ${r.text}`} className="grid grid-cols-[1fr_auto] items-baseline gap-x-4 gap-y-1.5">
+          <div className="min-w-0">
+            <span className="text-[14px] text-strong">{r.label}</span>
+            {r.hint && <span className="ml-2 text-[12px] text-muted">{r.hint}</span>}
+          </div>
+          <div className="text-right text-[13.5px] font-medium text-strong">{r.text}</div>
+          <div className="col-span-2 h-2 rounded-full bg-sunken">
+            <div
+              className="h-full rounded-full"
+              style={{ width: `${Math.max(1.5, (r.value / top) * 100)}%`, background: r.color }}
+            />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+type Tone = "neutral" | "primary" | "ok" | "warn" | "serious" | "critical";
+const TONE: Record<Tone, { c: string; i: string }> = {
+  neutral: { c: "var(--text-body)", i: "" },
+  primary: { c: "var(--primary-ink)", i: "" },
+  ok: { c: "var(--st-ok)", i: "●" },
+  warn: { c: "var(--st-warn)", i: "▲" },
+  serious: { c: "var(--st-serious)", i: "▲" },
+  critical: { c: "var(--st-critical)", i: "■" },
+};
+
+/** Rozet: renk tek başına anlam taşımaz, durum tonlarında ikon da var. */
+export function Badge({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) {
+  const t = TONE[tone];
+  return (
+    <span
+      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-[3px] text-[12px] font-medium"
+      style={{ color: t.c, background: `color-mix(in srgb, ${t.c} 11%, transparent)` }}
+    >
+      {t.i && <span aria-hidden className="text-[8px] leading-none">{t.i}</span>}
+      {children}
+    </span>
+  );
+}
+
+export const Risk = Badge;
+
+export function Mono({ children }: { children: ReactNode }) {
+  return <span className="font-mono text-[12.5px] text-body">{children}</span>;
+}
+
+export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
+  const initials = name.split(/[\s.]+/).filter(Boolean).slice(0, 2).map((s) => s[0]).join("");
+  return (
+    <span
+      aria-hidden
+      className="inline-flex shrink-0 items-center justify-center rounded-full bg-primary-wash font-semibold text-primary-ink"
+      style={{ width: size, height: size, fontSize: size * 0.36 }}
+    >
+      {initials}
+    </span>
+  );
+}
+
+/** Halka gösterge: 0–1 ilerleme, ortada serbest içerik. */
+export function Ring({
+  value, size = 56, stroke = 5, color = "var(--primary)", children,
+}: { value: number; size?: number; stroke?: number; color?: string; children?: ReactNode }) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  return (
+    <span className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
+      <svg width={size} height={size} className="-rotate-90" aria-hidden>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} style={{ stroke: "var(--surface-raised)" }} />
+        <circle
+          cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round"
+          strokeDasharray={c} strokeDashoffset={c * (1 - Math.min(1, Math.max(0, value)))}
+          style={{ stroke: color, transition: "stroke-dashoffset .8s var(--ease-brand)" }}
+        />
+      </svg>
+      <span className="absolute inset-0 flex items-center justify-center text-center">{children}</span>
+    </span>
+  );
+}
+
+export function Sparkline({ values, color = "var(--primary)" }: { values: (number | null)[]; color?: string }) {
+  const pts = values.map((v, i) => ({ v, i })).filter((p): p is { v: number; i: number } => p.v !== null);
+  if (pts.length < 2) return null;
+  const W = 96, H = 32, P = 3;
+  const max = Math.max(...pts.map((p) => p.v));
+  const min = Math.min(...pts.map((p) => p.v));
+  const x = (i: number) => P + (i * (W - 2 * P)) / (values.length - 1);
+  const y = (v: number) => H - P - ((v - min) / (max - min || 1)) * (H - 2 * P);
+  const d = pts.map((p, k) => `${k ? "L" : "M"}${x(p.i)},${y(p.v)}`).join(" ");
+  const last = pts[pts.length - 1];
+  return (
+    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden className="shrink-0">
+      <path d={d} fill="none" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" style={{ stroke: color }} />
+      <circle cx={x(last.i)} cy={y(last.v)} r={3} style={{ fill: color }} />
+    </svg>
+  );
+}
+
+export function StatTile({
+  label, value, delta, tone = "neutral", foot, spark, sparkColor, i = 0,
+}: {
+  label: string; value: ReactNode; delta?: string; tone?: Tone; foot?: ReactNode;
+  spark?: (number | null)[]; sparkColor?: string; i?: number;
+}) {
+  return (
+    <div className="panel rise flex flex-col justify-between gap-4 p-5" style={delay(i)}>
+      <div className="flex items-start justify-between gap-3">
+        <span className="text-[13px] font-medium text-body">{label}</span>
+        {delta && <Badge tone={tone}>{delta}</Badge>}
+      </div>
+      <div className="flex items-end justify-between gap-3">
+        <span className="whitespace-nowrap text-[38px] font-semibold leading-none tracking-[-0.03em] text-strong">
+          {typeof value === "string" && value.includes(" ") ? (
+            <>
+              {value.slice(0, value.lastIndexOf(" "))}
+              <span className="ml-1 text-[16px] font-medium tracking-normal text-muted">{value.slice(value.lastIndexOf(" ") + 1)}</span>
+            </>
+          ) : (
+            value
+          )}
+        </span>
+        {spark && <Sparkline values={spark} color={sparkColor} />}
+      </div>
+      {foot && <div className="text-[12.5px] leading-snug text-muted">{foot}</div>}
+    </div>
+  );
+}
+
+/** Yığılmış pay çubuğu (tek eksen): segmentler arası 2px boşluk. */
+export function ShareBar({ parts }: { parts: { label: string; share: number; color: string; detail?: string }[] }) {
+  return (
+    <div>
+      <div className="flex h-4 gap-[2px] overflow-hidden rounded-full" role="img" aria-label={parts.map((p) => `${p.label} ${Math.round(p.share * 100)}%`).join(", ")}>
+        {parts.map((p) => (
+          <div key={p.label} title={`${p.label}: %${Math.round(p.share * 100)}`} style={{ width: `${p.share * 100}%`, background: p.color }} />
+        ))}
+      </div>
+      <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {parts.map((p) => (
+          <li key={p.label} className="flex items-start gap-2.5">
+            <span aria-hidden className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: p.color }} />
+            <span>
+              <span className="block text-[26px] font-semibold leading-none tracking-[-0.02em] text-strong tabular-nums">
+                %{Math.round(p.share * 100)}
+              </span>
+              <span className="mt-1 block text-[13px] text-body">{p.label}</span>
+              {p.detail && <span className="block text-[12px] text-muted">{p.detail}</span>}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function Segmented<T extends string>({
+  options, value, onChange, label,
+}: { options: readonly T[]; value: T; onChange: (v: T) => void; label: string }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="flex rounded-md bg-sunken p-1">
+      {options.map((o) => (
+        <button
+          key={o}
+          type="button"
+          role="radio"
+          aria-checked={value === o}
+          onClick={() => onChange(o)}
+          className={`t-brand min-h-9 flex-1 rounded-[9px] px-2 text-[13px] ${
+            value === o ? "bg-overlay font-medium text-strong shadow-[0_1px_2px_rgb(0_0_0/0.12)]" : "text-body hover:text-strong"
+          }`}
+        >
+          {o}
+        </button>
+      ))}
+    </div>
+  );
+}

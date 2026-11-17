@@ -1,26 +1,215 @@
 @import "tailwindcss";
 
+/*
+  Tasarım sistemi: iki katmanlı token'lar (dev-starter yaklaşımından esinlenildi).
+  1) Sistem katmanı: arka plan, yüzey, metin, çizgi. data-theme ile değişir.
+  2) Palet katmanı: vurgu rengi ve gradyan. data-palette ile değişir.
+  Derinlik gölgeyle değil ton farkıyla verilir. Gradyan yalnızca üç yerde:
+  kısa başlık vurgusu, ana buton, marka işareti.
+*/
+
+/* ---------- 1. Sistem: açık ---------- */
+:root,
+html[data-theme="light"] {
+  color-scheme: light;
+  --page-bg: #ffffff;
+  --surface: rgb(0 0 0 / 0.03);
+  --surface-raised: rgb(0 0 0 / 0.06);
+  --surface-sunken: rgb(0 0 0 / 0.045);
+  --overlay: #ffffff;
+  --text-strong: #0a0a0a;
+  --text-body: #525252;
+  --text-muted: #6b6b6b;
+  --line: rgb(0 0 0 / 0.08);
+  --line-soft: rgb(0 0 0 / 0.05);
+  --line-strong: rgb(0 0 0 / 0.14);
+  --edge-light: rgb(255 255 255 / 0.9);
+  --shadow-overlay: 0 12px 32px -8px rgb(0 0 0 / 0.18), 0 0 0 1px rgb(0 0 0 / 0.06);
+  --s-blue: #2a78d6;
+  --s-orange: #eb6834;
+  --s-aqua: #1baf7a;
+  --s-gray: #898781;
+  --st-ok: #006300;
+  --st-warn: #8a5a00;
+  --st-serious: #b3411a;
+  --st-critical: #b02a2a;
+}
+
+/* ---------- 1. Sistem: koyu (açığın tersi değil, ayrıca seçildi) ---------- */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --page-bg: #0c0c0d;
+  --surface: rgb(255 255 255 / 0.035);
+  --surface-raised: rgb(255 255 255 / 0.07);
+  --surface-sunken: rgb(0 0 0 / 0.3);
+  --overlay: #18181a;
+  --text-strong: #f5f5f5;
+  --text-body: #a1a1a1;
+  --text-muted: #8a8a8a;
+  --line: rgb(255 255 255 / 0.08);
+  --line-soft: rgb(255 255 255 / 0.05);
+  --line-strong: rgb(255 255 255 / 0.15);
+  --edge-light: rgb(255 255 255 / 0.07);
+  --shadow-overlay: 0 16px 40px -8px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.08);
+  --s-blue: #3987e5;
+  --s-orange: #d95926;
+  --s-aqua: #199e70;
+  --s-gray: #898781;
+  --st-ok: #0ca30c;
+  --st-warn: #fab219;
+  --st-serious: #ec835a;
+  --st-critical: #e66767;
+}
+
+/* ---------- 2. Palet: açık ---------- */
+:root,
+html[data-palette="signature"] {
+  --primary: #0d74c4;
+  --primary-ink: #0c69b1;
+  --on-primary: #ffffff;
+  --cta-a: #1673c4;
+  --cta-b: #0b3f86;
+}
+html[data-palette="verdant"] { --primary: #0f7a5a; --primary-ink: #0d6e51; --on-primary: #ffffff; --cta-a: #0f7a5a; --cta-b: #064e3b; }
+html[data-palette="iris"] { --primary: #5b4bd6; --primary-ink: #5243c8; --on-primary: #ffffff; --cta-a: #5b4bd6; --cta-b: #3730a3; }
+html[data-palette="ember"] { --primary: #b45309; --primary-ink: #a14a08; --on-primary: #ffffff; --cta-a: #b45309; --cta-b: #78350f; }
+
+/* ---------- 2. Palet: koyu ---------- */
+html[data-theme="dark"][data-palette="signature"] { --primary: #35b8ff; --primary-ink: #35b8ff; --on-primary: #06121f; }
+html[data-theme="dark"][data-palette="verdant"] { --primary: #34d399; --primary-ink: #34d399; --on-primary: #04140e; }
+html[data-theme="dark"][data-palette="iris"] { --primary: #a5b4fc; --primary-ink: #a5b4fc; --on-primary: #0c0e24; }
+html[data-theme="dark"][data-palette="ember"] { --primary: #fbbf24; --primary-ink: #fbbf24; --on-primary: #1a1002; }
+
+/* Türetilen palet token'ları */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --primary-wash: color-mix(in srgb, var(--primary) 10%, transparent);
+  --primary-soft: color-mix(in oklab, var(--primary) 70%, white);
+  --primary-hover: color-mix(in oklab, var(--primary) 85%, black);
+  --app-glow: color-mix(in srgb, var(--primary) 7%, transparent);
+  --ease-brand: cubic-bezier(0.22, 1, 0.36, 1);
+  --line-focus: var(--primary);
+}
+html[data-theme="dark"] {
+  --primary-wash: color-mix(in srgb, var(--primary) 14%, transparent);
+  --primary-soft: color-mix(in oklab, var(--primary) 80%, white);
+  --primary-hover: color-mix(in oklab, var(--primary) 80%, white);
+  --app-glow: color-mix(in srgb, var(--primary) 12%, transparent);
 }
 
+/* ---------- 3. Köprü: Tailwind sınıf adları ---------- */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-page: var(--page-bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--surface-raised);
+  --color-sunken: var(--surface-sunken);
+  --color-overlay: var(--overlay);
+  --color-strong: var(--text-strong);
+  --color-body: var(--text-body);
+  --color-muted: var(--text-muted);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-line-strong: var(--line-strong);
+  --color-primary: var(--primary);
+  --color-primary-ink: var(--primary-ink);
+  --color-primary-wash: var(--primary-wash);
+  --color-on-primary: var(--on-primary);
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  --radius-2xl: 2rem;
+  --font-sans: var(--font-sans-brand), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-mono-brand), ui-monospace, "Cascadia Mono", monospace;
+  --ease-brand: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--page-bg);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--page-bg);
+  color: var(--text-body);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3 { text-wrap: balance; color: var(--text-strong); }
+p { text-wrap: pretty; }
+
+:focus-visible {
+  outline: 2px solid var(--line-focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+::selection { background: var(--primary-wash); }
+
+/* ---------- Yüzeyler: ton farkı, gölge değil ---------- */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  box-shadow: inset 0 1px 0 var(--edge-light);
+}
+.panel-sunken {
+  background: var(--surface-sunken);
+  border-radius: var(--radius-md);
+}
+.floating {
+  background: var(--overlay);
+  box-shadow: var(--shadow-overlay);
+  border-radius: var(--radius-md);
+}
+
+/* Gradyan yalnızca: kısa başlık vurgusu, ana buton, marka işareti */
+.text-display {
+  background: linear-gradient(120deg, var(--primary-ink) 10%, var(--primary-soft) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.bg-cta {
+  background: linear-gradient(150deg, var(--cta-a) 0%, var(--cta-b) 100%);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22);
+}
+.bg-cta:hover { filter: brightness(1.08); }
+.brand-tile {
+  background: linear-gradient(150deg, var(--cta-a) 0%, var(--cta-b) 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 6px 14px -6px var(--cta-b);
+}
+
+.app-glow {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 520px;
+  pointer-events: none;
+  background: radial-gradient(60rem 26rem at 55% -8%, var(--app-glow), transparent 70%);
+  z-index: 0;
+}
+
+/* ---------- Hareket: tek eğri, kısa süreler ---------- */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.rise {
+  animation: rise 0.55s var(--ease-brand) both;
+  animation-delay: calc(var(--i, 0) * 55ms);
+}
+.t-brand { transition: all 0.25s var(--ease-brand); }
+
+details > summary { cursor: pointer; list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+details[open] > summary .chev { transform: rotate(90deg); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
