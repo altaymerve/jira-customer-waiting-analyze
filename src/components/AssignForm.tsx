@@ -28,15 +28,26 @@ export function AssignForm({
   const [customer, setCustomer] = useState<Customer>("EDAŞ-A");
   const [effort, setEffort] = useState(3);
   const [off, setOff] = useState<string[]>([]);
+  // Uyum ağırlığı (%). Yalnızca bu sayfanın durumunda tutulur: sayfa yenilenince varsayılana (%40) döner.
+  const [fitPct, setFitPct] = useState(Math.round(SCORE_FORMULA.fit * 100));
+  const fitW = fitPct / 100;
+  const availPct = 100 - fitPct;
 
   const detected = useMemo(() => detectTags(summary), [summary]);
   const tags = detected.filter((t) => !off.includes(t));
   const q: Query = { summary, module, priority, customer, effortDays: effort, tags };
 
-  const ranked = useMemo(() => rankAssignees(q, history, people, loads), [summary, module, priority, customer, effort, off]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ranked = useMemo(() => rankAssignees(q, history, people, loads, fitW), [summary, module, priority, customer, effort, off, fitW]); // eslint-disable-line react-hooks/exhaustive-deps
   const estimate = useMemo(() => estimateEffort(q, history), [summary, module, customer, off]); // eslint-disable-line react-hooks/exhaustive-deps
   const best = ranked[0];
-  const bestParts = scoreBreakdown(best);
+  const bd = (r: { score: number; fit: number }) => scoreBreakdown(r, fitW);
+  const bestParts = bd(best);
+  const weightNote =
+    fitPct === 0 ? "Yalnızca müsaitlik sayılıyor: geçmiş işlerdeki deneyim puana hiç katılmıyor."
+    : fitPct === 100 ? "Yalnızca uyum sayılıyor: kişinin mevcut iş yükü puana hiç katılmıyor."
+    : fitPct < 20 ? "Uyum çok düşük ağırlıkta: deneyimi olmayan ama boş kişiler öne çıkabilir."
+    : fitPct > 80 ? "Müsaitlik çok düşük ağırlıkta: dolu kişiler de öne çıkabilir."
+    : null;
 
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,380px)_1fr]">
@@ -103,6 +114,21 @@ export function AssignForm({
             )}
             <p className="mt-2 text-[12px] text-muted">Yanlış bulunan etiketi tıklayarak devre dışı bırak.</p>
           </div>
+          <div>
+            <label htmlFor="fitw" className={label}>Puan Ağırlığı</label>
+            <input id="fitw" type="range" min={0} max={100} step={5} value={fitPct}
+              onChange={(e) => setFitPct(Number(e.target.value))}
+              aria-valuetext={`%${fitPct} uyum, %${availPct} müsaitlik`}
+              className="h-6 w-full cursor-pointer accent-[var(--primary)]" />
+            <div className="mt-1 flex justify-between text-[13px] tabular-nums text-body">
+              <span>Uyum <span className="font-semibold text-strong">%{fitPct}</span></span>
+              <span>Müsaitlik <span className="font-semibold text-strong">%{availPct}</span></span>
+            </div>
+            <p className="mt-2 text-[12px] text-muted">
+              Varsayılan %{Math.round(SCORE_FORMULA.fit * 100)} uyum, %{Math.round(SCORE_FORMULA.availability * 100)} müsaitlik. Sayfa yenilenince varsayılana döner; Sprint Planı her zaman varsayılanı kullanır.
+            </p>
+            {weightNote && <p className="mt-1.5 text-[12px] font-medium text-body">{weightNote}</p>}
+          </div>
         </form>
       </Panel>
 
@@ -131,7 +157,7 @@ export function AssignForm({
 
         <Panel i={3} title="Tüm Adaylar" note="Kişiye tıklayınca en benzer geçmiş işleri görürsün." padded={false}>
           <p className="px-5 pb-1 text-[13px] text-body sm:px-6">
-            Puan = {pct(SCORE_FORMULA.fit)} uyum + {pct(SCORE_FORMULA.availability)} müsaitlik
+            Puan = %{fitPct} uyum + %{availPct} müsaitlik
           </p>
           <ol className="divide-y divide-line px-5 pb-2 sm:px-6">
             {ranked.map((r, i) => (
@@ -145,11 +171,11 @@ export function AssignForm({
                       <span className="block truncate text-[12.5px] text-muted">{r.person.modules.join(" · ")}</span>
                     </span>
                     <span className="flex items-center gap-2">
-                      <span className="text-[22px] font-semibold tabular-nums leading-none text-strong">{scoreBreakdown(r).total}</span>
+                      <span className="text-[22px] font-semibold tabular-nums leading-none text-strong">{bd(r).total}</span>
                       <Icon name="chevron" size={16} className="chev t-brand text-muted" />
                     </span>
                     <span className="col-span-3 col-start-2 text-[12.5px] tabular-nums text-muted">
-                      {scoreBreakdown(r).total} puan = Uyum katkısı {scoreBreakdown(r).fit} + Müsaitlik katkısı {scoreBreakdown(r).availability}
+                      {bd(r).total} puan = Uyum katkısı {bd(r).fit} + Müsaitlik katkısı {bd(r).availability}
                     </span>
                     <span className="col-span-3 col-start-2 grid grid-cols-2 gap-x-5">
                       <Meter name="Benzer İşlerle Uyum" value={r.fit} text={pct(r.fit)} />
@@ -188,7 +214,7 @@ export function AssignForm({
         </Panel>
 
         <p className="max-w-[70ch] px-1 text-[12.5px] leading-relaxed text-muted">
-          Puan = {pct(SCORE_FORMULA.fit)} × uyum + {pct(SCORE_FORMULA.availability)} × müsaitlik. Uyum, kişinin tamamladığı işlerden
+          Puan = %{fitPct} × uyum + %{availPct} × müsaitlik. Uyum, kişinin tamamladığı işlerden
           talebe en çok benzeyen üçünün ortalamasıdır (az deneyimde hafif düşürülür). Benzerlik: modül {pct(WEIGHTS.module)}, teknik
           etiket {pct(WEIGHTS.tags)}, metin {pct(WEIGHTS.text)}, efor yakınlığı {pct(WEIGHTS.effort)}, müşteri {pct(WEIGHTS.customer)}.
           Bu bir ön analizdir; karar sprint toplantısındadır.

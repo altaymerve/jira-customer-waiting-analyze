@@ -49,8 +49,14 @@ Her aday için, kişinin tamamladığı işlerden talebe en çok benzeyen **3 i�
 az deneyimde hafifçe düşürülür. Üzerine mevcut iş yükü/kapasite oranı (müsaitlik) eklenir.
 
 ```
-puan = 100 × (0,75 × uyum + 0,25 × müsaitlik)
+puan = 100 × (0,40 × uyum + 0,60 × müsaitlik)
 ```
+
+Varsayılan ağırlık **%40 uyum / %60 müsaitlik**: iş yükü dengesi deneyimden daha önemlidir (iş kuralı BR-05).
+Atama Önerisi sayfasındaki **Puan Ağırlığı** kaydırma çubuğuyla uyum ağırlığı %0–%100 arasında (5'er adımla)
+değiştirilebilir; müsaitlik ağırlığı kalan yüzdedir. Öneri, sıralama ve puan dökümü anında güncellenir. Seçim
+saklanmaz, sayfa yenilenince varsayılana döner. **Sprint Planı her zaman varsayılan ağırlıkları kullanır.**
+Uç değerlerde dikkat: %0'da deneyim, %100'de iş yükü puana hiç katılmaz.
 
 Bir geçmiş işin talebe benzerliği:
 
@@ -101,7 +107,7 @@ Temayı adres çubuğundan da seçebilirsin: `?theme=dark` ya da `?theme=light`,
 
 ## Testler
 
-`npm test` 21 test çalıştırır ([src/lib/lib.test.ts](src/lib/lib.test.ts)):
+`npm test` 25 test çalıştırır ([src/lib/lib.test.ts](src/lib/lib.test.ts)):
 
 - **Süre hesabı:** kağıtta elle hesaplanabilen üç küçük talep (ilk dönüş, çözüm süresi, açık talepte
   “şimdi”ye kadar sayma, 14 gün + 1 saatlik iptal), Pareto kümülatif oranı, medyan.

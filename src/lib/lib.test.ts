@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   firstResponseHours, median, resolutionDays, segments, waitPareto,
 } from "./analytics";
-import { detectTags, rankAssignees, scoreBreakdown, similarity, type HistoryItem, type Query } from "./assign";
+import { SCORE_FORMULA, detectTags, rankAssignees, scoreBreakdown, similarity, type HistoryItem, type Query } from "./assign";
 import { DAY, HOUR, NOW_MS, PEOPLE, generateDataset } from "./generate";
 import { mailDraft, reminderFor } from "./reminders";
 import type { StatusName, Ticket } from "./types";
@@ -140,15 +140,49 @@ describe("atama puanı", () => {
     const burak = PEOPLE.find((p) => p.name === "Burak T.")!;
     const hist = [h("Burak T."), h("Burak T.", { summary: "Pano", module: "Dashboard", tags: ["grafik"], effortDays: 8 }), h("Ayşe K.")];
     const loadSets: Record<string, number>[] = [{},{ "Burak T.": 3.3 }, { "Burak T.": burak.capacityDays }, { "Ayşe K.": 4.7, "Cem D.": 9.9 }];
-    for (const loads of loadSets) {
-      for (const r of rankAssignees(q, hist, PEOPLE, loads)) {
-        const b = scoreBreakdown(r);
-        expect(b.fit + b.availability).toBe(b.total);
-        expect(b.total).toBe(Math.round(r.score));
-        expect(b.fit).toBeGreaterThanOrEqual(0);
-        expect(b.availability).toBeGreaterThanOrEqual(0);
+    for (const w of [undefined, 0, 0.25, 0.4, 0.75, 1]) {
+      for (const loads of loadSets) {
+        for (const r of rankAssignees(q, hist, PEOPLE, loads, w)) {
+          const b = scoreBreakdown(r, w);
+          expect(b.fit + b.availability).toBe(b.total);
+          expect(b.total).toBe(Math.round(r.score));
+          expect(b.fit).toBeGreaterThanOrEqual(0);
+          expect(b.availability).toBeGreaterThanOrEqual(0);
+        }
       }
     }
+  });
+  it("varsayılan ağırlıklar %40 uyum / %60 müsaitlik (BR-05)", () => {
+    expect(SCORE_FORMULA.fit).toBeCloseTo(0.4);
+    expect(SCORE_FORMULA.availability).toBeCloseTo(0.6);
+    expect(SCORE_FORMULA.fit + SCORE_FORMULA.availability).toBeCloseTo(1);
+  });
+  it("ağırlık ayarı: uyum %100 iken yük puanı etkilemez, %0 iken uyum etkilemez", () => {
+    const hist = [h("Burak T."), h("Burak T."), h("Burak T."), h("Ayşe K.", { module: "Dashboard", tags: ["grafik"], summary: "Pano" })];
+    const loaded = { "Burak T.": 10 };
+    const byName = (rs: ReturnType<typeof rankAssignees>, n: string) => rs.find((r) => r.person.name === n)!;
+    expect(byName(rankAssignees(q, hist, PEOPLE, loaded, 1), "Burak T.").score)
+      .toBeCloseTo(byName(rankAssignees(q, hist, PEOPLE, {}, 1), "Burak T.").score);
+    expect(byName(rankAssignees(q, hist, PEOPLE, {}, 0), "Burak T.").score).toBeCloseTo(100);
+    expect(byName(rankAssignees(q, hist, PEOPLE, loaded, 0), "Burak T.").score).toBeCloseTo(0);
+  });
+  it("varsayılan ağırlıkla: tamamen dolu ama çok deneyimli kişi, boş ama orta deneyimli kişiden düşük puan alır", () => {
+    const burak = PEOPLE.find((p) => p.name === "Burak T.")!;
+    // Burak: çok deneyimli (5 birebir benzer iş), kapasitesi tamamen dolu
+    const expert = [1, 2, 3, 4, 5].map(() => h("Burak T."));
+    // Ayşe: orta deneyimli (3 iş, aynı modül ama etiket/metin/müşteri/efor farklı), tamamen boş
+    const mid = [1, 2, 3].map(() =>
+      h("Ayşe K.", { summary: "Pano rengi", tags: ["grafik"], customer: "EDAŞ-B", effortDays: 8 }));
+    const ranked = rankAssignees(q, [...expert, ...mid], PEOPLE, { "Burak T.": burak.capacityDays });
+    const b = ranked.find((r) => r.person.name === "Burak T.")!;
+    const a = ranked.find((r) => r.person.name === "Ayşe K.")!;
+    expect(b.availability).toBe(0);
+    expect(a.availability).toBe(1);
+    expect(b.fit).toBeGreaterThan(a.fit); // Burak gerçekten daha uyumlu
+    expect(b.score).toBeLessThanOrEqual(100 * SCORE_FORMULA.fit); // en çok 40
+    expect(a.score).toBeGreaterThanOrEqual(100 * SCORE_FORMULA.availability); // en az 60
+    expect(b.score).toBeLessThan(a.score);
+    expect(ranked[0].person.name).not.toBe("Burak T.");
   });
   it("puan 0–100 arasında", () => {
     for (const r of rankAssignees(q, [h("Burak T.")], PEOPLE, {})) {

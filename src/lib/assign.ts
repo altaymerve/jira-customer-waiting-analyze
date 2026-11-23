@@ -98,17 +98,23 @@ export interface Ranked {
 }
 
 const TOP_K = 3;
-export const SCORE_FORMULA = { fit: 0.75, availability: 0.25 } as const;
+/**
+ * Varsayılan puan ağırlıkları (BR-05: iş yükü dengesi deneyimden daha önemli).
+ * Atama sayfasında kaydırma çubuğuyla değiştirilebilir; Sprint Planı her zaman bunları kullanır.
+ */
+export const SCORE_FORMULA = { fit: 0.4, availability: 0.6 } as const;
 
 /**
  * Her kişi için: kendi tamamladığı işlerden talebe en çok benzeyen 3 tanesinin ortalaması (uyum),
  * az deneyimliyse hafifçe düşürülür; üzerine mevcut yük/kapasite (müsaitlik) eklenir.
+ * `fitWeight` uyumun ağırlığıdır (0–1); müsaitlik ağırlığı `1 − fitWeight` olur.
  */
 export function rankAssignees(
   q: Query,
   history: HistoryItem[],
   people: Person[],
   loads: Record<string, number>,
+  fitWeight: number = SCORE_FORMULA.fit,
 ): Ranked[] {
   return people
     .map((person) => {
@@ -121,7 +127,7 @@ export function rankAssignees(
       const fit = avg * (0.7 + 0.3 * Math.min(1, mine.length / TOP_K));
       const loadDays = loads[person.name] ?? 0;
       const availability = Math.max(0, 1 - loadDays / person.capacityDays);
-      const score = 100 * (SCORE_FORMULA.fit * fit + SCORE_FORMULA.availability * availability);
+      const score = 100 * (fitWeight * fit + (1 - fitWeight) * availability);
       return { person, score, fit, availability, loadDays, experience: mine.length, matches: top };
     })
     .sort((a, b) => b.score - a.score);
@@ -132,9 +138,12 @@ export function rankAssignees(
  * `total` yuvarlanmış puandır; `fit` yuvarlanmış uyum katkısıdır; `availability` ise farktır
  * (total − fit). Böylece fit + availability her zaman total'e eşittir.
  */
-export function scoreBreakdown(r: Pick<Ranked, "score" | "fit">): { total: number; fit: number; availability: number } {
+export function scoreBreakdown(
+  r: Pick<Ranked, "score" | "fit">,
+  fitWeight: number = SCORE_FORMULA.fit,
+): { total: number; fit: number; availability: number } {
   const total = Math.round(r.score);
-  const fit = Math.min(total, Math.round(100 * SCORE_FORMULA.fit * r.fit));
+  const fit = Math.min(total, Math.round(100 * fitWeight * r.fit));
   return { total, fit, availability: total - fit };
 }
 
