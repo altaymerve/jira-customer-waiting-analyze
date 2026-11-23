@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   firstResponseHours, median, resolutionDays, segments, waitPareto,
 } from "./analytics";
-import { detectTags, rankAssignees, similarity, type HistoryItem, type Query } from "./assign";
+import { detectTags, rankAssignees, scoreBreakdown, similarity, type HistoryItem, type Query } from "./assign";
 import { DAY, HOUR, NOW_MS, PEOPLE, generateDataset } from "./generate";
 import { mailDraft, reminderFor } from "./reminders";
 import type { StatusName, Ticket } from "./types";
@@ -135,6 +135,20 @@ describe("atama puanı", () => {
     const b = busy.find((r) => r.person.name === "Burak T.")!;
     expect(b.availability).toBe(0);
     expect(b.score).toBeLessThan(free[0].score);
+  });
+  it("puan dökümü: yuvarlanmış katkılar toplam puana eşit", () => {
+    const burak = PEOPLE.find((p) => p.name === "Burak T.")!;
+    const hist = [h("Burak T."), h("Burak T.", { summary: "Pano", module: "Dashboard", tags: ["grafik"], effortDays: 8 }), h("Ayşe K.")];
+    const loadSets: Record<string, number>[] = [{},{ "Burak T.": 3.3 }, { "Burak T.": burak.capacityDays }, { "Ayşe K.": 4.7, "Cem D.": 9.9 }];
+    for (const loads of loadSets) {
+      for (const r of rankAssignees(q, hist, PEOPLE, loads)) {
+        const b = scoreBreakdown(r);
+        expect(b.fit + b.availability).toBe(b.total);
+        expect(b.total).toBe(Math.round(r.score));
+        expect(b.fit).toBeGreaterThanOrEqual(0);
+        expect(b.availability).toBeGreaterThanOrEqual(0);
+      }
+    }
   });
   it("puan 0–100 arasında", () => {
     for (const r of rankAssignees(q, [h("Burak T.")], PEOPLE, {})) {

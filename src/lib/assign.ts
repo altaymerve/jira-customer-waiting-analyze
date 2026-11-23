@@ -127,6 +127,17 @@ export function rankAssignees(
     .sort((a, b) => b.score - a.score);
 }
 
+/**
+ * Puanın ekranda gösterilecek dökümü (hesaplamayı değiştirmez, yalnızca görünür kılar).
+ * `total` yuvarlanmış puandır; `fit` yuvarlanmış uyum katkısıdır; `availability` ise farktır
+ * (total − fit). Böylece fit + availability her zaman total'e eşittir.
+ */
+export function scoreBreakdown(r: Pick<Ranked, "score" | "fit">): { total: number; fit: number; availability: number } {
+  const total = Math.round(r.score);
+  const fit = Math.min(total, Math.round(100 * SCORE_FORMULA.fit * r.fit));
+  return { total, fit, availability: total - fit };
+}
+
 /** En benzer 5 geçmiş işin efor medyanı (adam/gün). */
 export function estimateEffort(q: Query, history: HistoryItem[]): number | null {
   const top = history

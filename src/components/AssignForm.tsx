@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
-  SCORE_FORMULA, WEIGHTS, detectTags, estimateEffort, rankAssignees,
+  SCORE_FORMULA, WEIGHTS, detectTags, estimateEffort, rankAssignees, scoreBreakdown,
   type HistoryItem, type Query,
 } from "@/lib/assign";
 import { num, pct } from "@/lib/format";
@@ -36,6 +36,7 @@ export function AssignForm({
   const ranked = useMemo(() => rankAssignees(q, history, people, loads), [summary, module, priority, customer, effort, off]); // eslint-disable-line react-hooks/exhaustive-deps
   const estimate = useMemo(() => estimateEffort(q, history), [summary, module, customer, off]); // eslint-disable-line react-hooks/exhaustive-deps
   const best = ranked[0];
+  const bestParts = scoreBreakdown(best);
 
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,380px)_1fr]">
@@ -110,7 +111,7 @@ export function AssignForm({
           <div aria-hidden className="pointer-events-none absolute -right-10 -top-10 size-48 rounded-full bg-primary-wash blur-2xl" />
           <div className="relative flex flex-wrap items-center gap-5">
             <Ring value={best.score / 100} size={84} stroke={7}>
-              <span className="text-[24px] font-semibold leading-none tracking-tight text-strong tabular-nums">{num(best.score, 0)}</span>
+              <span className="text-[24px] font-semibold leading-none tracking-tight text-strong tabular-nums">{bestParts.total}</span>
             </Ring>
             <div className="min-w-0 flex-1">
               <Badge tone="primary">Önerilen Kişi</Badge>
@@ -118,6 +119,9 @@ export function AssignForm({
                 <Avatar name={best.person.name} size={40} />
                 <h2 className="text-[26px] font-semibold tracking-[-0.02em]">{best.person.name}</h2>
               </div>
+              <p className="mt-2 text-[14px] font-medium text-strong tabular-nums">
+                {bestParts.total} puan = Uyum katkısı {bestParts.fit} + Müsaitlik katkısı {bestParts.availability}
+              </p>
               <p className="mt-1.5 text-[13.5px] text-body">
                 {best.experience} tamamlanmış işten, en benzer {best.matches.length} tanesine göre. {best.person.modules.join(" · ")}
               </p>
@@ -126,6 +130,9 @@ export function AssignForm({
         </div>
 
         <Panel i={3} title="Tüm Adaylar" note="Kişiye tıklayınca en benzer geçmiş işleri görürsün." padded={false}>
+          <p className="px-5 pb-1 text-[13px] text-body sm:px-6">
+            Puan = {pct(SCORE_FORMULA.fit)} uyum + {pct(SCORE_FORMULA.availability)} müsaitlik
+          </p>
           <ol className="divide-y divide-line px-5 pb-2 sm:px-6">
             {ranked.map((r, i) => (
               <li key={r.person.id} className="py-4">
@@ -138,11 +145,13 @@ export function AssignForm({
                       <span className="block truncate text-[12.5px] text-muted">{r.person.modules.join(" · ")}</span>
                     </span>
                     <span className="flex items-center gap-2">
-                      <span className="text-[22px] font-semibold tabular-nums leading-none text-strong">{num(r.score, 0)}</span>
+                      <span className="text-[22px] font-semibold tabular-nums leading-none text-strong">{scoreBreakdown(r).total}</span>
                       <Icon name="chevron" size={16} className="chev t-brand text-muted" />
                     </span>
-                    <span />
-                    <span className="col-span-3 grid grid-cols-2 gap-x-5">
+                    <span className="col-span-3 col-start-2 text-[12.5px] tabular-nums text-muted">
+                      {scoreBreakdown(r).total} puan = Uyum katkısı {scoreBreakdown(r).fit} + Müsaitlik katkısı {scoreBreakdown(r).availability}
+                    </span>
+                    <span className="col-span-3 col-start-2 grid grid-cols-2 gap-x-5">
                       <Meter name="Benzer İşlerle Uyum" value={r.fit} text={pct(r.fit)} />
                       <Meter name="Müsaitlik" value={r.availability} text={`${num(r.loadDays)} / ${r.person.capacityDays} gün dolu`} />
                     </span>
