@@ -26,7 +26,8 @@ Bu araç, durum geçiş kayıtlarından her durumda geçen süreyi hesaplar ve d
 |---|---|
 | **Genel Bakış** | İlk dönüş ve çözüm süresi nasıl değişiyor? Zaman hangi beklemede kaybediliyor (Pareto)? Öncelik sırası işliyor mu? Hangi modül en çok bekliyor? |
 | **Atama Önerisi** | Yeni bir talep, daha önce tamamlanan işlerle kıyaslanınca hangi **analiste** atanmalı? Herkes doluysa ne zaman boşalır? |
-| **Müşteri Hatırlatmaları** | Müşteri yanıtı bekleyen hangi talep, hangi gün hatırlatma almalı (7., 10., 14. gün)? |
+| **Müşteri Hatırlatmaları** | Müşteri yanıtı bekleyen hangi talep, hangi gün hatırlatma almalı (7., 10., 14. gün)? Aşamaya göre süzülür, dört ölçüte göre sıralanır. |
+| **Ekip Yükü** | Hangi analist ne kadar dolu, ne zaman boşalır? Geliştiricilerin sprint kapasitesi ne durumda? |
 | **Sprint Planı** | Geliştirmeye hazır işler kapasiteye göre kime yerleştirilebilir? |
 | **Statüler** | İki Jira akışı, üç bekleme türü ve bir talebin tam yolculuğu |
 | **Talep Detayı** | Tek bir talep hangi durumda ne kadar kaldı? |
@@ -135,7 +136,7 @@ düğmesi aynı 10 paleti açar.
 
 ## Testler
 
-`npm test` 50 test çalıştırır ([src/lib/lib.test.ts](src/lib/lib.test.ts)):
+`npm test` 61 test çalıştırır ([src/lib/lib.test.ts](src/lib/lib.test.ts)):
 
 - **Süre hesabı:** kağıtta elle hesaplanabilen üç küçük talep (ilk dönüş, çözüm süresi, açık talepte
   “şimdi”ye kadar sayma, 14 gün + 1 saatlik iptal), Pareto kümülatif oranı, medyan.
@@ -157,7 +158,9 @@ src/
     generate.ts          Sahte veri üretici (sabit seed)
     analytics.ts         Süre, medyan, Pareto, kırılımlar
     assign.ts            Benzerlik ve atama puanı, uygun tarih
-    capacity.ts          Analist yükü ve Little Yasası kapasitesi
+    capacity.ts          Analist yükü, Little Yasası kapasitesi, ekip yükü özeti
+    search.ts            Talep araması (Ctrl K)
+    remindersView.ts     Hatırlatma listesi: aşamalar, sıralama, süzme
     sprint.ts            Sprint yerleştirmesi, sığmayan işler, kapasite özeti
     reminders.ts         7/10/14. gün mantığı ve e-posta taslağı
     statuses.ts          Statü sözlüğü ve bekleme sahipleri

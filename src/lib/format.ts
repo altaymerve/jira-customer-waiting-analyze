@@ -1,4 +1,13 @@
 ﻿const nf1 = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1, minimumFractionDigits: 0 });
+/** Analistin yeni iş alabilmesine kadar gün → "şimdi uygun" / "uygun tarih 18 Kas (1 gün sonra)" / "uygun tarih yok". */
+export function availabilityText(days: number, nowMs: number): string {
+  if (days === 0) return "şimdi uygun";
+  if (!Number.isFinite(days)) return "uygun tarih yok";
+  return `uygun tarih ${dateFmt.format(nowMs + days * 86_400_000)} (${days} gün sonra)`;
+}
+/** Cümle başı için ilk harfi büyütür (Türkçe kurallarıyla). */
+export const sentenceCase = (s: string) => s.charAt(0).toLocaleUpperCase("tr") + s.slice(1);
+
 export const num = (x: number, d = 1) =>
   new Intl.NumberFormat("tr-TR", { maximumFractionDigits: d, minimumFractionDigits: 0 }).format(x);
 

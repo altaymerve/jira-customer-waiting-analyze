@@ -11,6 +11,7 @@ export const LINKS: { href: string; label: string; icon: IconName }[] = [
   { href: "/atama", label: "Atama Önerisi", icon: "assign" },
   { href: "/hatirlatmalar", label: "Müşteri Hatırlatmaları", icon: "bell" },
   { href: "/sprint", label: "Sprint Planı", icon: "sprint" },
+  { href: "/ekip", label: "Ekip Yükü", icon: "gauge" },
   { href: "/statuler", label: "Statüler", icon: "status" },
 ];
 

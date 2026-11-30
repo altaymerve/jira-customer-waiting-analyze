@@ -7,14 +7,16 @@ import {
   SCORE_FORMULA, availableAt, daysUntilAvailable, detectTags, rankAssignees, scoreBreakdown, similarity,
   type HistoryItem, type Query,
 } from "./assign";
-import { littleCapacity } from "./capacity";
+import { analystOverview, littleCapacity } from "./capacity";
 import {
   ANALYST_DEFAULT_CAPACITY, analystHistory, analystLoads, analysts, dataset, developerHistory, developerLoads,
   developers, little,
 } from "./data";
 import { ANALYSTS, DAY, DEVELOPERS, HOUR, NOW_MS, PEOPLE, generateDataset } from "./generate";
+import { availabilityText, sentenceCase } from "./format";
 import { PALETTES } from "./palettes";
 import { mailDraft, reminderFor } from "./reminders";
+import { filterRows, sortRows, type ReminderRow } from "./remindersView";
 import { searchTickets, type PaletteTicket } from "./search";
 import { planSprint, sprintCandidates } from "./sprint";
 import type { StatusName, Ticket } from "./types";
@@ -469,6 +471,80 @@ describe("renk paletleri", () => {
         ?? css.slice(css.indexOf(`html[data-palette="${id}"]`), css.indexOf(`html[data-palette="${id}"]`) + 120);
       expect(line.toLowerCase(), id).toContain(color.toLowerCase());
     }
+  });
+});
+
+describe("ekip yükü sayfası", () => {
+  const open = (key: string, analyst: string, status: StatusName, ageHours: number) =>
+    make(key, NOW_MS - ageHours * HOUR, [["Waiting for Support", 1], [status, 99999]], { analyst });
+  const tickets = [
+    open("A1", "Ayşe K.", "Waiting for Customer", 10),
+    open("A2", "Ayşe K.", "In Analyze", 50),
+    open("A3", "Ayşe K.", "Customer Test", 30),
+    open("C1", "Cem D.", "Waiting for Support", 20),
+    open("E1", "Elif S.", "In Test", 20),
+    open("E2", "Elif S.", "Waiting For Prod", 20),
+    open("E3", "Elif S.", "In Development", 20), // analist durumu değil: sayılmaz
+  ];
+  const names = ["Ayşe K.", "Cem D.", "Deniz A.", "Elif S."];
+  const rows = analystOverview(tickets, names, 1.5, 0.3, NOW_MS);
+  const by = (n: string) => rows.find((r) => r.name === n)!;
+
+  it("açık işler kişiye göre sayılır; analist olmayan durumlar dışarıda kalır", () => {
+    expect(rows.map((r) => [r.name, r.load])).toEqual(expect.arrayContaining([["Ayşe K.", 3], ["Cem D.", 1], ["Deniz A.", 0], ["Elif S.", 2]]));
+  });
+  it("işler, durumda en uzun bekleyen önce sıralanır", () => {
+    expect(by("Ayşe K.").tickets.map((t) => t.ticket.key)).toEqual(["A2", "A3", "A1"]);
+    expect(by("Ayşe K.").tickets[0].hoursInStatus).toBeCloseTo(49);
+  });
+  it("uygun tarih: yük + 1 ≤ kapasite ise şimdi; değilse fazlalık λ ile erir (tam gün, yukarı)", () => {
+    expect(by("Deniz A.").waitDays).toBe(0); // yük 0: 0 + 1 ≤ 1,5
+    expect(by("Cem D.").waitDays).toBe(2); // fazlalık 0,5 → 0,5 / 0,3 = 1,67 → 2
+    expect(by("Elif S.").waitDays).toBe(5); // 1,5 / 0,3 = 5
+    expect(by("Ayşe K.").waitDays).toBe(9); // 2,5 / 0,3 = 8,33 → 9
+  });
+  it("sıralama: en erken boşalan önce", () => {
+    expect(rows.map((r) => r.name)).toEqual(["Deniz A.", "Cem D.", "Elif S.", "Ayşe K."]);
+  });
+  it("uygunluk metni: ay adı küçülmez, cümle başı Türkçe kurallarıyla büyür", () => {
+    expect(availabilityText(0, NOW_MS)).toBe("şimdi uygun");
+    expect(availabilityText(Infinity, NOW_MS)).toBe("uygun tarih yok");
+    const t = availabilityText(1, NOW_MS);
+    expect(t).toContain("18 Kas");
+    expect(t).toContain("(1 gün sonra)");
+    expect(sentenceCase("şimdi uygun")).toBe("Şimdi uygun");
+    expect(sentenceCase("irem")).toBe("İrem");
+  });
+});
+
+describe("takip listesi: sıralama ve süzme", () => {
+  const row = (key: string, over: Partial<ReminderRow>): ReminderRow => ({
+    key, customer: "EDAŞ-A", priority: "Medium", summary: "x", statusTr: "Müşteri yanıtı bekleniyor", enteredLabel: "1 Kas",
+    nextLabel: null, daysWaiting: 5, daysLeft: 9, stage: "yeni", due: [], draftDay: 7, mailSubject: "s", mailBody: "b", ...over,
+  });
+  const rows = [
+    row("MDM-1", { daysWaiting: 6, daysLeft: 8, priority: "Low", customer: "EDAŞ-C", stage: "yeni" }),
+    row("MDM-2", { daysWaiting: 13, daysLeft: 1, priority: "Highest", customer: "EDAŞ-B", stage: "d10", due: [7, 10] }),
+    row("MDM-3", { daysWaiting: 7.5, daysLeft: 6.5, priority: "High", customer: "EDAŞ-A", stage: "d7", due: [7] }),
+    row("MDM-4", { daysWaiting: 7.5, daysLeft: 6.5, priority: "High", customer: "EDAŞ-A", stage: "d7", due: [7] }),
+  ];
+  const keys = (rs: ReminderRow[]) => rs.map((r) => r.key);
+
+  it("kapanışa kalan: en az önce", () => expect(keys(sortRows(rows, "kalan"))).toEqual(["MDM-2", "MDM-3", "MDM-4", "MDM-1"]));
+  it("bekleme süresi: en uzun önce", () => expect(keys(sortRows(rows, "bekleme"))).toEqual(["MDM-2", "MDM-3", "MDM-4", "MDM-1"]));
+  it("öncelik: Highest önce; eşitlikte kapanışa kalan, sonra numara", () =>
+    expect(keys(sortRows(rows, "oncelik"))).toEqual(["MDM-2", "MDM-3", "MDM-4", "MDM-1"]));
+  it("müşteri: A → Z; eşitlikte kapanışa kalan, sonra numara", () =>
+    expect(keys(sortRows(rows, "musteri"))).toEqual(["MDM-3", "MDM-4", "MDM-2", "MDM-1"]));
+  it("sıralama girdiyi değiştirmez", () => {
+    const before = keys(rows);
+    sortRows(rows, "musteri");
+    expect(keys(rows)).toEqual(before);
+  });
+  it("süzme: aşamaya göre; 'hepsi' hepsini döndürür", () => {
+    expect(keys(filterRows(rows, "d7"))).toEqual(["MDM-3", "MDM-4"]);
+    expect(keys(filterRows(rows, "kapanis"))).toEqual([]);
+    expect(filterRows(rows, "hepsi")).toHaveLength(4);
   });
 });
 

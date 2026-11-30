@@ -1,0 +1,187 @@
+import Link from "next/link";
+import { Icon } from "@/components/Icon";
+import { Accent, Avatar, BannerAlert, Badge, GroupMark, PageHead, Panel, StatTile, TickMeter } from "@/components/ui";
+import { analystOverview } from "@/lib/capacity";
+import { ANALYST_DEFAULT_CAPACITY, analysts, dataset, developerHistory, developerLoads, developers, little } from "@/lib/data";
+import { availabilityText, dur, fmtDate, num, sentenceCase } from "@/lib/format";
+import { planSprint, sprintCandidates } from "@/lib/sprint";
+import { STATUS_INFO } from "@/lib/statuses";
+
+export const metadata = { title: "Ekip Yükü · Talep Akış Analizi" };
+
+export default function TeamPage() {
+  const { tickets, nowMs } = dataset;
+  const cap = ANALYST_DEFAULT_CAPACITY;
+  const rows = analystOverview(tickets, analysts.map((a) => a.name), cap, little.lambdaPerAnalyst, nowMs);
+  const person = (name: string) => analysts.find((a) => a.name === name)!;
+
+  const totalOpen = rows.reduce((s, r) => s + r.load, 0);
+  const totalCap = cap * analysts.length;
+  const allFull = rows.every((r) => r.waitDays > 0);
+  const earliest = rows[0];
+
+  const plan = planSprint(sprintCandidates(tickets), developers, developerHistory, developerLoads());
+  const devCap = developers.reduce((s, d) => s + d.capacityDays, 0);
+  const devLoad = developers.reduce((s, d) => s + (plan.loads[d.name] ?? 0), 0);
+
+  const when = (days: number) => sentenceCase(availabilityText(days, nowMs));
+  const dateOf = (days: number) => fmtDate(nowMs + days * 86_400_000);
+
+  return (
+    <>
+      <PageHead
+        eyebrow="Ekip Yükü"
+        title={<>Ekip Ne Kadar <Accent>Dolu?</Accent></>}
+        lede={`${analysts.length} analistin açık işleri (müşteri yanıtı bekleyenler dâhil) ve ${developers.length} geliştiricinin sprint kapasitesi tek yerde. Analist yükü iş sayısıyla, geliştirici yükü adam/gün ile ölçülür.`}
+      />
+
+      <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatTile
+          i={1} label="Analistlerde Açık İş" value={totalOpen}
+          delta={totalOpen > totalCap ? `${num(totalOpen / totalCap)}× kapasite` : undefined} tone="serious"
+          foot={`Toplam kapasite ${num(totalCap)} iş (analist başına ${num(cap)})`}
+        />
+        <StatTile
+          i={2} label="En Erken Uygun Analist"
+          value={earliest.waitDays === 0 ? "Şimdi" : Number.isFinite(earliest.waitDays) ? dateOf(earliest.waitDays) : "Yok"}
+          foot={`${earliest.name}${earliest.waitDays > 0 && Number.isFinite(earliest.waitDays) ? ` · ${earliest.waitDays} gün sonra` : ""}`}
+        />
+        <StatTile
+          i={3} label="Geliştirici Yükü" value={`${num(devLoad)} gün`}
+          delta={devLoad >= devCap ? "Kapasite Dolu" : undefined} tone="critical"
+          foot={`Kapasite ${num(devCap)} adam/gün · açık geliştirme işlerinin kalan eforu`}
+        />
+        <StatTile
+          i={4} label="Sprint'e Sığmayan İş" value={plan.unplaced.length}
+          delta={plan.diff > 0 ? `${num(plan.diff)} gün fazla` : undefined} tone="serious"
+          foot={`${plan.unplaced.length + plan.placed.length} adaydan; toplam ${num(plan.unplacedEffort)} adam/gün sonraki sprinte kalır`}
+        />
+      </div>
+
+      <div className="mb-5 grid gap-3">
+        {allFull && (
+          <BannerAlert tone="warn" title="Hiçbir Analist Yeni İş Alamıyor" i={5}>
+            Herkes kapasitesinin üstünde ({num(cap)} açık iş). En erken boşalan {earliest.name}: {availabilityText(earliest.waitDays, nowMs)}.
+            Tarihler tahmindir: analistlerin kapanış hızının sabit kalacağı varsayılır.
+          </BannerAlert>
+        )}
+        {plan.diff > 0 && (
+          <BannerAlert tone="critical" title="Geliştirici Kapasitesi Yetmiyor" i={6}>
+            Geliştirmeye hazır işler boş kapasiteden {num(plan.diff)} adam/gün fazla. Ayrıntı için{" "}
+            <Link href="/sprint" className="font-medium text-primary-ink underline underline-offset-2">Sprint Planı</Link>.
+          </BannerAlert>
+        )}
+      </div>
+
+      <Panel
+        i={7}
+        title="Analistler"
+        note={`Açık iş = analist durumlarındaki işler. Çentik başına 1 iş; kırmızı çentikler kapasiteyi (${num(cap)}) aşan işlerdir. Satıra tıklayınca işler açılır.`}
+        padded={false}
+      >
+        <ul className="divide-y divide-line px-5 pb-2 sm:px-6">
+          {rows.map((r) => {
+            const p = person(r.name);
+            const free = r.waitDays === 0;
+            return (
+              <li key={r.name} className="py-4">
+                <details>
+                  <summary className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-3 pointer-coarse:min-h-11">
+                    <Avatar name={r.name} size={40} />
+                    <span className="min-w-0">
+                      <span className="block text-[15px] font-medium text-strong">{r.name}</span>
+                      <span className="block truncate text-[12.5px] text-muted">{p.modules.join(" · ")}</span>
+                    </span>
+                    <span className="flex items-center gap-2">
+                      <Badge tone={free ? "ok" : "serious"}>{when(r.waitDays)}</Badge>
+                      <Icon name="chevron" size={16} className="chev t-brand text-muted" />
+                    </span>
+                    <span className="col-span-3 sm:col-start-2 sm:col-span-2">
+                      <span className="mb-1.5 flex justify-between gap-2 text-[12.5px] text-body">
+                        <span>Açık iş</span>
+                        <span className="text-strong">{r.load} / {num(cap)}</span>
+                      </span>
+                      <TickMeter capacity={cap} base={r.load} label={`${r.name} açık iş yükü`} valueText={`${r.load} açık iş, kapasite ${num(cap)}`} />
+                    </span>
+                  </summary>
+                  <div className="mt-4 sm:pl-[3.5rem]">
+                    {r.tickets.length === 0 ? (
+                      <p className="text-[13px] text-muted">Açık işi yok.</p>
+                    ) : (
+                      <ul className="panel-sunken divide-y divide-line">
+                        {r.tickets.map(({ ticket: t, status, hoursInStatus }) => {
+                          const info = STATUS_INFO[status];
+                          return (
+                            <li key={t.key} className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 px-4 py-3">
+                              <Link href={`/talep/${t.key}`} className="font-mono text-[12px] text-primary-ink underline-offset-2 hover:underline">
+                                {t.key}
+                              </Link>
+                              <span className="min-w-0">
+                                <span className="block truncate text-[13.5px] text-strong">{t.summary}</span>
+                                <span className="mt-0.5 flex items-center gap-1.5 text-[12px] text-muted">
+                                  <GroupMark group={info.group} size={9} />
+                                  {info.tr} · {t.customer} · {t.priority}
+                                </span>
+                              </span>
+                              <span className="text-[12.5px] text-body">{dur(hoursInStatus)}</span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                </details>
+              </li>
+            );
+          })}
+        </ul>
+      </Panel>
+
+      <Panel
+        i={8}
+        className="mt-5"
+        title="Geliştiriciler"
+        note="Yük = açık geliştirme işlerinin kalan eforu (adam/gün). Çentik başına 1 adam/gün; renkli parça Sprint Planı taslağıyla eklenenler."
+      >
+        <ul className="grid gap-5 md:grid-cols-2">
+          {developers.map((d) => {
+            const load = plan.loads[d.name] ?? 0;
+            const used = plan.used[d.name] ?? 0;
+            const mine = plan.placed.filter((x) => x.pick.person.name === d.name);
+            return (
+              <li key={d.id} className="rounded-md border border-line bg-page p-4">
+                <div className="flex items-center gap-3">
+                  <Avatar name={d.name} size={40} />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[15px] font-medium text-strong">{d.name}</div>
+                    <div className="truncate text-[12.5px] text-muted">{d.modules.join(" · ")}</div>
+                  </div>
+                  <span className="text-right text-[13px] text-body">
+                    <span className="font-semibold text-strong">{num(used)}</span> / {d.capacityDays}
+                  </span>
+                </div>
+                <div className="mt-3">
+                  <TickMeter
+                    capacity={d.capacityDays} base={load} added={Math.max(0, used - load)}
+                    label={`${d.name} kapasitesi`} valueText={`${num(used)} / ${d.capacityDays} adam/gün dolu, mevcut yük ${num(load)}`}
+                  />
+                </div>
+                <p className="mt-2 text-[12.5px] text-muted">
+                  Mevcut yük {num(load)} gün · sprint taslağında {mine.length} iş ({num(mine.reduce((s, x) => s + x.ticket.effortDays, 0))} gün) · kalan boşluk{" "}
+                  {num(Math.max(0, d.capacityDays - used), 2)} gün
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+      </Panel>
+
+      <Panel i={9} className="mt-5">
+        <p className="text-[13px] leading-relaxed text-muted">
+          Analist kapasitesi Little Yasası ile hesaplanır (λ × W = {num(little.lambdaPerAnalyst, 2)} iş/gün × {num(little.medianDays)} gün ≈ {num(cap)} açık iş) ve
+          Atama Önerisi sayfasından ayarlanabilir. Geliştirici kapasitesi sprint başına adam/gün cinsinden bir varsayımdır. Tarihler tahmindir.
+        </p>
+      </Panel>
+    </>
+  );
+}

@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
-  SCORE_FORMULA, WEIGHTS, availableAt, daysUntilAvailable, detectTags, estimateEffort, rankAssignees, scoreBreakdown,
+  SCORE_FORMULA, WEIGHTS, daysUntilAvailable, detectTags, estimateEffort, rankAssignees, scoreBreakdown,
   type HistoryItem, type Query,
 } from "@/lib/assign";
-import { fmtDate, num, pct } from "@/lib/format";
+import { availabilityText, num, pct, sentenceCase } from "@/lib/format";
 import { CUSTOMERS, MODULES, PRIORITIES, type Customer, type ModuleName, type Person, type Priority } from "@/lib/types";
 import { Icon } from "./Icon";
 import { Avatar, BannerAlert, Badge, EmptyState, Panel, Ring, Segmented, TickMeter } from "./ui";
@@ -60,10 +60,8 @@ export function AssignForm({
   const bestParts = bd(best);
   // Her analist için tahmini uygun tarih: yeni iş alabilene kadar gün (0 = şimdi).
   const wait = (r: { load: number }) => daysUntilAvailable(r.load, capacity, lambdaPerDay);
-  const when = (r: { load: number }) => {
-    const d = wait(r);
-    return d === 0 ? "Şimdi uygun" : Number.isFinite(d) ? `Uygun: ${fmtDate(availableAt(nowMs, d))} (${d} gün sonra)` : "Uygun tarih yok";
-  };
+  const phrase = (r: { load: number }) => availabilityText(wait(r), nowMs);
+  const when = (r: { load: number }) => sentenceCase(phrase(r));
   const allFull = ranked.every((r) => wait(r) > 0);
   const bestFit = allFull ? [...ranked].sort((a, b) => b.fit - a.fit)[0] : null;
   const earliest = allFull ? [...ranked].sort((a, b) => wait(a) - wait(b) || b.score - a.score)[0] : null;
@@ -187,8 +185,8 @@ export function AssignForm({
           <BannerAlert tone="warn" title="Herkes Dolu" i={1}>
             <p>
               Şu an hiçbir analist yeni iş alamıyor (kapasite {num(capacity)} açık iş).{" "}
-              <span className="font-medium text-strong">Uyumu en yüksek: {bestFit.person.name}</span>, {when(bestFit).toLocaleLowerCase("tr")}.{" "}
-              <span className="font-medium text-strong">En erken boşalan: {earliest.person.name}</span>, {when(earliest).toLocaleLowerCase("tr")}.
+              <span className="font-medium text-strong">Uyumu en yüksek: {bestFit.person.name}</span>, {phrase(bestFit)}.{" "}
+              <span className="font-medium text-strong">En erken boşalan: {earliest.person.name}</span>, {phrase(earliest)}.
               {bestFit.person.id === earliest.person.id
                 ? " İkisi aynı kişi: işi ona vermek hem uyumlu hem en hızlı çözüm."
                 : " Acil değilse uyumlu olanı bekleyin; acilse en erken boşalana verin."}
