@@ -13,11 +13,14 @@ import type { Ticket } from "@/lib/types";
 
 export const metadata = { title: "Otomatik Atama · Talep Akış Analizi" };
 
-const JQL = `project = MDM
-AND assignee IS EMPTY
-AND status IN ("Waiting for Support")      # analist havuzu
-# geliştirici havuzu:
-# status IN ("Ready For Development", "Backlog") AND "Developer" IS EMPTY`;
+const JQL = `# analist havuzu
+project = MDM AND assignee IS EMPTY
+AND status = "Waiting for Support"
+
+# geliştirici havuzu
+project = MDM AND "Developer" IS EMPTY
+AND status IN ("Ready For Development",
+  "Backlog")`;
 
 export default function PoolPage() {
   const { nowMs } = dataset;
@@ -103,7 +106,7 @@ export default function PoolPage() {
             <li>Eylem: dönen kişi <Mono>Assign issue</Mono> ile atanır ve nedeni yorum olarak eklenir.</li>
             <li>Herkes doluysa iş atanmaz; <Mono>Sonraki Sprint</Mono> etiketi eklenir ve ekip lideri bilgilendirilir.</li>
           </ol>
-          <pre className="panel-sunken overflow-x-auto p-4 font-mono text-[12.5px] leading-relaxed text-strong">{JQL}</pre>
+          <pre className="panel-sunken whitespace-pre-wrap break-words p-4 font-mono text-[12.5px] leading-relaxed text-strong">{JQL}</pre>
         </div>
       </Panel>
     </>

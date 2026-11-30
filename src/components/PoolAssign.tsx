@@ -103,7 +103,7 @@ export function PoolAssign({ groups }: { groups: Group[] }) {
                 <EmptyState icon="check" title="Havuz boş">Atanmayı bekleyen iş yok.</EmptyState>
               </div>
             ) : (
-              <ul className="mx-4 mb-4 space-y-2 rounded-xl bg-surface p-2 sm:mx-5">
+              <ul className="mx-4 mb-4 grid items-start gap-2 rounded-xl bg-surface p-2 sm:mx-5 lg:grid-cols-2">
                 {g.rows.map((r) => {
                   const who = chosen(r);
                   const final = done[r.key];

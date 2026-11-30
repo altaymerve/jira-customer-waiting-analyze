@@ -56,13 +56,13 @@ export function Journey({ phases }: { phases: JourneyPhase[] }) {
               return (
                 <li key={s.status} className="relative min-w-0">
                   <div className={`flex h-full flex-col gap-1.5 rounded-lg bg-overlay p-3 shadow-raised ${s.optional ? "ring-1 ring-inset ring-line-strong" : ""}`}>
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-start justify-between gap-2">
                       <span
-                        className="inline-flex min-w-0 items-center gap-1.5 rounded-sm px-1.5 py-0.5 text-micro font-semibold tracking-[0.06em] text-strong"
+                        className="inline-flex min-w-0 items-start gap-1.5 rounded-sm px-1.5 py-0.5 text-micro font-semibold leading-tight tracking-[0.06em] text-strong"
                         style={{ background: `color-mix(in srgb, ${groupColor[s.group]} 14%, transparent)` }}
                       >
-                        <GroupMark group={s.group} size={8} />
-                        <span className="truncate">{jiraCase(s.status)}</span>
+                        <GroupMark group={s.group} size={8} className="mt-[2px]" />
+                        <span className="break-words">{jiraCase(s.status)}</span>
                       </span>
                       <span className="shrink-0 text-micro font-medium tabular-nums text-muted">{n}</span>
                     </div>

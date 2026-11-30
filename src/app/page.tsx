@@ -1,6 +1,6 @@
 import { AreaChart } from "@/components/AreaChart";
 import {
-  Accent, BarList, GROUP_LEGEND, Legend, PageHead, Panel, ShareBar, StatTile, TickMeter, groupColor,
+  Accent, BarList, GROUP_LEGEND, Glossary, Legend, PageHead, Panel, ShareBar, StatTile, TickMeter, groupColor,
 } from "@/components/ui";
 import {
   firstResponseByPriority, firstResponseHours, isOpen, monthKey, monthLabel, monthlyMedian,
@@ -75,6 +75,8 @@ export default function Overview() {
           </>
         }
       />
+
+      <Glossary className="-mt-3 mb-4" items={["ilkDonus", "cozum", "bekleme", "ortanca"]} />
 
       <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile i={1} label="İlk Dönüş (Ekim, Ortanca)" value={hr(frOct)} delta={`${num(frOct / frJun)}× arttı`} tone="critical"

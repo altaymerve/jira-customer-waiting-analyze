@@ -14,7 +14,7 @@ const gün = (x: number) => `${num(x, 1)} gün`;
 /** Panodaki geliştirme akışı: durum → sütun. Analiz durumları ve Done/Cancelled panoda yoktur. */
 const COLUMN_OF: Partial<Record<StatusName, ColId>> = {
   Backlog: "backlog",
-  "Ready For Development": "hazir",
+  "Ready For Development": "backlog",
   "In Development": "gelistirme",
   "Ready For Test": "teste-hazir",
   "In Test": "testte",
@@ -42,7 +42,7 @@ export default function SprintPage() {
         key: t.key, summary: t.summary, module: t.module, customer: t.customer, priority: t.priority, effort: t.effortDays,
         column, lane: pl ? pl.pick.person.name : un ? LANE_NONE : (t.developer ?? LANE_NONE),
         statusTr: STATUS_INFO[st].tr, analyst: t.analyst, waitedLabel: dur(hours), waitedHours: hours,
-        suggestion: un ? un.suggestion.person.name : null, movable: column === "backlog" || column === "hazir",
+        suggestion: un ? un.suggestion.person.name : null, movable: column === "backlog",
       };
     });
   const lanes: BoardLane[] = developers.map((d) => ({

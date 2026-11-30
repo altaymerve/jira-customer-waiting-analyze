@@ -42,6 +42,18 @@ export const GLOSSARY = {
     meaning:
       "Uyum ve müsaitliğin birleşimi (varsayılan %40 uyum, %60 müsaitlik). Puan yükseldikçe işi o kişiye vermek daha uygundur.",
   },
+  ilkDonus: {
+    term: "İlk dönüş",
+    meaning: "Talep açıldıktan sonra destek ekibinin işi ilk ele almasına kadar geçen süre. Müşterinin “sesim duyuldu mu?” sorusunun cevabıdır.",
+  },
+  cozum: {
+    term: "Çözüm süresi",
+    meaning: "Talebin açıldığı günden tamamlandığı güne kadar geçen toplam süre; beklemeler dâhildir.",
+  },
+  bekleme: {
+    term: "Bekleme",
+    meaning: "İşin destek ekibinin, müşterinin ya da satışın yanıtını beklediği süre. Bu sürede kimse işi ilerletmez.",
+  },
   hiz: {
     term: "Hız puanı",
     meaning: "Kişinin benzer işleri ekibin ortancasına göre ne kadar hızlı bitirdiği. 50 = ekiple aynı hız, yüksek = daha hızlı.",
