@@ -4,7 +4,9 @@ import {
 } from "./analytics";
 import { SCORE_FORMULA, detectTags, rankAssignees, scoreBreakdown, similarity, type HistoryItem, type Query } from "./assign";
 import { DAY, HOUR, NOW_MS, PEOPLE, generateDataset } from "./generate";
+import { currentLoads, dataset, history } from "./data";
 import { mailDraft, reminderFor } from "./reminders";
+import { planSprint, sprintCandidates } from "./sprint";
 import type { StatusName, Ticket } from "./types";
 
 /** Elle kurulan ticket: adımlar [durum, saat]. Hesabı kağıtta yapabilmek için. */
@@ -189,6 +191,85 @@ describe("atama puanı", () => {
       expect(r.score).toBeGreaterThanOrEqual(0);
       expect(r.score).toBeLessThanOrEqual(100);
     }
+  });
+});
+
+describe("sprint planı (BR-04: sığmayan iş kimseye atanmaz)", () => {
+  const job = (key: string, effortDays: number, over: Partial<Ticket> = {}) =>
+    make(key, T0, [["Ready For Development", 1]], { effortDays, ...over });
+  const cap = Object.fromEntries(PEOPLE.map((p) => [p.name, p.capacityDays]));
+  const sumEffort = (xs: { ticket: Ticket }[]) => xs.reduce((s, x) => s + x.ticket.effortDays, 0);
+
+  /** Her senaryoda geçmesi gereken tutarlılık kuralları. */
+  function checkInvariants(plan: ReturnType<typeof planSprint>, candidates: Ticket[]) {
+    // her aday ya tam bir kez yerleşir ya tam bir kez sığmayanlara düşer
+    const placedKeys = plan.placed.map((p) => p.ticket.key);
+    const unplacedKeys = plan.unplaced.map((u) => u.ticket.key);
+    expect([...placedKeys, ...unplacedKeys].sort()).toEqual(candidates.map((c) => c.key).sort());
+    expect(placedKeys.filter((k) => unplacedKeys.includes(k))).toEqual([]);
+    // sığmayan iş yük eklemez: plan sonrası yük = mevcut yük + yalnızca yerleşenler
+    for (const p of PEOPLE) {
+      const mine = plan.placed.filter((x) => x.pick.person.name === p.name);
+      expect(plan.used[p.name] ?? 0).toBeCloseTo((plan.loads[p.name] ?? 0) + sumEffort(mine));
+    }
+    // özet tutarlılığı
+    expect(plan.plannedEffort).toBeCloseTo(plan.placedEffort + plan.unplacedEffort);
+    expect(plan.diff).toBeCloseTo(plan.plannedEffort - plan.freeCapacity);
+    expect(plan.remainingFree).toBeCloseTo(plan.freeCapacity - plan.placedEffort);
+    expect(plan.largestGap).toBeLessThanOrEqual(plan.remainingFree + 1e-9);
+  }
+
+  it("gerçek veri: sığmayan iş kimseye atanmaz, kimsenin yükü kapasiteyi aşmaz", () => {
+    const candidates = sprintCandidates(dataset.tickets);
+    const plan = planSprint(candidates, dataset.people, history, currentLoads());
+    checkInvariants(plan, candidates);
+    expect(plan.unplaced.length).toBeGreaterThan(0); // veri setinde sığmayan iş var
+    for (const p of dataset.people) expect(plan.used[p.name] ?? 0).toBeLessThanOrEqual(p.capacityDays + 1e-9);
+    for (const u of plan.unplaced) {
+      expect(plan.placed.some((x) => x.ticket.key === u.ticket.key)).toBe(false);
+      expect(u.suggestion.person.name).toBeTruthy();
+    }
+  });
+
+  it("kapasiteyi aşan talep: fazla işler sığmayanlara düşer, yükler kapasitede kalır", () => {
+    const candidates = Array.from({ length: 10 }, (_, i) => job(`J${i}`, 6, { created: T0 + i }));
+    const plan = planSprint(candidates, PEOPLE, [], {});
+    checkInvariants(plan, candidates);
+    expect(plan.placed).toHaveLength(6); // 5 kişi × 10 gün ve Fatih 7 gün: kişi başı en çok 1 iş (6 gün)
+    expect(plan.unplaced).toHaveLength(4);
+    for (const n of Object.keys(cap)) expect(plan.used[n] ?? 0).toBeLessThanOrEqual(cap[n]);
+    expect(plan.diff).toBeGreaterThan(0);
+  });
+
+  it("tek başına kapasiteden büyük iş hiç kimseye atanmaz, yükleri değiştirmez", () => {
+    const candidates = [job("BIG", 50), job("SMALL", 1)];
+    const plan = planSprint(candidates, PEOPLE, [], { "Burak T.": 2 });
+    checkInvariants(plan, candidates);
+    expect(plan.unplaced.map((u) => u.ticket.key)).toEqual(["BIG"]);
+    expect(plan.placed.map((p) => p.ticket.key)).toEqual(["SMALL"]);
+    expect(plan.unplaced[0].suggestion.person).toBeDefined();
+  });
+
+  it("boşluk bölünmüşse: toplam kapasite yetse de iş sığmaz; kalan boşluk ve en büyük kişisel boşluk doğru", () => {
+    // herkeste tam 4 gün boşluk (Fatih'te 3): toplam 23 gün boş, ama 5 günlük iş kimsenin boşluğuna sığmaz
+    const loads = Object.fromEntries(PEOPLE.map((p) => [p.name, p.capacityDays - (p.name === "Fatih M." ? 3 : 4)]));
+    const candidates = [job("J5", 5)];
+    const plan = planSprint(candidates, PEOPLE, [], loads);
+    checkInvariants(plan, candidates);
+    expect(plan.freeCapacity).toBeCloseTo(23);
+    expect(plan.diff).toBeLessThan(0); // iş kapasiteden az…
+    expect(plan.unplaced).toHaveLength(1); // …ama yine de sığmıyor
+    expect(plan.remainingFree).toBeCloseTo(23);
+    expect(plan.largestGap).toBeCloseTo(4);
+  });
+
+  it("kalan boş kapasite = boş kapasite − yerleşen efor (kapasitesi zaten aşılmış kişi dâhil)", () => {
+    const loads = { "Ayşe K.": 12, "Burak T.": 3, "Cem D.": 9.5 };
+    const candidates = [job("A", 3), job("B", 2.5), job("C", 4, { priority: "High" }), job("D", 0.5), job("E", 9)];
+    const plan = planSprint(candidates, PEOPLE, [], loads);
+    checkInvariants(plan, candidates);
+    expect(plan.remainingFree).toBeCloseTo(plan.freeCapacity - plan.placedEffort);
+    expect(plan.placed.every((p) => p.pick.person.name !== "Ayşe K.")).toBe(true); // kapasitesi aşılmış kişiye iş gitmez
   });
 });
 

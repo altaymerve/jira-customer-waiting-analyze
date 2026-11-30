@@ -107,12 +107,13 @@ Temayı adres çubuğundan da seçebilirsin: `?theme=dark` ya da `?theme=light`,
 
 ## Testler
 
-`npm test` 25 test çalıştırır ([src/lib/lib.test.ts](src/lib/lib.test.ts)):
+`npm test` 30 test çalıştırır ([src/lib/lib.test.ts](src/lib/lib.test.ts)):
 
 - **Süre hesabı:** kağıtta elle hesaplanabilen üç küçük talep (ilk dönüş, çözüm süresi, açık talepte
   “şimdi”ye kadar sayma, 14 gün + 1 saatlik iptal), Pareto kümülatif oranı, medyan.
 - **Hatırlatma sınırları:** 6,9 / 7,0 / 10,0 / 13,9 / 14,0. gün ve müşteri dışı durumlar.
 - **Atama puanı:** Türkçe karakter farkına dayanıklı etiket bulma, benzerlik uçları, yükün puanı düşürmesi.
+- **Sprint planı:** sığmayan işin kimseye atanmaması, yüklerin kapasiteyi aşmaması, kalan boş kapasite = boş kapasite − yerleşen efor.
 - **Sahte veri:** sabit seed (iki çalıştırma aynı), geçişlerin zaman sıralı olması, uç durumların gerçekten
   veride bulunması.
 
@@ -128,6 +129,7 @@ src/
     generate.ts          Sahte veri üretici (sabit seed)
     analytics.ts         Süre, medyan, Pareto, kırılımlar
     assign.ts            Benzerlik ve atama puanı
+    sprint.ts            Sprint yerleştirmesi, sığmayan işler, kapasite özeti
     reminders.ts         7/10/14. gün mantığı ve e-posta taslağı
     statuses.ts          Statü sözlüğü ve bekleme sahipleri
     lib.test.ts          Testler
@@ -149,7 +151,12 @@ tipografi kuralları (Title Case başlıklar). Yazı tipi: Schibsted Grotesk ve 
   kuralı önerilmiştir (JQL örneği uygulamada).
 - Atama puanı küçük bir geçmiş kümesine dayanır ve basit bir benzerlik ölçüsü kullanır; kişi becerisi,
   izin/vardiya ya da iş bağımlılıkları dikkate alınmaz.
-- Sprint planı açgözlü (greedy) bir yerleştirmedir; en iyi çözümü garanti etmez.
+- Sprint planı açgözlü (greedy) bir yerleştirmedir; en iyi çözümü garanti etmez. İşler önce önceliğe, sonra
+  açılış tarihine göre sıralanır (büyük efor önce sıralaması denendi, sonucu değiştirmedi).
+- Kimsenin kalan kapasitesine sığmayan iş **kimseye atanmaz** (BR-04): kişi sütunlarından ayrı
+  “Sığmayan İşler (sonraki sprint)” bölümünde, önerilen kişiyle listelenir ve kişinin yüküne eklenmez.
+  Bir iş bölünemediği için, toplam boş kapasite yeterli görünse bile boşluk kişilere dağılmışsa iş sığmayabilir;
+  özet bunu “kalan boş kapasite” ve “en büyük kişisel boşluk” satırıyla gösterir.
 - Mobil görünüm 500 piksel ve üstünde denendi.
 
 ## Yapay Zekâyı Nasıl Kullandım
