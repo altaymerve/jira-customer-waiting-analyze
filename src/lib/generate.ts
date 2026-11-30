@@ -40,12 +40,24 @@ const DEVELOPER_DUTY =
  * hiçbir geliştirici yapmıyordu; Burak'a verildi. Analistin kapasitesi gün değil açık iş sayısıdır (sayfadan ayarlanır).
  */
 export const PEOPLE: Person[] = [
-  { id: "p1", name: "Ayşe K.", fullName: "Ayşe Kaya", role: "Analist", title: "Kıdemli İş Analisti", duty: ANALYST_DUTY, modules: ["Dashboard", "Portal Yönetimi"], capacityDays: 0 },
-  { id: "p2", name: "Burak T.", fullName: "Burak Tekin", role: "Geliştirici", title: "Kıdemli Yazılım Geliştirici", duty: DEVELOPER_DUTY, modules: ["Entegrasyonlar", "Dashboard"], capacityDays: 20 },
-  { id: "p3", name: "Cem D.", fullName: "Cem Demir", role: "Analist", title: "İş Analisti", duty: ANALYST_DUTY, modules: ["Haberleşme Ünitesi Yönetimi"], capacityDays: 0 },
-  { id: "p4", name: "Deniz A.", fullName: "Deniz Aydın", role: "Analist", title: "Kıdemli İş Analisti", duty: ANALYST_DUTY, modules: ["Entegrasyonlar", "Portal Yönetimi"], capacityDays: 0 },
-  { id: "p5", name: "Elif S.", fullName: "Elif Şahin", role: "Analist", title: "İş Analisti", duty: ANALYST_DUTY, modules: ["Dashboard", "Haberleşme Ünitesi Yönetimi"], capacityDays: 0 },
-  { id: "p6", name: "Fatih M.", fullName: "Fatih Mutlu", role: "Geliştirici", title: "Yazılım Geliştirici", duty: DEVELOPER_DUTY, modules: ["Portal Yönetimi", "Haberleşme Ünitesi Yönetimi"], capacityDays: 14 },
+  { id: "p1", name: "Ayşe K.", fullName: "Ayşe Kaya", role: "Analist", title: "Kıdemli İş Analisti", duty: ANALYST_DUTY, modules: ["Dashboard", "Portal Yönetimi"], capacityDays: 0,
+    skills: [{ tag: "grafik", level: 3 }, { tag: "rapor", level: 3 }, { tag: "abone-portalı", level: 2 }, { tag: "arayüz", level: 2 }, { tag: "veri-eksikliği", level: 1 }],
+    calendar: [{ from: "2026-11-25", to: "2026-11-27", kind: "izin", label: "Yıllık izin" }] },
+  { id: "p2", name: "Burak T.", fullName: "Burak Tekin", role: "Geliştirici", title: "Kıdemli Yazılım Geliştirici", duty: DEVELOPER_DUTY, modules: ["Entegrasyonlar", "Dashboard"], capacityDays: 20,
+    skills: [{ tag: "API", level: 3 }, { tag: "EPİAŞ", level: 3 }, { tag: "TEDAŞ", level: 2 }, { tag: "ERP", level: 2 }, { tag: "veritabanı", level: 3 }, { tag: "performans", level: 2 }, { tag: "grafik", level: 2 }],
+    calendar: [{ from: "2026-11-23", to: "2026-11-24", kind: "izin", label: "Yıllık izin" }] },
+  { id: "p3", name: "Cem D.", fullName: "Cem Demir", role: "Analist", title: "İş Analisti", duty: ANALYST_DUTY, modules: ["Haberleşme Ünitesi Yönetimi"], capacityDays: 0,
+    skills: [{ tag: "haberleşme", level: 3 }, { tag: "sayaç", level: 3 }, { tag: "uzaktan-açma-kesme", level: 2 }, { tag: "API", level: 1 }],
+    calendar: [{ from: "2026-11-19", to: "2026-11-19", kind: "eğitim", label: "Teknik eğitim" }] },
+  { id: "p4", name: "Deniz A.", fullName: "Deniz Aydın", role: "Analist", title: "Kıdemli İş Analisti", duty: ANALYST_DUTY, modules: ["Entegrasyonlar", "Portal Yönetimi"], capacityDays: 0,
+    skills: [{ tag: "API", level: 3 }, { tag: "EPİAŞ", level: 3 }, { tag: "TEDAŞ", level: 3 }, { tag: "ERP", level: 2 }, { tag: "yetkilendirme", level: 2 }, { tag: "performans", level: 2 }],
+    calendar: [] },
+  { id: "p5", name: "Elif S.", fullName: "Elif Şahin", role: "Analist", title: "İş Analisti", duty: ANALYST_DUTY, modules: ["Dashboard", "Haberleşme Ünitesi Yönetimi"], capacityDays: 0,
+    skills: [{ tag: "grafik", level: 2 }, { tag: "rapor", level: 2 }, { tag: "veri-eksikliği", level: 3 }, { tag: "sayaç", level: 2 }, { tag: "haberleşme", level: 1 }],
+    calendar: [{ from: "2026-11-26", to: "2026-11-27", kind: "izin", label: "Yıllık izin" }] },
+  { id: "p6", name: "Fatih M.", fullName: "Fatih Mutlu", role: "Geliştirici", title: "Yazılım Geliştirici", duty: DEVELOPER_DUTY, modules: ["Portal Yönetimi", "Haberleşme Ünitesi Yönetimi"], capacityDays: 14,
+    skills: [{ tag: "abone-portalı", level: 3 }, { tag: "yetkilendirme", level: 3 }, { tag: "haberleşme", level: 2 }, { tag: "uzaktan-açma-kesme", level: 2 }, { tag: "arayüz", level: 2 }, { tag: "veritabanı", level: 2 }],
+    calendar: [{ from: "2026-11-18", to: "2026-11-19", kind: "eğitim", label: "Mimari eğitimi" }] },
 ];
 export const ANALYSTS = PEOPLE.filter((p) => p.role === "Analist");
 export const DEVELOPERS = PEOPLE.filter((p) => p.role === "Geliştirici");

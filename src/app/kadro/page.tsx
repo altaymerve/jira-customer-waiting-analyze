@@ -1,8 +1,9 @@
 import { TeamRoster } from "@/components/TeamRoster";
 import { Accent, Badge, Glossary, GroupMark, PageHead, Panel, StatTile } from "@/components/ui";
 import type { HistoryItem } from "@/lib/assign";
+import { agenda, availabilitySentence } from "@/lib/calendar";
 import {
-  ANALYST_DEFAULT_CAPACITY, analystHistory, analystLoads, analysts, developerHistory, developerLoads, developers, durations,
+  ANALYST_DEFAULT_CAPACITY, analystHistory, analystLoads, analysts, dataset, developerHistory, developerLoads, developers, durations,
 } from "@/lib/data";
 import { median, speedScore, type Metric } from "@/lib/similarStats";
 import { STATUS_INFO } from "@/lib/statuses";
@@ -44,6 +45,9 @@ function member(p: Person, kind: "analist" | "gelistirici"): TeamMember {
     medianHours: mine.length ? median(mine) : null,
     medianLabel: kind === "analist" ? "Tipik analiz süresi" : "Tipik geliştirme süresi",
     speed: speedScore(mine, team),
+    skills: p.skills,
+    agenda: agenda(p, dataset.nowMs),
+    availability: availabilitySentence(p, dataset.nowMs),
   };
 }
 
@@ -101,7 +105,7 @@ export default function TeamRosterPage() {
           })}
         </ul>
         <p className="mt-4 text-[12.5px] text-muted">
-          Unvanlar sahte veride yer tutucudur; gerçek kadroyla değiştirilmelidir. Hız puanı: kişinin işlerindeki tipik süre, ekibin tipiksıyla
+          Unvanlar sahte veride yer tutucudur; gerçek kadroyla değiştirilmelidir. Hız puanı: kişinin işlerindeki tipik süre, ekibin tipik süresiyle
           kıyaslanır (50 = ekiple aynı, yüksek = daha hızlı). Sahte veride süreler rastgele üretildiği için kişiler arası fark gerçek beceri
           göstermez.
         </p>

@@ -6,21 +6,20 @@ import {
   SCORE_FORMULA, WEIGHTS, daysUntilAvailable, detectTags, estimateEffort, rankAssignees, scoreBreakdown,
   type HistoryItem, type Query,
 } from "@/lib/assign";
+import { capacityFactor, shiftWait } from "@/lib/calendar";
 import type { Durations } from "@/lib/durations";
+import { SKILL_SHARE_PCT, whyPerson } from "@/lib/explain";
 import { availabilityText, dur, num, pct, sentenceCase } from "@/lib/format";
 import { METRICS, similarJobStats, speedScore } from "@/lib/similarStats";
 import { CUSTOMERS, MODULES, PRIORITIES, type Customer, type ModuleName, type Person, type Priority } from "@/lib/types";
 import { Icon } from "./Icon";
 import { Avatar, BannerAlert, Badge, EmptyState, Panel, Ring, Segmented, TickMeter } from "./ui";
 import { SelectField } from "./ds/select";
+import { WhyPersonView } from "./Why";
 
 const field =
   "w-full min-h-11 rounded-md border border-line-strong bg-surface px-3.5 py-2.5 text-[15px] text-strong placeholder:text-muted focus:border-primary";
 const label = "mb-2 block text-[13px] font-medium text-body";
-
-const PART_LABEL: Record<keyof typeof WEIGHTS, string> = {
-  module: "Modül", tags: "Teknik etiket", text: "Metin", effort: "Efor", customer: "Müşteri",
-};
 
 export function AssignForm({
   history, people, loads, defaultCapacity, lambdaPerDay, medianDays, nowMs, durations,
@@ -58,7 +57,9 @@ export function AssignForm({
   const tags = detected.filter((t) => !off.includes(t));
   const q: Query = { summary, module, priority, customer, effortDays: effort, tags };
 
-  const ranked = useMemo(() => rankAssignees(q, history, people, loads, fitW, capacity), [summary, module, priority, customer, effort, off, fitW, capacity]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Takvim: izinli, toplantılı, eğitimli günler kişinin rahat kapasitesini orantılı düşürür.
+  const factors = useMemo(() => Object.fromEntries(people.map((p) => [p.name, capacityFactor(p, nowMs)])), [people, nowMs]);
+  const ranked = useMemo(() => rankAssignees(q, history, people, loads, fitW, capacity, { factors }), [summary, module, priority, customer, effort, off, fitW, capacity, factors]); // eslint-disable-line react-hooks/exhaustive-deps
   const estimate = useMemo(() => estimateEffort(q, history), [summary, module, customer, off]); // eslint-disable-line react-hooks/exhaustive-deps
   // Benzer 5 tamamlanmış işte aşama süreleri; kişi başına hız puanı bunlarla kıyaslanır.
   const similar = useMemo(() => similarJobStats(q, history, durations, 5), [summary, module, priority, customer, effort, off]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -71,9 +72,16 @@ export function AssignForm({
   const bd = (r: { score: number; fit: number }) => scoreBreakdown(r, fitW);
   const bestParts = bd(best);
   // Her analist için tahmini uygun tarih: yeni iş alabilene kadar gün (0 = şimdi).
-  const wait = (r: { load: number }) => daysUntilAvailable(r.load, capacity, lambdaPerDay);
-  const phrase = (r: { load: number }) => availabilityText(wait(r), nowMs);
-  const when = (r: { load: number }) => sentenceCase(phrase(r));
+  const wait = (r: { load: number; capacity: number }) => daysUntilAvailable(r.load, r.capacity, lambdaPerDay);
+  // Uygun tarih izne ya da hafta sonuna denk gelirse sonraki müsait güne kayar; kayma varsa yazılır.
+  const shift = (r: { load: number; capacity: number; person: Person }) => {
+    const w = wait(r);
+    return Number.isFinite(w) ? shiftWait(r.person, nowMs, w).extraDays : 0;
+  };
+  const phrase = (r: { load: number; capacity: number; person: Person }) =>
+    availabilityText(wait(r) + shift(r), nowMs) + (shift(r) > 0 ? " · izin ya da hafta sonu nedeniyle ertelendi" : "");
+  const when = (r: { load: number; capacity: number; person: Person }) => sentenceCase(phrase(r));
+  const bestWhy = whyPerson(best, q, { nowMs });
   const allFull = ranked.every((r) => wait(r) > 0);
   const bestFit = allFull ? [...ranked].sort((a, b) => b.fit - a.fit)[0] : null;
   const earliest = allFull ? [...ranked].sort((a, b) => wait(a) - wait(b) || b.score - a.score)[0] : null;
@@ -246,9 +254,8 @@ export function AssignForm({
               <p className="mt-2 text-[14px] font-medium text-strong">
                 {bestParts.total} puan = Uyum katkısı {bestParts.fit} + Müsaitlik katkısı {bestParts.availability}
               </p>
-              <p className="mt-1.5 text-[13.5px] text-body">
-                {best.experience} tamamlanmış işten, en benzer {best.matches.length} tanesine göre. {best.person.modules.join(" · ")}
-              </p>
+              <p className="mt-1.5 text-[13.5px] leading-snug text-body">{bestWhy.headline}</p>
+              <p className="mt-1 text-[12.5px] text-muted">{best.person.modules.join(" · ")}</p>
               <p className="mt-1 text-[13px] text-muted">{when(best)}</p>
             </div>
           </div>
@@ -279,7 +286,12 @@ export function AssignForm({
                       {" · "}Hız puanı {(() => { const sp = speedOf(r); return sp === null ? "—" : Math.round(sp); })()}
                     </span>
                     <span className="col-span-3 col-start-2 grid grid-cols-2 gap-x-5">
-                      <Meter name="Benzer İşlerle Uyum" value={r.fit} text={pct(r.fit)} />
+                      <span className="block">
+                        <Meter name="Uyum" value={r.fit} text={pct(r.fit)} />
+                        <span className="mt-1 block text-[11.5px] text-muted">
+                          Geçmiş işler {pct(r.historyFit)}{r.skill ? ` · teknik beceri ${pct(r.skill.score)}` : ""}
+                        </span>
+                      </span>
                       <span className="block">
                         <span className="flex justify-between gap-2 text-[12.5px] text-body">
                           <span>Müsaitlik</span>
@@ -297,31 +309,7 @@ export function AssignForm({
                     </span>
                   </summary>
                   <div className="mt-4 sm:pl-[3.75rem]">
-                    {r.matches.length === 0 ? (
-                      <EmptyState title="Bu Kişinin Tamamlanmış İşi Yok">
-                        Uyum hesaplanamadığı için puan yalnızca müsaitliğe dayanır.
-                      </EmptyState>
-                    ) : (
-                      <ul className="panel-sunken divide-y divide-line">
-                        {r.matches.map((m) => (
-                          <li key={m.item.key} className="t-brand grid grid-cols-[auto_1fr_auto] gap-x-3 px-4 py-3 first:rounded-t-md last:rounded-b-md hover:bg-raised">
-                            <Link href={`/talep/${m.item.key}`} className="font-mono text-[12px] text-primary-ink underline-offset-2 hover:underline">
-                              {m.item.key}
-                            </Link>
-                            <span className="text-[13.5px] text-strong">
-                              <Link href={`/talep/${m.item.key}`} className="hover:text-primary-ink">{m.item.summary}</Link>
-                              <span className="mt-0.5 block text-[12px] text-muted">
-                                {(Object.keys(WEIGHTS) as (keyof typeof WEIGHTS)[])
-                                  .filter((k) => m.parts[k] > 0)
-                                  .map((k) => `${PART_LABEL[k]} ${pct(m.parts[k])}`)
-                                  .join(" · ")}
-                              </span>
-                            </span>
-                            <span className="text-[14px] font-semibold tabular-nums text-strong">{pct(m.total)}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
+                    <WhyPersonView why={whyPerson(r, q, { nowMs })} />
                   </div>
                 </details>
               </li>
@@ -330,10 +318,11 @@ export function AssignForm({
         </Panel>
 
         <p className="max-w-[70ch] px-1 text-[12.5px] leading-relaxed text-muted">
-          Puan = %{fitPct} × uyum + %{availPct} × müsaitlik. Uyum, kişinin tamamladığı işlerden
-          talebe en çok benzeyen üçünün ortalamasıdır (az deneyimde hafif düşürülür). Benzerlik: modül {pct(WEIGHTS.module)}, teknik
-          etiket {pct(WEIGHTS.tags)}, metin {pct(WEIGHTS.text)}, iş süresi yakınlığı {pct(WEIGHTS.effort)}, müşteri {pct(WEIGHTS.customer)}.
-          Bu bir ön analizdir; karar sprint toplantısındadır.
+          Puan = %{fitPct} × uyum + %{availPct} × müsaitlik. Uyumun %{100 - SKILL_SHARE_PCT}’i, kişinin tamamladığı işlerden
+          talebe en çok benzeyen üçünün ortalamasıdır (az deneyimde hafif düşürülür); %{SKILL_SHARE_PCT}’u talebin teknik konularındaki
+          becerisidir. İş benzerliği: modül {pct(WEIGHTS.module)}, teknik etiket {pct(WEIGHTS.tags)}, metin {pct(WEIGHTS.text)}, iş süresi
+          yakınlığı {pct(WEIGHTS.effort)}, müşteri {pct(WEIGHTS.customer)}. Müsaitlik, açık iş sayısının rahat kapasiteye oranıdır; izin,
+          toplantı ve eğitim günleri kapasiteyi düşürür. Bu bir ön analizdir; karar sprint toplantısındadır.
         </p>
       </div>
     </div>

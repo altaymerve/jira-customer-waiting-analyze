@@ -362,7 +362,8 @@ describe("sprint planı (BR-04: sığmayan iş kimseye atanmaz; BR-07: yalnızca
     const dv = new Set(DEVELOPERS.map((p) => p.name));
     expect(plan.placed.every((x) => dv.has(x.pick.person.name))).toBe(true);
     expect(plan.unplaced.every((u) => dv.has(u.suggestion.person.name))).toBe(true);
-    for (const p of developers) expect(plan.used[p.name] ?? 0).toBeLessThanOrEqual(p.capacityDays + 1e-9);
+    // Takvim (izin, eğitim) kapasiteyi mevcut yükün altına düşürebilir: plan o kişiye yeni iş eklemez, yük başlangıç yükünde kalır.
+    for (const p of developers) expect(plan.used[p.name] ?? 0).toBeLessThanOrEqual(Math.max(p.capacityDays, plan.loads[p.name] ?? 0) + 1e-9);
     for (const u of plan.unplaced) expect(plan.placed.some((x) => x.ticket.key === u.ticket.key)).toBe(false);
   });
 
@@ -579,6 +580,22 @@ describe("otomatik atama (havuz)", () => {
     // Deniz'in yükü 1: yük + 1 > 1,5 → artık yeni iş alamaz; boş olan başkası seçilir
     expect(r.assignments[1].person.name).not.toBe("Deniz A.");
     expect(r.loadsAfter["Deniz A."]).toBe(1);
+  });
+  it("takvim: izinli kişinin kapasitesi azalır, en uyumlu olsa bile yeni iş alamaz", () => {
+    // Deniz en uyumlu ve boş; ama takvim çarpanı 0,5: kapasite 1,5 -> 0,75, yük + 1 > 0,75
+    const r = autoAssignAnalysts([pool("P1")], ANALYSTS, hist, {}, { ...opt, factors: { "Deniz A.": 0.5 } });
+    expect(r.assignments[0].person.name).not.toBe("Deniz A.");
+    expect(r.assignments[0].allFull).toBe(false);
+    const alt = r.assignments[0].alternatives.find((x) => x.person.name === "Deniz A.")!;
+    expect(alt.waitDays).toBeGreaterThan(0);
+  });
+  it("nowMs verilince her atamaya neden bu kişi gerekçesi eklenir; verilmezse eklenmez", () => {
+    const withWhy = autoAssignAnalysts([pool("P1")], ANALYSTS, hist, {}, { ...opt, nowMs: NOW_MS });
+    const w = withWhy.assignments[0].why!;
+    expect(w.headline).toContain("Deniz");
+    expect(w.jobs.length).toBeGreaterThan(0);
+    expect(w.calendar.days).toHaveLength(10);
+    expect(autoAssignAnalysts([pool("P1")], ANALYSTS, hist, {}, opt).assignments[0].why).toBeUndefined();
   });
   it("herkes doluysa en uyumluya değil, en erken boşalana atanır", () => {
     const loads = { "Ayşe K.": 3, "Cem D.": 3, "Deniz A.": 5, "Elif S.": 3 }; // Deniz en uyumlu ama en dolu

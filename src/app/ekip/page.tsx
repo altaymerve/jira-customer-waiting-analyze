@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { Accent, Avatar, BannerAlert, Badge, EmptyState, Glossary, GroupMark, PageHead, Panel, StatTile, TickMeter } from "@/components/ui";
+import { TeamCalendar } from "@/components/Why";
+import { agenda } from "@/lib/calendar";
 import { analystOverview, openAnalystTickets } from "@/lib/capacity";
-import { ANALYST_DEFAULT_CAPACITY, analystHistory, analysts, dataset, developerHistory, developerLoads, developers, little } from "@/lib/data";
+import { ANALYST_DEFAULT_CAPACITY, analystFactors, analystHistory, analysts, dataset, developerHistory, developerLoads, developers, little } from "@/lib/data";
 import { availabilityText, dur, fmtDate, num, pct, sentenceCase } from "@/lib/format";
 import { rebalanceAnalysts } from "@/lib/rebalance";
 import { planSprint, sprintCandidates } from "@/lib/sprint";
@@ -13,7 +15,7 @@ export const metadata = { title: "Ekip Yükü" };
 export default function TeamPage() {
   const { tickets, nowMs } = dataset;
   const cap = ANALYST_DEFAULT_CAPACITY;
-  const rows = analystOverview(tickets, analysts.map((a) => a.name), cap, little.lambdaPerAnalyst, nowMs);
+  const rows = analystOverview(tickets, analysts.map((a) => a.name), cap, little.lambdaPerAnalyst, nowMs, analystFactors);
   const person = (name: string) => analysts.find((a) => a.name === name)!;
 
   const totalOpen = rows.reduce((s, r) => s + r.load, 0);
@@ -52,7 +54,7 @@ export default function TeamPage() {
           foot={`${earliest.name}${earliest.waitDays > 0 && Number.isFinite(earliest.waitDays) ? ` · ${earliest.waitDays} gün sonra` : ""}`}
         />
         <StatTile
-          i={3} label="Geliştiricilerde Dolu İş Günü" value={`${num(devLoad)} gün`}
+          i={3} label="Geliştiricilerde Dolu Adam/Gün" value={`${num(devLoad)} gün`}
           delta={devLoad >= devCap ? "Kapasite Dolu" : undefined} tone="critical"
           foot={`Toplam ${num(devCap)} adam/gün kapasiteden ${num(devLoad)}’i, devam eden işlerin kalan kısmıyla dolu`}
         />
@@ -77,6 +79,17 @@ export default function TeamPage() {
           </BannerAlert>
         )}
       </div>
+
+      <Panel
+        i={6}
+        title="Müsaitlik Takvimi"
+        note="Önümüzdeki 10 iş günü: kim hangi gün izinli, toplantıda ya da eğitimde. Atama puanı, uygun tarih ve sprint kapasitesi bu takvime göre hesaplanır."
+        padded={false}
+      >
+        <div className="mx-4 mb-4 sm:mx-5">
+          <TeamCalendar rows={[...analysts, ...developers].map((p) => ({ name: p.name, fullName: p.fullName, role: p.role, days: agenda(p, nowMs) }))} />
+        </div>
+      </Panel>
 
       <Panel
         i={7}

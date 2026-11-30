@@ -8,6 +8,7 @@ import {
 } from "@/lib/teamView";
 import { Avatar, Badge, EmptyState, FilterChip, Ring, TickMeter } from "./ui";
 import { SelectField } from "./ds/select";
+import { AvailabilityStrip, SkillChips } from "./Why";
 import { Button } from "./ds/button";
 
 const field =
@@ -85,7 +86,22 @@ function MemberCard({ m, i }: { m: TeamMember; i: number }) {
         ))}
       </ul>
 
-      <p className="mt-auto border-t border-line pt-3 text-[13px] leading-snug text-body">{m.duty}</p>
+      {m.skills && m.skills.length > 0 && (
+        <div className="mt-3">
+          <h4 className="mb-1.5 text-small font-semibold text-strong">Teknik Beceriler</h4>
+          <SkillChips skills={m.skills} />
+        </div>
+      )}
+
+      {m.agenda && (
+        <div className="mt-3">
+          <h4 className="mb-1 text-small font-semibold text-strong">Müsaitlik</h4>
+          <p className="mb-1.5 text-small leading-snug text-muted">{m.availability}</p>
+          <AvailabilityStrip days={m.agenda} />
+        </div>
+      )}
+
+      <p className="mt-4 border-t border-line pt-3 text-[13px] leading-snug text-body">{m.duty}</p>
     </li>
   );
 }

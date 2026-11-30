@@ -1,4 +1,5 @@
 import { fold } from "./assign";
+import type { AgendaDay } from "./calendar";
 import type { Role } from "./types";
 
 /** Ekip sayfasındaki bir kişi: sunucuda hesaplanır, istemci bileşenine düz veri olarak gider. */
@@ -21,6 +22,12 @@ export interface TeamMember {
   medianLabel: string;
   /** Hız puanı 0–100 (50 = ekiple aynı); veri yoksa null */
   speed: number | null;
+  /** Teknik beceriler (sahte veride yer tutucu) */
+  skills?: { tag: string; level: 1 | 2 | 3 }[];
+  /** Önümüzdeki iş günlerinin takvimi */
+  agenda?: AgendaDay[];
+  /** Takvimin tek cümlelik özeti */
+  availability?: string;
 }
 
 /** Doluluk = şu an üzerindeki iş / rahatça taşıyabileceği. Eşikler: %50'nin altı müsait, %100'e kadar dolu, üstü aşırı yüklü. */

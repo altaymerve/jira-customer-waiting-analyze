@@ -1,6 +1,7 @@
 import {
   SCORE_FORMULA, daysUntilAvailable, rankAssignees, toQuery, type HistoryItem, type Match, type Ranked,
 } from "./assign";
+import { whyPerson, type WhyPerson } from "./explain";
 import { PRIORITIES, type Person, type Ticket } from "./types";
 
 /** Otomatik atamanın bir talep için kararı ve gerekçesi. */
@@ -22,6 +23,8 @@ export interface PoolAssignment {
   /** Diğer adaylar (puan sırasıyla) */
   alternatives: { person: Person; score: number; waitDays: number }[];
   reason: string;
+  /** Neden bu kişi: hangi işlere benzediği, becerisi, takvimi (`nowMs` verildiyse) */
+  why?: WhyPerson;
 }
 
 export interface AutoAssignOptions {
@@ -30,6 +33,10 @@ export interface AutoAssignOptions {
   capacity: number;
   /** Analist başına günde kapanan iş (λ) */
   lambdaPerDay: number;
+  /** Kişi adına takvim çarpanı (izinli günler kapasiteyi düşürür); verilmezse herkes tam müsait */
+  factors?: Record<string, number>;
+  /** "Şimdi": verilirse her atamaya `why` (neden bu kişi) eklenir */
+  nowMs?: number;
 }
 
 /**
@@ -49,8 +56,9 @@ export function autoAssignAnalysts(
   const assignments: PoolAssignment[] = [];
 
   for (const t of sorted) {
-    const ranked = rankAssignees(toQuery(t), history, people, after, o.fitWeight ?? SCORE_FORMULA.fit, o.capacity);
-    const wait = (r: Ranked) => daysUntilAvailable(r.load, o.capacity, o.lambdaPerDay);
+    const ranked = rankAssignees(toQuery(t), history, people, after, o.fitWeight ?? SCORE_FORMULA.fit, o.capacity, { factors: o.factors });
+    // r.capacity takvime göre azaltılmıştır (izinli kişi daha geç boşalır)
+    const wait = (r: Ranked) => daysUntilAvailable(r.load, r.capacity, o.lambdaPerDay);
     const free = ranked.filter((r) => wait(r) === 0);
     const allFull = free.length === 0;
     const chosen = allFull
@@ -68,6 +76,7 @@ export function autoAssignAnalysts(
       allFull, matches: chosen.matches,
       alternatives: ranked.filter((r) => r !== chosen).map((r) => ({ person: r.person, score: r.score, waitDays: wait(r) })),
       reason,
+      why: o.nowMs !== undefined ? whyPerson(chosen, toQuery(t), { nowMs: o.nowMs, unit: "iş" }) : undefined,
     });
     after[chosen.person.name] = (after[chosen.person.name] ?? 0) + 1;
   }

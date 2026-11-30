@@ -1,16 +1,28 @@
 import { currentStatus, isOpen } from "./analytics";
+import { adjustCapacity, capacityFactor } from "./calendar";
 import type { HistoryItem } from "./assign";
 import { analystLoads as countAnalystLoads, littleCapacity } from "./capacity";
 import { durationsByKey } from "./durations";
 import { ANALYSTS, DEVELOPERS, generateDataset } from "./generate";
 import { DEVELOPER_REMAINING } from "./statuses";
+import { NOW_MS } from "./generate";
 import type { Ticket } from "./types";
 
 export const dataset = generateDataset();
 
 /** BR-01: roller. Atama Önerisi yalnızca analistlere, Sprint Planı yalnızca geliştiricilere öneri yapar (BR-07). */
 export const analysts = ANALYSTS;
-export const developers = DEVELOPERS;
+/**
+ * Geliştirici sprint kapasitesi takvime göre düşürülür (izin, eğitim, toplantı günleri); ilk hali `baseCapacityDays`te kalır.
+ * Sprint planı, atama puanı ve ekran bu düşürülmüş kapasiteyi kullanır.
+ */
+/** Analistlerin takvim çarpanı (kişi adı -> 0–1): izinli günler yeni iş alma kapasitesini azaltır. */
+export const analystFactors: Record<string, number> = Object.fromEntries(ANALYSTS.map((a) => [a.name, capacityFactor(a, NOW_MS)]));
+export const developers = DEVELOPERS.map((d) => ({
+  ...d,
+  baseCapacityDays: d.capacityDays,
+  capacityDays: adjustCapacity(d.capacityDays, d, NOW_MS),
+}));
 
 /** Tamamlanmış işler: kimin yaptığına göre iki ayrı geçmiş (analist / geliştirici). */
 function doneHistory(who: (t: Ticket) => string | null): HistoryItem[] {

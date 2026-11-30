@@ -130,7 +130,7 @@ export function firstResponseByPriority(tickets: Ticket[], now: number) {
   });
 }
 
-/** Modül bazında bir talebin toplam bekleme (wait) süresinin tipiksı. */
+/** Modül bazında bir talebin toplam bekleme (wait) süresinin tipik değeri. */
 export function waitByModule(tickets: Ticket[], modules: readonly ModuleName[], now: number) {
   return modules.map((m) => {
     const xs = tickets

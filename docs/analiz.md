@@ -43,7 +43,7 @@ Jira'da bir iş açıldığında kimin alacağı bugün **havuzdan seçimle** be
 | Bekleme | Hangi durumda ne kadar beklendiği ölçülmüyor |
 | Müşteri beklemesi | 14 gün kuralı var ama hatırlatma elle takip ediliyor |
 
-Sahte veride bu dengesizlik şöyle görünür: açık analiz işlerinde **Deniz 7, Elif 4, Ayşe 2, Cem 1** iş taşıyor (fark **6 iş**); iki geliştiricinin açık işi **24 adam/gün** iken kapasitesi **34**, geliştirmeyi bekleyen işler ise **36,5 adam/gün**.
+Sahte veride bu dengesizlik şöyle görünür: açık analiz işlerinde **Deniz 7, Elif 4, Ayşe 2, Cem 1** iş taşıyor (fark **6 iş**); iki geliştiricinin açık işi **24 adam/gün** iken kapasitesi **34** (izin ve eğitim günleri düşülünce **27,2**), geliştirmeyi bekleyen işler ise **36,5 adam/gün**.
 
 ## 4. Hedef durum: otomatik atama
 
@@ -87,9 +87,11 @@ Ekip iki role ayrılır. **Unvanlar sahte veride yer tutucudur**, gerçek kadroy
 | **BR-07** | Yeni talep **yalnızca analistlere**, geliştirmeye hazır iş **yalnızca geliştiricilere** önerilir | sayfa veri kaynakları |
 | **BR-08** | **Otomatik atama:** havuzdaki iş sistem tarafından atanır (aşağıda 9) | `autoassign.ts` |
 | **BR-09** | **Yük dağıtma:** aşırı yüklüden hafife, uyumu en yüksek işin taşınması önerilir | `rebalance.ts` |
+| **BR-11** | **Teknik beceri:** uyumun %30'u, talebin teknik konularında kişinin becerisinden gelir (kalan %70 geçmiş işlerden) | `assign.ts` |
+| **BR-12** | **Müsaitlik takvimi:** izin, toplantı ve eğitim günleri kişinin kapasitesini düşürür, uygun tarihi öteler | `calendar.ts` |
 | **BR-10** | **Benzer işlerde süre ve hız puanı** gösterilir | `durations.ts`, `similarStats.ts` |
 
-> BR-06 bu dokümana verilmedi. BR-08 – BR-10 bu çalışmada tanımlanmış önerilerdir; mentorla doğrulanmalıdır.
+> BR-06 bu dokümana verilmedi. BR-08 – BR-12 bu çalışmada tanımlanmış önerilerdir; mentorla doğrulanmalıdır.
 
 ### 6.1 Durum eşleştirmesi
 
@@ -129,16 +131,27 @@ Her tamamlanmış geçmiş iş, yeni talebe şu ağırlıklarla benzetilir (0–
 
 Teknik etiketler (EPİAŞ, TEDAŞ, ERP, API, performans, yetkilendirme vb.) talep metninden anahtar kelimelerle çıkarılır; yanlış bulunan etiket arayüzden kapatılabilir. **Öncelik** benzerliğe girmez.
 
-**Uyum** = kişinin tamamladığı işlerden en benzer **3'ünün** ortalaması; 3'ten az işi varsa `× (0,7 + 0,3 × iş/3)` ile hafifçe düşürülür.
+**Geçmiş işlerden uyum** = kişinin tamamladığı işlerden en benzer **3'ünün** ortalaması; 3'ten az işi varsa `× (0,7 + 0,3 × iş/3)` ile hafifçe düşürülür.
+
+**Teknik beceri (BR-11).** Her kişinin teknik becerileri etiketle tanımlanır (ör. API, rapor, sayaç) ve bir seviyesi vardır: temel 1, iyi 2, uzman 3. Talepten çıkan her etiket, kişide varsa `seviye / 3` puan getirir, yoksa 0; puanların ortalaması **beceri uyumudur**. Talepte etiket ya da kişide beceri tanımı yoksa beceri hesaba katılmaz.
+
+```
+uyum = 0,70 × geçmiş işlerden uyum + 0,30 × beceri uyumu
+```
+
+Beceriler sahte veride **yer tutucudur**; gerçek ekipte kişilerle konuşularak ya da Jira'daki bileşen ve etiket geçmişinden çıkarılmalıdır.
 
 ### 7.2 Müsaitlik, puan ve kapasite
 
 ```
+kapasite  = temel kapasite × takvim çarpanı                # BR-12
 müsaitlik = max(0, 1 − açık yük / kapasite)
 puan      = 100 × (0,40 × uyum + 0,60 × müsaitlik)        # BR-05, ayarlanabilir
 ```
 
-- **Geliştirici kapasitesi:** sprint başına adam/gün, varsayım (Burak 20, Fatih 14).
+**Takvim çarpanı (BR-12).** Önümüzdeki **10 iş günü** (hafta sonu hariç) baz alınır; kişi bu günlerin kaçında izinli, toplantıda ya da eğitimde ise çarpan `1 − o gün sayısı / 10` olur. Örneğin 2 gün izinli geliştiricinin 20 adam/gün kapasitesi 16'ya iner. Analistte rahat kapasite aynı oranda azalır. "Uygun tarih" izne ya da hafta sonuna denk gelirse sonraki müsait güne ertelenir. Kapasite mevcut yükün altına düşerse kişi o sprintte yeni iş almaz. Takvim verisi sahtedir ve yer tutucudur.
+
+- **Geliştirici kapasitesi:** sprint başına adam/gün, varsayım (Burak 20, Fatih 14); takvime göre düşer (Burak 16, Fatih 11,2).
 - **Analist kapasitesi:** açık iş sayısı. **Little Yasası** ile sahte veriden hesaplanır: `kapasite = λ × W`; λ = günde analist başına kapanan iş (≈ 0,31), W = tamamlanan işlerin analist durumlarında geçirdiği tipik gün (≈ 5,8). Varsayılan **1,8 açık iş/analist**. Kapasite ortalama eş zamanlı iştir; ortalamaya eşitlemek, zamanın bir kısmında aşılmış demektir. Atama sayfasındaki çubukla ayarlanır.
 
 ### 7.3 Herkes doluyken: tahmini uygun tarih
@@ -213,7 +226,7 @@ Tamamlanmış (Done) her işten **aşama süreleri** çıkarılır (takvim saati
 | Toplam | Açılıştan Done'a kadar |
 
 - **Benzer işler.** Atama sayfasında yeni talebe en çok benzeyen **5 tamamlanmış işin** her aşamadaki **tipik süresi** gösterilir; hangi işlere dayandığı da yazılır.
-- **Hız puanı (0–100).** Kişinin kendi benzer işlerindeki analiz süresi (Ekip sayfasında geliştirici için geliştirme süresi), bu tipikyla kıyaslanır: `r = referans / kişi`, `puan = 100 × r / (1 + r)`. **50 = aynı hız**, yüksek = daha hızlı. Atama puanına **girmez**, ayrı bir göstergedir (girerse BR-05 ağırlıkları değişirdi).
+- **Hız puanı (0–100).** Kişinin kendi benzer işlerindeki analiz süresi (Ekip sayfasında geliştirici için geliştirme süresi), bu tipik süreyle kıyaslanır: `r = referans / kişi`, `puan = 100 × r / (1 + r)`. **50 = aynı hız**, yüksek = daha hızlı. Atama puanına **girmez**, ayrı bir göstergedir (girerse BR-05 ağırlıkları değişirdi).
 - **Sınır.** Sahte veride süreler rastgele üretilir; kişiler arası hız farkı gerçek beceriyi göstermez. Gerçek veride anlamlı olması için yeterli geçmiş (kişi başı ≥ 3 benzer iş) gerekir.
 
 ## 12. Bekleme analizi
@@ -229,12 +242,12 @@ Tamamlanmış (Done) her işten **aşama süreleri** çıkarılır (takvim saati
 | Sayfa | Soru | Ana içerik |
 |---|---|---|
 | Genel Bakış | İşler nerede bekliyor, nasıl dağılıyor? | Süreler, Pareto, öncelik sırası, kişilere dağılım |
-| Atama Önerisi | Bu yeni iş hangi analiste? | Puan ve dökümü, benzer işler, süreler, hız puanı, uygun tarih |
-| Otomatik Atama | Havuzdaki işler kime atanmalı? | İki havuz, otomatik seçim, gerekçe, Jira Automation |
+| Atama Önerisi | Bu yeni iş hangi analiste? | Puan ve dökümü, neden bu kişi (benzer işler, beceri, takvim), süreler, hız puanı, uygun tarih |
+| Otomatik Atama | Havuzdaki işler kime atanmalı? | İki havuz, otomatik seçim, "Neden Bu Kişi?" yan paneli, Jira Automation |
 | Müşteri Hatırlatmaları | Hangi müşteri ne zaman uyarılmalı? | Süzme, sıralama, taslak |
 | Sprint Planı | Geliştirme akışı ve sprint ne durumda? | Pano, liste, Backlog yönetimi, kapasite |
-| Ekip | Kim ne iş yapıyor? | Unvan, görev, uzmanlık, yük, hız puanı, süreçte sahiplik |
-| Ekip Yükü | Kim ne kadar dolu, yük nasıl dağıtılır? | Analist/geliştirici yükü, uygun tarih, taşıma önerisi |
+| Ekip | Kim ne iş yapıyor? | Unvan, görev, uzmanlık, teknik beceriler, müsaitlik, yük, hız puanı, süreçte sahiplik |
+| Ekip Yükü | Kim ne kadar dolu, yük nasıl dağıtılır? | Müsaitlik takvimi, analist/geliştirici yükü, uygun tarih, taşıma önerisi |
 | Statüler | Durumlar ve bekleme türleri | Sözlük, akışlar, uç durumlar |
 | Talep Detayı | Tek iş hangi durumda ne kadar kaldı? | Zaman çizelgesi |
 
@@ -249,15 +262,16 @@ Tamamlanmış (Done) her işten **aşama süreleri** çıkarılır (takvim saati
 2. Hatırlatma günleri 7, 10 ve 14.
 3. Kapsamlı işte sıra `Customer Signature → Waiting For Power → analiste dönüş`.
 4. Sprint başına geliştirici kapasitesi (Burak 20, Fatih 14 adam/gün) ve devam eden işlerin kalan efor oranları (0,3 ve 0,1).
-5. Analist kapasitesi Little Yasası ile hesaplanır; zamanın bir kısmında aşılabilir.
-6. Durum eşleştirmesi (6.1) ve **unvanlar** yer tutucudur.
-7. "Ek geliştirme mi?" kararı için yazılı bir eşik yoktur; veride bu tutarsızlık bilerek vardır.
-8. Kapanış hızı (λ) sabit kabul edilir; uygun tarihler bir tahmindir.
+5. Kişilerin teknik becerileri ve izin/eğitim/toplantı günleri **uydurmadır**; gerçek ekiple değiştirilmeli (BR-11, BR-12).
+6. Analist kapasitesi Little Yasası ile hesaplanır; zamanın bir kısmında aşılabilir.
+7. Durum eşleştirmesi (6.1) ve **unvanlar** yer tutucudur.
+8. "Ek geliştirme mi?" kararı için yazılı bir eşik yoktur; veride bu tutarsızlık bilerek vardır.
+9. Kapanış hızı (λ) sabit kabul edilir; uygun tarihler bir tahmindir.
 
 ## 15. Sınırlar ve riskler
 
 - Veri sahtedir; gerçek Jira'ya bağlı değildir. Atama ve pano değişiklikleri Jira'ya yazılmaz, kalıcı değildir.
-- Atama puanı küçük bir geçmiş kümesine ve basit bir benzerlik ölçüsüne dayanır; kişi becerisi, izin/vardiya ve iş bağımlılıkları yoktur.
+- Atama puanı küçük bir geçmiş kümesine, basit bir benzerlik ölçüsüne ve **uydurma** beceri ile takvim verisine dayanır; vardiya, yarım gün izin ve iş bağımlılıkları yoktur.
 - Sprint planı **açgözlü** bir yerleştirmedir; en iyi çözümü garanti etmez.
 - Analist kapasitesi ortalama eş zamanlı iştir; tüm analistler kapasite üstündeyse müsaitlik hepsi için 0 olur ve puan yalnızca uyuma bağlı kalır (uygun tarih bunu telafi eder).
 - Hız puanı küçük örnekte oynaktır; sahte veride anlamsızdır.
