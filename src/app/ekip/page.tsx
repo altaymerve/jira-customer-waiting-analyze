@@ -95,7 +95,7 @@ export default function TeamPage() {
                     <Avatar name={r.name} size={40} />
                     <span className="min-w-0">
                       <span className="block text-[15px] font-medium text-strong">{r.name}</span>
-                      <span className="block truncate text-[12.5px] text-muted">{p.modules.join(" · ")}</span>
+                      <span title={p.modules.join(" · ")} className="block truncate text-[12.5px] text-muted">{p.modules.join(" · ")}</span>
                     </span>
                     <span className="flex items-center gap-2">
                       <Badge tone={free ? "ok" : "serious"}>{when(r.waitDays)}</Badge>
@@ -122,7 +122,7 @@ export default function TeamPage() {
                                 {t.key}
                               </Link>
                               <span className="min-w-0">
-                                <span className="block truncate text-[13.5px] text-strong">{t.summary}</span>
+                                <span title={t.summary} className="block truncate text-[13.5px] text-strong">{t.summary}</span>
                                 <span className="mt-0.5 flex items-center gap-1.5 text-[12px] text-muted">
                                   <GroupMark group={info.group} size={9} />
                                   {info.tr} · {t.customer} · {t.priority}
@@ -201,7 +201,7 @@ export default function TeamPage() {
                   <Avatar name={d.name} size={40} />
                   <div className="min-w-0 flex-1">
                     <div className="text-[15px] font-medium text-strong">{d.name}</div>
-                    <div className="truncate text-[12.5px] text-muted">{d.modules.join(" · ")}</div>
+                    <div title={d.modules.join(" · ")} className="truncate text-[12.5px] text-muted">{d.modules.join(" · ")}</div>
                   </div>
                   <span className="text-right text-[13px] text-body">
                     <span className="font-semibold text-strong">{num(used)}</span> / {d.capacityDays}

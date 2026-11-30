@@ -88,7 +88,8 @@ export function AssignForm({
     : null;
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,380px)_1fr]">
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,400px)_1fr]">
+      <div className="space-y-4">
       <Panel i={1} title="Yeni Talep" note="Bilgileri değiştir, öneri anında güncellenir.">
         <form onSubmit={(e) => e.preventDefault()} className="space-y-5">
           <div>
@@ -189,7 +190,39 @@ export function AssignForm({
         </form>
       </Panel>
 
-      <div aria-live="polite" className="space-y-5">
+        <Panel
+          i={3}
+          title="Benzer İşler Ne Kadar Sürdü?"
+          note={`Bu talebe en çok benzeyen ${similar.jobs.length} tamamlanmış işin ortanca süreleri.`}
+        >
+          {similar.jobs.length === 0 ? (
+            <EmptyState title="Benzer tamamlanmış iş bulunamadı">Süre tahmini için geçmiş gerekir.</EmptyState>
+          ) : (
+            <>
+              <dl className="divide-y divide-line">
+                {METRICS.map((m) => (
+                  <div key={m.id} className="flex items-baseline justify-between gap-3 py-2">
+                    <dt className="text-[13px] text-body">{m.label}</dt>
+                    <dd className="text-[15px] font-semibold tabular-nums text-strong">{similar.medians[m.id] === null ? "—" : dur(similar.medians[m.id]!)}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="mt-3 text-[12.5px] leading-snug text-muted">
+                Dayandığı işler:{" "}
+                {similar.jobs.map((j, i) => (
+                  <span key={j.item.key}>
+                    {i > 0 && ", "}
+                    <Link href={`/talep/${j.item.key}`} className="font-mono text-primary-ink underline-offset-2 hover:underline">{j.item.key}</Link> {pct(j.total)}
+                  </span>
+                ))}
+                . Hız puanı: kişinin kendi benzer işlerindeki analiz süresinin bu ortancayla kıyası (50 = aynı hız, yüksek = daha hızlı).
+              </p>
+            </>
+          )}
+        </Panel>
+      </div>
+
+      <div aria-live="polite" className="space-y-4">
         {allFull && bestFit && earliest && (
           <BannerAlert tone="warn" title="Herkes Dolu" i={1}>
             <p>
@@ -225,37 +258,6 @@ export function AssignForm({
             </div>
           </div>
         </div>
-
-        <Panel
-          i={3}
-          title="Benzer İşler Ne Kadar Sürdü?"
-          note={`Bu talebe en çok benzeyen ${similar.jobs.length} tamamlanmış işin ortanca süreleri (takvim saati). Geçmiş iş yoksa kutular boş kalır.`}
-        >
-          {similar.jobs.length === 0 ? (
-            <EmptyState title="Benzer tamamlanmış iş bulunamadı">Süre tahmini için geçmiş gerekir.</EmptyState>
-          ) : (
-            <>
-              <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-                {METRICS.map((m) => (
-                  <div key={m.id} className="rounded-md bg-sunken px-3 py-2.5">
-                    <dt className="text-[12px] text-muted">{m.label}</dt>
-                    <dd className="mt-0.5 text-[16px] font-semibold text-strong">{similar.medians[m.id] === null ? "—" : dur(similar.medians[m.id]!)}</dd>
-                  </div>
-                ))}
-              </dl>
-              <p className="mt-3 text-[12.5px] leading-snug text-muted">
-                Dayandığı işler:{" "}
-                {similar.jobs.map((j, i) => (
-                  <span key={j.item.key}>
-                    {i > 0 && ", "}
-                    <Link href={`/talep/${j.item.key}`} className="font-mono text-primary-ink underline-offset-2 hover:underline">{j.item.key}</Link> {pct(j.total)}
-                  </span>
-                ))}
-                . Hız puanı: kişinin kendi benzer işlerindeki analiz süresinin bu ortancayla kıyası (50 = aynı hız, yüksek = daha hızlı).
-              </p>
-            </>
-          )}
-        </Panel>
 
         <Panel i={3} title="Tüm Adaylar" note="Kişiye tıklayınca en benzer geçmiş işleri görürsün." padded={false}>
           <p className="px-4 pb-2 text-[13px] text-body sm:px-5">

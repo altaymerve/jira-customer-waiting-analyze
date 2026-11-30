@@ -126,11 +126,11 @@ export function CommandPalette({ items }: { items: PaletteTicket[] }) {
             >
               <Icon name={e.icon} size={16} className="shrink-0 text-muted" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[14px] text-strong">
+                <span title={e.title} className="block truncate text-[14px] text-strong">
                   {e.mono && <span className="mr-2 font-mono text-[12px] text-primary-ink">{e.mono}</span>}
                   {e.title}
                 </span>
-                <span className="block truncate text-[12px] text-muted">{e.sub}</span>
+                <span title={e.sub} className="block truncate text-[12px] text-muted">{e.sub}</span>
               </span>
             </li>
           ))}

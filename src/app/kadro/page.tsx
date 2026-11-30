@@ -82,15 +82,17 @@ export default function TeamRosterPage() {
       <TeamRoster members={members} modules={[...MODULES]} />
 
       <Panel i={8} className="mt-5" title="Süreçte Kim Hangi Aşamada?" note="Bir iş her durumda bir sahibe bağlıdır. Analist yükü ve geliştirici yükü bu eşleştirmeden hesaplanır.">
-        <ul className="divide-y divide-line">
+        <ul className="space-y-2 rounded-xl bg-surface p-2">
           {FLOW.map((f) => {
             const info = STATUS_INFO[f.status];
             return (
-              <li key={f.status} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-3 sm:grid-cols-[14rem_9rem_1fr]">
-                <span className="flex items-center gap-2 text-[14px] text-strong">
-                  <GroupMark group={info.group} />
-                  {info.tr}
-                  <span className="font-mono text-[11.5px] text-muted">{f.status}</span>
+              <li key={f.status} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 rounded-lg bg-overlay px-3.5 py-2.5 shadow-raised sm:grid-cols-[minmax(13rem,1.1fr)_9rem_1.6fr]">
+                <span className="flex min-w-0 items-start gap-2">
+                  <GroupMark group={info.group} className="mt-1.5" />
+                  <span className="min-w-0">
+                    <span className="block text-[14px] font-medium text-strong">{info.tr}</span>
+                    <span className="block font-mono text-micro text-muted">{f.status}</span>
+                  </span>
                 </span>
                 <Badge tone={f.owner === "Analist" ? "primary" : f.owner === "Geliştirici" ? "ok" : "neutral"}>{f.owner}</Badge>
                 <span className="col-span-2 text-[13px] text-body sm:col-span-1">{f.note}</span>

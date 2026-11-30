@@ -1,18 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { num } from "@/lib/format";
 import { PRIORITIES, type Priority } from "@/lib/types";
 import { Icon } from "./Icon";
 import { Avatar, Badge, EmptyState, Segmented, StatusTag, TickMeter } from "./ui";
 
-export type ColId = "backlog" | "hazir" | "gelistirme" | "teste-hazir" | "testte" | "musteri";
+export type ColId = "backlog" | "gelistirme" | "teste-hazir" | "testte" | "musteri";
 
 /** Jira tarzı sütunlar: büyük harfli durum adı + Türkçe karşılığı. Renk yalnızca zemin tonu; ad her zaman yazılıdır. */
 export const BOARD_COLUMNS: { id: ColId; label: string; sub: string; color: string }[] = [
-  { id: "backlog", label: "BACKLOG", sub: "Yapılacaklar listesi", color: "var(--s-gray)" },
-  { id: "hazir", label: "TO DO", sub: "Geliştirmeye hazır", color: "var(--s-blue)" },
+  { id: "backlog", label: "BACKLOG", sub: "Bekleyen işler", color: "var(--s-gray)" },
   { id: "gelistirme", label: "IN PROGRESS", sub: "Geliştiriliyor", color: "var(--primary)" },
   { id: "teste-hazir", label: "CODE REVIEW", sub: "Teste hazır", color: "var(--s-orange)" },
   { id: "testte", label: "IN TEST", sub: "Testte", color: "var(--s-orange)" },
@@ -81,14 +80,14 @@ const SORTS: { id: SortKey; label: string }[] = [
  * Sprint panosu (Jira board) ve iş listesi (work list). Geliştirici şeritleri × durum sütunları.
  *
  * Genişliğe göre akar, HİÇBİR genişlikte yatay kaydırma ya da kesilme yoktur:
- *  - geniş ekran (≥1280): 6 sütun yan yana, durum başlıkları sayfa kayarken üstte sabit kalır;
+ *  - geniş ekran (≥1280): 5 sütun yan yana, durum başlıkları sayfa kayarken üstte sabit kalır;
  *  - dar ekran: her şeritte durumlar 3/2/1 sütuna dizilir ve her grubun başında kendi durum başlığı durur; boş gruplar gizlenir.
- * Backlog ve Geliştirmeye Hazır kartlar "Yönet" ile yönetilir (durum, geliştirici); kapasite çubuğu anında güncellenir.
+ * Backlog kartları (Backlog + geliştirmeye hazır işler) "Yönet" ile yönetilir (geliştirici değiştirilir); kapasite çubuğu anında güncellenir.
  * Değişiklikler yalnızca bu sayfada durur (Jira'ya yazılmaz), yenileyince sıfırlanır.
  */
 export function SprintBoard({ cards, lanes }: { cards: BoardCard[]; lanes: BoardLane[] }) {
   const [view, setView] = useState<"Pano" | "Liste">("Pano");
-  const [over, setOver] = useState<Record<string, { column?: ColId; lane?: string }>>({});
+  const [over, setOver] = useState<Record<string, { lane?: string }>>({});
   const [prio, setPrio] = useState<Priority | "">("");
   const [mod, setMod] = useState("");
   const [person, setPerson] = useState("");
@@ -101,19 +100,22 @@ export function SprintBoard({ cards, lanes }: { cards: BoardCard[]; lanes: Board
   const effective = useMemo(() => cards.map((c) => ({ ...c, ...over[c.key] })), [cards, over]);
   const shown = effective.filter((c) => (!prio || c.priority === prio) && (!mod || c.module === mod) && (!person || c.lane === person));
   const changes = Object.keys(over).length;
-  const set = (key: string, patch: { column?: ColId; lane?: string }) => setOver((o) => ({ ...o, [key]: { ...o[key], ...patch } }));
+  const set = (key: string, patch: { lane?: string }) => setOver((o) => ({ ...o, [key]: { ...o[key], ...patch } }));
+
+  // Geniş ekranda boş sütun dar kalır (yer kaplamasın); Jira sütun sırası bozulmaz.
+  const cols = BOARD_COLUMNS.map((col) => (shown.some((c) => c.column === col.id) ? "minmax(0,1fr)" : "minmax(0,0.5fr)")).join(" ");
 
   // Şerit başına sprint taslağına eklenen iş: Backlog + Geliştirmeye Hazır kartlar (canlı)
   const added = (lane: string) =>
-    effective.filter((c) => c.movable && c.lane === lane && (c.column === "backlog" || c.column === "hazir")).reduce((s, c) => s + c.effort, 0);
+    effective.filter((c) => c.movable && c.lane === lane && c.column === "backlog").reduce((s, c) => s + c.effort, 0);
 
   const card = (c: (typeof effective)[number]) => (
-    <li key={c.key} title={`${c.module} · ${c.customer}`} className="rounded-lg bg-overlay p-2.5 shadow-raised">
+    <li key={c.key} title={`${c.summary}\n${c.module} · ${c.customer}`} className="rounded-lg bg-overlay p-2.5 shadow-raised">
       <div className="flex items-center justify-between gap-2">
-        <Link href={`/talep/${c.key}`} className="font-mono text-micro text-primary-ink underline-offset-2 hover:underline">{c.key}</Link>
+        <Link href={`/talep/${c.key}`} className="shrink-0 whitespace-nowrap font-mono text-micro text-primary-ink underline-offset-2 hover:underline">{c.key}</Link>
         {c.waitedHours >= 168 ? <Badge tone="warn">{c.waitedLabel}</Badge> : <span className="text-micro tabular-nums text-muted">{c.waitedLabel}</span>}
       </div>
-      <p className="mt-1 line-clamp-2 text-small font-medium leading-snug text-strong">{c.summary}</p>
+      <p title={c.summary} className="mt-1 line-clamp-3 text-small font-medium leading-snug text-strong">{c.summary}</p>
       <div className="mt-2 flex flex-wrap items-center gap-1">
         <PrioTag p={c.priority} />
         <span className="inline-flex h-5 items-center rounded-sm bg-raised px-1.5 text-micro font-medium tabular-nums text-body">{num(c.effort)} gün</span>
@@ -126,13 +128,6 @@ export function SprintBoard({ cards, lanes }: { cards: BoardCard[]; lanes: Board
             Yönet
           </summary>
           <div className="mt-1 space-y-1.5">
-            <label className="block text-micro text-muted">
-              Durum
-              <select value={c.column} onChange={(e) => set(c.key, { column: e.target.value as ColId })} className={`${sel} mt-0.5 w-full`}>
-                <option value="backlog">Backlog</option>
-                <option value="hazir">Geliştirmeye hazır (to do)</option>
-              </select>
-            </label>
             <label className="block text-micro text-muted">
               Geliştirici
               <select value={c.lane} onChange={(e) => set(c.key, { lane: e.target.value })} className={`${sel} mt-0.5 w-full`}>
@@ -213,9 +208,9 @@ export function SprintBoard({ cards, lanes }: { cards: BoardCard[]; lanes: Board
       {shown.length === 0 ? (
         <EmptyState icon="board" title="Bu süzgece uyan iş yok">Süzgeçleri temizleyip tekrar dene.</EmptyState>
       ) : view === "Pano" ? (
-        <div>
+        <div style={{ ["--cols" as string]: cols } as CSSProperties}>
           {/* Geniş ekranda sütun başlıkları sayfa kayarken üstte sabit kalır (Jira gibi) */}
-          <div className="hidden gap-2 bg-page/90 py-2 backdrop-blur xl:sticky xl:top-16 xl:z-10 xl:grid xl:grid-cols-6">
+          <div className="hidden gap-2 bg-page/90 py-2 backdrop-blur xl:sticky xl:top-16 xl:z-10 xl:grid xl:[grid-template-columns:var(--cols)]">
             {BOARD_COLUMNS.map((col) => (
               <StatusTag key={col.id} label={col.label} sub={col.sub} color={col.color} count={shown.filter((c) => c.column === col.id).length} />
             ))}
@@ -251,8 +246,16 @@ export function SprintBoard({ cards, lanes }: { cards: BoardCard[]; lanes: Board
                   )}
                   {exceeds && <Badge tone="critical">Kapasiteyi Aşıyor</Badge>}
                 </button>
-                {open && (
-                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+                {open && lane === LANE_NONE && (
+                  // Sığmayan işlerin hepsi Backlog'dadır: tek sütuna yığmak yerine kartlar sütunlara yayılır (boş şerit kalmaz).
+                  <div className="rounded-xl bg-surface p-2">
+                    <ul aria-label={`${lane} · BACKLOG`} className="grid items-start gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+                      {inLane.map(card)}
+                    </ul>
+                  </div>
+                )}
+                {open && lane !== LANE_NONE && (
+                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:[grid-template-columns:var(--cols)]">
                     {BOARD_COLUMNS.map((col) => {
                       const list = inLane.filter((c) => c.column === col.id);
                       return (

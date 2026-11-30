@@ -110,10 +110,10 @@ export function BarList({ rows, max }: { rows: BarRow[]; max?: number }) {
     <ul className="space-y-3.5">
       {rows.map((r) => (
         <li key={r.label} title={`${r.label}: ${r.text}`} className="grid grid-cols-[1fr_auto] items-baseline gap-x-4 gap-y-1.5">
-          <div className="flex min-w-0 items-baseline gap-2">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
             {r.group && <GroupMark group={r.group} className="self-center" />}
             <span className="text-[14px] text-strong">{r.label}</span>
-            {r.hint && <span className="text-[12px] text-muted">{r.hint}</span>}
+            {r.hint && <span className="whitespace-nowrap text-[12px] text-muted">{r.hint}</span>}
           </div>
           <div className="text-right text-[13.5px] font-medium text-strong">{r.text}</div>
           <div className="col-span-2 h-2 rounded-full bg-sunken">
@@ -220,7 +220,7 @@ export function StatTile({
     // row-span-3 + subgrid: aynı satırdaki kartların etiket, değer ve alt not satırları birbirine hizalanır
     // (metin uzunluğu farkı değeri kaydırmaz). Üst öğe bir grid değilse sıradan dikey akışa döner.
     <div className="panel rise row-span-3 grid grid-rows-subgrid gap-y-2.5 p-4" style={delay(i)}>
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
         <span className="text-[12.5px] font-medium text-body">{label}</span>
         {delta && <Badge tone={tone}>{delta}</Badge>}
       </div>
@@ -271,7 +271,7 @@ export function TickMeter({
               className="absolute inset-y-0 left-0"
               style={{ width: `${part(total, k) * 100}%`, background: beyond ? "var(--st-critical)" : "var(--primary)" }}
             />
-            <span className="absolute inset-y-0 left-0" style={{ width: `${part(base, k) * 100}%`, background: "var(--text-body)" }} />
+            <span className="absolute inset-y-0 left-0" style={{ width: `${part(base, k) * 100}%`, background: beyond ? "var(--st-critical)" : "var(--text-body)" }} />
           </span>
         );
       })}
@@ -295,8 +295,8 @@ export function StatusTag({
       style={{ background: `color-mix(in srgb, ${color} 13%, transparent)` }}
     >
       <span className="min-w-0">
-        <span className="block truncate text-[10.5px] font-semibold leading-tight tracking-[0.07em] text-strong">{label}</span>
-        {sub && <span className="block truncate text-[11px] leading-tight text-muted">{sub}</span>}
+        <span title={label} className="block truncate text-[10.5px] font-semibold leading-tight tracking-[0.07em] text-strong">{label}</span>
+        {sub && <span title={sub} className="block truncate text-[11px] leading-tight text-muted">{sub}</span>}
       </span>
       {count !== undefined && (
         <span className="rounded-full bg-page/70 px-1.5 py-px text-[11px] font-semibold tabular-nums text-body">{count}</span>
@@ -333,9 +333,14 @@ export function ShareBar({ parts }: { parts: { label: string; share: number; col
           <div key={p.label} title={`${p.label}: %${Math.round(p.share * 100)}`} style={{ width: `${p.share * 100}%`, background: p.color }} />
         ))}
       </div>
-      <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+      {/* Açıklamalar çubuğun kendi parçasının TAM altında: sütun genişlikleri çubuktaki payla aynı orantıda (en dar sütun
+          okunur kalsın diye en az 6,5 rem). Telefonda alt alta dizilir. Üstteki ince çizgi parçanın rengini taşır. */}
+      <ul
+        className="mt-2.5 grid grid-cols-1 gap-3 sm:gap-[2px] sm:[grid-template-columns:var(--cols)]"
+        style={{ ["--cols" as string]: parts.map((p) => `minmax(6.5rem,${Math.max(p.share, 0.001) * 100}fr)`).join(" ") } as CSSProperties}
+      >
         {parts.map((p) => (
-          <li key={p.label} className="flex items-start gap-2.5">
+          <li key={p.label} className="flex min-w-0 items-start gap-2 sm:border-t-2 sm:pr-2 sm:pt-2.5" style={{ borderColor: p.color }}>
             {p.group ? (
               <GroupMark group={p.group} size={11} className="mt-1.5" />
             ) : (
