@@ -1,5 +1,5 @@
 import { SprintBoard, LANE_NONE, type BoardCard, type BoardLane, type ColId } from "@/components/SprintBoard";
-import { Accent, BannerAlert, PageHead, Panel } from "@/components/ui";
+import { Accent, Badge, Glossary, MiniStat, PageHead } from "@/components/ui";
 import { currentStatus, isOpen, segments } from "@/lib/analytics";
 import { dataset, developerHistory, developerLoads, developers } from "@/lib/data";
 import { dur, num } from "@/lib/format";
@@ -9,7 +9,7 @@ import type { StatusName } from "@/lib/types";
 
 export const metadata = { title: "Sprint Planı · Talep Akış Analizi" };
 
-const gün = (x: number) => `${num(x, 2)} gün`;
+const gün = (x: number) => `${num(x, 1)} gün`;
 
 /** Panodaki geliştirme akışı: durum → sütun. Analiz durumları ve Done/Cancelled panoda yoktur. */
 const COLUMN_OF: Partial<Record<StatusName, ColId>> = {
@@ -28,7 +28,6 @@ export default function SprintPage() {
   const plan = planSprint(sprintCandidates(tickets), developers, developerHistory, developerLoads());
   const { placed, unplaced } = plan;
   const over = plan.diff > 0;
-  const smallestUnplaced = unplaced.length ? Math.min(...unplaced.map((u) => u.ticket.effortDays)) : 0;
   const signed = `${plan.diff > 0 ? "+" : plan.diff < 0 ? "−" : ""}${gün(Math.abs(plan.diff))}`;
 
   const cards: BoardCard[] = tickets
@@ -49,53 +48,44 @@ export default function SprintPage() {
   const lanes: BoardLane[] = developers.map((d) => ({
     name: d.name, modules: d.modules.join(" · "), capacity: d.capacityDays, load: plan.loads[d.name] ?? 0,
   }));
-  const count = (c: ColId) => cards.filter((x) => x.column === c).length;
 
   return (
     <>
       <PageHead
         eyebrow="Sprint Planı"
         title={<>Sprint <Accent>Panosu</Accent></>}
-        lede={`Geliştirme akışındaki ${cards.length} iş tek panoda: ${count("backlog")} Backlog, ${count("hazir")} geliştirmeye hazır, ${count("gelistirme")} geliştiriliyor. Backlog ve hazır işler ${developers.length} geliştiriciye kapasiteye göre dağıtılır; kimsenin kapasitesine sığmayan ${unplaced.length} iş kimseye atanmaz, “${LANE_NONE}” şeridinde önerilen kişiyle durur. Kartları buradan yönetebilirsin. Toplantıda tartışmak için bir başlangıç, karar değil.`}
+        lede="Geliştirme akışındaki işler tek panoda. Kimseye sığmayanlar ayrı şeritte durur."
       />
 
-      <section className="panel rise mb-5 p-5 sm:p-6" style={{ ["--i" as string]: 1 }} aria-label="Kapasite özeti">
-        <p className="text-[15px] font-semibold text-strong">
-          Planlanan iş: {gün(plan.plannedEffort)} · Boş kapasite: {gün(plan.freeCapacity)} · Fark: {signed}
+      {/* Kompakt özet: dört gösterge, uzun paragraf yok */}
+      <div className="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <MiniStat i={1} label="Planlanan iş" value={gün(plan.plannedEffort)} sub={`${placed.length + unplaced.length} iş`} />
+        <MiniStat i={2} label="Boş kapasite" value={gün(plan.freeCapacity)} sub={`${developers.length} geliştirici`} />
+        <MiniStat
+          i={3} label="Fark" value={signed}
+          badge={over ? <Badge tone="critical">Kapasiteden fazla</Badge> : <Badge tone="ok">Yeterli</Badge>}
+          sub={over ? "En az bu kadar iş sonraki sprinte kalır" : "Toplam kapasite yetiyor"}
+        />
+        <MiniStat
+          i={4} label="Sığmayan" value={`${unplaced.length} iş`}
+          sub={`${gün(plan.unplacedEffort)} · sonraki sprint`}
+        />
+      </div>
+
+      <details className="mb-4 text-small text-body">
+        <summary className="inline-flex min-h-8 cursor-pointer items-center font-medium text-primary-ink pointer-coarse:min-h-11">
+          Bu sayılar nasıl hesaplanıyor?
+        </summary>
+        <p className="mt-1.5 max-w-[70ch] leading-snug text-muted">
+          Yerleştirmeden sonra {gün(plan.remainingFree)} boş kapasite kalıyor, ama en büyük kişisel boşluk yalnızca {gün(plan.largestGap)}
+          {plan.largestGapPerson && plan.largestGap > 0 ? ` (${plan.largestGapPerson})` : ""}. Bir iş bölünemediği için tek bir kişinin
+          boşluğuna sığmalıdır; en küçük sığmayan iş bile bundan büyükse toplamda yer olsa da yerleşemez. Değişiklikler Jira’ya yazılmaz.
         </p>
-        {over ? (
-          <BannerAlert tone="critical" title="İş Kapasiteden Fazla" className="mt-3">
-            İş, boş kapasiteden {gün(plan.diff)} fazla: en az bu kadar iş sonraki sprinte kalır.
-          </BannerAlert>
-        ) : (
-          <BannerAlert tone="ok" title="Kapasite Yeterli" className="mt-3">
-            Toplam boş kapasite işi karşılıyor.
-          </BannerAlert>
-        )}
-        <p className="mt-3 border-t border-line pt-3 text-[13.5px] text-body">
-          Yerleştirmeden sonra kalan boş kapasite: <span className="font-semibold text-strong">{gün(plan.remainingFree)}</span>{" "}
-          (en büyük kişisel boşluk: <span className="font-semibold text-strong">{gün(plan.largestGap)}</span>
-          {plan.largestGapPerson && plan.largestGap > 0 ? `, ${plan.largestGapPerson}` : ""})
-        </p>
-        {unplaced.length > 0 && (
-          <p className="mt-1.5 text-[12.5px] leading-snug text-muted">
-            Boşluk kişilere bölündüğü için {unplaced.length} iş ({gün(plan.unplacedEffort)}) sığmadı: en küçük sığmayan iş{" "}
-            {gün(smallestUnplaced)}, en büyük kişisel boşluk {gün(plan.largestGap)}.
-            {!over && " Toplam kapasite yeterli görünse bile bir iş bölünemediği için tek bir kişinin boşluğuna sığmalıdır."}
-          </p>
-        )}
-      </section>
+      </details>
 
       <SprintBoard cards={cards} lanes={lanes} />
 
-      <Panel i={9} className="mt-5">
-        <p className="text-[13px] leading-relaxed text-muted">
-          Kapasite çubuğu: her çentik 1 iş günü. Koyu parça şu an üzerindeki yük (devam eden işlerin kalan kısmı), renkli parça Backlog ve
-          geliştirmeye hazır işlerden bu taslakla eklenenler; kapasiteyi aşan çentikler kırmızıdır. Sığmayan işler çubuğa eklenmez. Karttaki
-          “Yönet” ile durum ve geliştirici değiştirilir, çubuk anında güncellenir; değişiklikler Jira’ya yazılmaz ve yenileyince sıfırlanır.
-          Sprint başına iş günü kapasitesi bir varsayımdır.
-        </p>
-      </Panel>
+      <Glossary items={["sprint", "backlog", "isGunu", "kapasite"]} />
     </>
   );
 }

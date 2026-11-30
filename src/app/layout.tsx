@@ -53,7 +53,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </div>
             <div className="panel-sunken px-3.5 py-3 text-[12.5px] leading-snug text-muted">
               <span className="mb-1 block font-medium text-body">Sahte Veri</span>
-              Kayıtlar sentetiktir; aracın nasıl çalıştığını gösterir, gerçek bir bulgu değildir. Anlık görünüm: {fmtDate(NOW_MS)} 2026.
+              Kayıtlar örnek veridir; aracın nasıl çalıştığını gösterir, gerçek bir bulgu değildir. Anlık görünüm: {fmtDate(NOW_MS)} 2026.
             </div>
           </aside>
 

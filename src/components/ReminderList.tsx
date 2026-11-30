@@ -8,7 +8,7 @@ import {
 } from "@/lib/remindersView";
 import { CopyButton } from "./CopyButton";
 import { Icon } from "./Icon";
-import { Badge, EmptyState, Mono, Panel, Ring } from "./ui";
+import { Badge, EmptyState, FilterChip, Mono, Panel, Ring } from "./ui";
 
 const select =
   "min-h-10 rounded-md border border-line-strong bg-surface px-3 text-[13.5px] text-strong pointer-coarse:min-h-11";
@@ -44,17 +44,9 @@ export function ReminderList({
   const count = (s: ReminderStage) => rows.filter((r) => r.stage === s).length;
 
   const chip = (id: ReminderStage | "hepsi", text: string, n: number) => (
-    <button
-      key={id}
-      type="button"
-      aria-pressed={stage === id}
-      onClick={() => setStage(id)}
-      className={`t-brand min-h-9 rounded-full px-3.5 text-[13px] pointer-coarse:min-h-11 ${
-        stage === id ? "bg-primary-wash font-medium text-primary-ink" : "bg-surface text-body hover:bg-raised"
-      }`}
-    >
-      {text} <span className="text-muted">({n})</span>
-    </button>
+    <FilterChip key={id} selected={stage === id} count={n} onClick={() => setStage(id)}>
+      {text}
+    </FilterChip>
   );
 
   return (

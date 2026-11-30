@@ -30,7 +30,7 @@ export default function RemindersPage() {
       <PageHead
         eyebrow="Müşteri Hatırlatmaları"
         title={<>Müşteriden Dönüş <Accent>Bekleyen</Accent> İşler</>}
-        lede={`Müşteri ${CLOSE_AFTER_DAYS} gün dönmezse kayıt kapanıyor. Bu sayfa hangi talebin hangi gün hatırlatma alacağını (${REMINDER_DAYS.join(". / ")}. gün) hesaplar ve e-posta taslağını hazırlar. E-posta göndermez.`}
+        lede={`Müşteri ${CLOSE_AFTER_DAYS} gün dönmezse kayıt kapanır; hatırlatma günleri ${REMINDER_DAYS.join(", ")}. Taslaklar hazır, gönderim yok.`}
       />
 
       <div className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">

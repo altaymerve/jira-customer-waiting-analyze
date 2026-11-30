@@ -35,7 +35,7 @@ export default function TeamPage() {
       <PageHead
         eyebrow="Ekip Yükü"
         title={<>Ekip Ne Kadar <Accent>Dolu?</Accent></>}
-        lede={`${analysts.length} analistin üzerindeki işler (müşteri yanıtı beklenenler dâhil) ve ${developers.length} geliştiricinin sprint kapasitesi tek yerde. Analistlerin yükü iş sayısıyla, geliştiricilerin yükü iş günüyle ölçülür (1 iş günü = bir kişinin bir günde yapabileceği iş).`}
+        lede="Kim ne kadar dolu, yeni işi kim alabilir, geliştirici kapasitesi yetiyor mu: tek bakışta."
       />
 
       <Glossary className="-mt-4 mb-5" items={["uzerinde", "kapasite", "isGunu", "uygunTarih", "sprint"]} />

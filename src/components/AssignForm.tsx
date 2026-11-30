@@ -335,7 +335,7 @@ export function AssignForm({
         <p className="max-w-[70ch] px-1 text-[12.5px] leading-relaxed text-muted">
           Puan = %{fitPct} × uyum + %{availPct} × müsaitlik. Uyum, kişinin tamamladığı işlerden
           talebe en çok benzeyen üçünün ortalamasıdır (az deneyimde hafif düşürülür). Benzerlik: modül {pct(WEIGHTS.module)}, teknik
-          etiket {pct(WEIGHTS.tags)}, metin {pct(WEIGHTS.text)}, efor yakınlığı {pct(WEIGHTS.effort)}, müşteri {pct(WEIGHTS.customer)}.
+          etiket {pct(WEIGHTS.tags)}, metin {pct(WEIGHTS.text)}, iş süresi yakınlığı {pct(WEIGHTS.effort)}, müşteri {pct(WEIGHTS.customer)}.
           Bu bir ön analizdir; karar sprint toplantısındadır.
         </p>
       </div>

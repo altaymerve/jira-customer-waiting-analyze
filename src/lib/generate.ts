@@ -30,9 +30,9 @@ const QUEUE_FACTOR: Record<string, number> = {
 const PRIO_MULT: Record<Priority, number> = { Highest: 0.55, High: 0.75, Medium: 1, Low: 1.4, Lowest: 1.9 };
 
 const ANALYST_DUTY =
-  "Gelen talebi analiz eder, müşteriden bilgi ve efor onayı alır, kapsamı ve eforu çıkarır; testi ve müşteri kabulünü takip eder.";
+  "Gelen talebi anlar, müşteriyle netleştirir ve işin ne kadar süreceğini çıkarır. Testi ve müşteri onayını takip eder.";
 const DEVELOPER_DUTY =
-  "Analizi biten işi geliştirir, kod incelemesine ve teste hazırlar; test geri bildirimlerine göre düzeltir.";
+  "Analizi biten işi yapar, kontrole ve teste hazırlar; test sonucuna göre düzeltir.";
 
 /**
  * BR-01: dört analist, iki geliştirici. Unvanlar yer tutucudur (gerçek kadro bilinmiyor).

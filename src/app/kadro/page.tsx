@@ -14,9 +14,9 @@ export const metadata = { title: "Ekip · Talep Akış Analizi" };
 /** Süreçte hangi durumu kim üstleniyor (README ve analiz dokümanıyla aynı eşleştirme). */
 const FLOW: { status: StatusName; owner: "Analist" | "Geliştirici" | "Müşteri" | "Destek / Havuz"; note: string }[] = [
   { status: "Waiting for Support", owner: "Destek / Havuz", note: "Analist havuzunda; otomatik atama bir analist seçer." },
-  { status: "In Analyze", owner: "Analist", note: "Analiz, kapsam ve efor." },
+  { status: "In Analyze", owner: "Analist", note: "İhtiyaç netleşir, işin süresi çıkarılır." },
   { status: "Waiting for Customer", owner: "Müşteri", note: "Bilgi bekleniyor; analist işi kapatamaz, yüküne dâhil." },
-  { status: "Customer Signature", owner: "Müşteri", note: "Efor onayı; analist takip eder." },
+  { status: "Customer Signature", owner: "Müşteri", note: "Süre ve ücret onayı; analist takip eder." },
   { status: "Ready For Development", owner: "Destek / Havuz", note: "Geliştirici havuzunda; otomatik atama / sprint planı." },
   { status: "In Development", owner: "Geliştirici", note: "Geliştirme (Jira: In Progress)." },
   { status: "Ready For Test", owner: "Geliştirici", note: "Geliştirme bitti, inceleme/teste hazırlık (Jira: Code Review)." },
@@ -60,7 +60,7 @@ export default function TeamRosterPage() {
       <PageHead
         eyebrow="Ekip"
         title={<>Ekipte Kim Ne <Accent>Yapıyor?</Accent></>}
-        lede={`${analysts.length} analist ve ${developers.length} geliştirici. Analist işi karşılar, analiz eder, müşteriyle ve testle ilgilenir; geliştirici analizi biten işi geliştirir. Kimin ne kadar dolu olduğunu aşağıdan görebilir, isme, role, modüle ve doluluğa göre süzebilir, hız puanına ya da doluluğa göre sıralayabilirsin.`}
+        lede="Kim ne iş yapıyor, kim ne kadar dolu: ara, süz, sırala."
       />
 
       <Glossary className="-mt-4 mb-5" items={["uzerinde", "kapasite", "isGunu", "doluluk", "hiz", "ortanca"]} />

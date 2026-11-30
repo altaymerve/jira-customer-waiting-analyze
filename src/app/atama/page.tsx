@@ -10,7 +10,7 @@ export default function AssignPage() {
       <PageHead
         eyebrow="Atama Önerisi"
         title={<>Bu İş Kime <Accent>Atanmalı?</Accent></>}
-        lede={`Yeni bir talebi yalnızca ${analysts.length} analistten birine önerir. Daha önce tamamlanan ${analystHistory.length} işle karşılaştırır: modül, teknik ayrıntı, metin, efor ve müşteri benzerliğine bakar; analistin üzerindeki açık işleri (müşteri yanıtı bekleyenler dâhil) de hesaba katar.`}
+        lede="Yeni talebi, benzer geçmiş işlere ve analistlerin doluluğuna bakarak en uygun analiste önerir."
       />
       <AssignForm
         history={analystHistory}

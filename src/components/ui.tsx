@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import type { Group } from "@/lib/statuses";
 import { GLOSSARY, type GlossaryKey } from "@/lib/glossary";
 import { Icon, type IconName } from "./Icon";
@@ -32,15 +32,15 @@ export function PageHead({
   eyebrow, title, lede,
 }: { eyebrow?: string; title: ReactNode; lede: ReactNode }) {
   return (
-    <header className="rise mb-9 max-w-[72ch]">
+    <header className="rise mb-6 max-w-[68ch]">
       {eyebrow && (
-        <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-primary-wash px-3 py-1 text-[12.5px] font-medium text-primary-ink">
+        <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-primary-wash px-2.5 py-0.5 text-[12px] font-medium text-primary-ink">
           <span aria-hidden className="size-1.5 rounded-full bg-primary" />
           {eyebrow}
         </div>
       )}
-      <h1 className="text-[clamp(1.9rem,3.4vw,2.75rem)] font-semibold leading-[1.08] tracking-[-0.03em]">{title}</h1>
-      <p className="mt-4 text-[16.5px] leading-relaxed text-body">{lede}</p>
+      <h1 className="text-[clamp(1.6rem,2.7vw,2.2rem)] font-semibold leading-[1.1] tracking-[-0.03em]">{title}</h1>
+      <p className="mt-2.5 text-[14.5px] leading-snug text-body">{lede}</p>
     </header>
   );
 }
@@ -54,12 +54,12 @@ export function Panel({
   title?: string; note?: ReactNode; aside?: ReactNode; children: ReactNode; className?: string; i?: number; padded?: boolean;
 }) {
   return (
-    <section className={`panel rise ${padded ? "p-5 sm:p-6" : ""} ${className}`} style={delay(i)}>
+    <section className={`panel rise ${padded ? "p-4 sm:p-5" : ""} ${className}`} style={delay(i)}>
       {(title || aside) && (
-        <div className={`mb-5 flex items-start justify-between gap-4 ${padded ? "" : "px-5 pt-5 sm:px-6 sm:pt-6"}`}>
+        <div className={`mb-3.5 flex items-start justify-between gap-4 ${padded ? "" : "px-4 pt-4 sm:px-5 sm:pt-5"}`}>
           <div className="min-w-0">
-            {title && <h2 className="text-[17px] font-semibold tracking-tight">{title}</h2>}
-            {note && <p className="mt-1 max-w-[62ch] text-[13.5px] leading-snug text-muted">{note}</p>}
+            {title && <h2 className="text-[15.5px] font-semibold tracking-tight">{title}</h2>}
+            {note && <p className="mt-0.5 max-w-[64ch] text-[12.5px] leading-snug text-muted">{note}</p>}
           </div>
           {aside}
         </div>
@@ -143,7 +143,7 @@ export function Badge({ tone = "neutral", children }: { tone?: Tone; children: R
   const t = TONE[tone];
   return (
     <span
-      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-[3px] text-[12px] font-medium"
+      className="inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-small font-medium"
       style={{ color: t.c, background: `color-mix(in srgb, ${t.c} 11%, transparent)` }}
     >
       {t.i && <span aria-hidden className="text-[8px] leading-none">{t.i}</span>}
@@ -219,17 +219,17 @@ export function StatTile({
   return (
     // row-span-3 + subgrid: aynı satırdaki kartların etiket, değer ve alt not satırları birbirine hizalanır
     // (metin uzunluğu farkı değeri kaydırmaz). Üst öğe bir grid değilse sıradan dikey akışa döner.
-    <div className="panel rise row-span-3 grid grid-rows-subgrid gap-y-4 p-5" style={delay(i)}>
+    <div className="panel rise row-span-3 grid grid-rows-subgrid gap-y-2.5 p-4" style={delay(i)}>
       <div className="flex items-start justify-between gap-3">
-        <span className="text-[13px] font-medium text-body">{label}</span>
+        <span className="text-[12.5px] font-medium text-body">{label}</span>
         {delta && <Badge tone={tone}>{delta}</Badge>}
       </div>
       <div className="flex items-end justify-between gap-3">
-        <span className="whitespace-nowrap text-[38px] font-semibold leading-none tracking-[-0.03em] text-strong">
+        <span className="whitespace-nowrap text-[30px] font-semibold leading-none tracking-[-0.03em] text-strong">
           {typeof value === "string" && value.includes(" ") ? (
             <>
               {value.slice(0, value.lastIndexOf(" "))}
-              <span className="ml-1 text-[16px] font-medium tracking-normal text-muted">{value.slice(value.lastIndexOf(" ") + 1)}</span>
+              <span className="ml-1 text-[14px] font-medium tracking-normal text-muted">{value.slice(value.lastIndexOf(" ") + 1)}</span>
             </>
           ) : (
             value
@@ -237,7 +237,89 @@ export function StatTile({
         </span>
         {spark && <Sparkline values={spark} color={sparkColor} />}
       </div>
-      <div className="text-[12.5px] leading-snug text-muted">{foot}</div>
+      <div className="text-[12px] leading-snug text-muted">{foot}</div>
+    </div>
+  );
+}
+
+/**
+ * Çentikli ölçer (dev-starter meter, ticks): her çentik 1 birimdir (1 iş günü ya da 1 iş).
+ * Koyu parça mevcut yük, renkli parça bu taslakla eklenenler. Kapasiteyi aşan çentikler kritik renkle çıkar,
+ * böylece "kaç birim fazla" tek bakışta sayılır. 40'tan fazla çentik çizilmez (okunmaz hale gelir).
+ */
+export function TickMeter({
+  capacity, base, added = 0, label, valueText,
+}: { capacity: number; base: number; added?: number; label: string; valueText?: string }) {
+  const total = base + added;
+  const cells = Math.min(40, Math.max(Math.ceil(capacity), Math.ceil(total), 1));
+  const part = (x: number, k: number) => Math.max(0, Math.min(1, x - k));
+  return (
+    <div
+      role="meter"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={Math.max(capacity, 0)}
+      aria-valuenow={Math.min(total, Math.max(capacity, total))}
+      aria-valuetext={valueText}
+      className="flex h-2.5 gap-[2px]"
+    >
+      {Array.from({ length: cells }, (_, k) => {
+        const beyond = k >= capacity - 1e-9; // kapasitenin dışındaki çentik
+        return (
+          <span key={k} className="relative flex-1 overflow-hidden rounded-[2px] bg-sunken">
+            <span
+              className="absolute inset-y-0 left-0"
+              style={{ width: `${part(total, k) * 100}%`, background: beyond ? "var(--st-critical)" : "var(--primary)" }}
+            />
+            <span className="absolute inset-y-0 left-0" style={{ width: `${part(base, k) * 100}%`, background: "var(--text-body)" }} />
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Jira tarzı durum adı: BÜYÜK HARF. CSS uppercase kullanılmaz (lang="tr" iken "in" → "İN" olur); harf büyütme burada, en-US ile yapılır. */
+export const jiraCase = (s: string) => s.toLocaleUpperCase("en-US");
+
+/**
+ * Durum etiketi (pano sütun başlığı ve yolculuk adımı için ortak görsel dil): renkli zemin, büyük harfli Jira durum adı,
+ * altında Türkçe karşılığı, sağda isteğe bağlı sayaç.
+ */
+export function StatusTag({
+  label, sub, color, count,
+}: { label: string; sub?: string; color: string; count?: number }) {
+  return (
+    <div
+      className="flex items-center justify-between gap-2 rounded-md px-2.5 py-1.5"
+      style={{ background: `color-mix(in srgb, ${color} 13%, transparent)` }}
+    >
+      <span className="min-w-0">
+        <span className="block truncate text-[10.5px] font-semibold leading-tight tracking-[0.07em] text-strong">{label}</span>
+        {sub && <span className="block truncate text-[11px] leading-tight text-muted">{sub}</span>}
+      </span>
+      {count !== undefined && (
+        <span className="rounded-full bg-page/70 px-1.5 py-px text-[11px] font-semibold tabular-nums text-body">{count}</span>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Küçük gösterge: etiket, büyük değer, kısa alt not ve isteğe bağlı durum rozeti. Pano üstündeki özet şeridi için;
+ * StatTile'dan daha alçaktır. Renk yalnızca rozette ve metinde (renk tek başına anlam taşımaz).
+ */
+export function MiniStat({
+  label, value, sub, badge, i = 0,
+}: { label: string; value: ReactNode; sub?: ReactNode; badge?: ReactNode; i?: number }) {
+  return (
+    <div className="panel rise flex flex-col justify-between gap-1 px-4 py-3" style={delay(i)}>
+      <div className="flex items-start justify-between gap-2">
+        <span className="text-[12px] font-medium text-body">{label}</span>
+        {badge}
+      </div>
+      <span className="text-[24px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-strong">{value}</span>
+      <span className="min-h-[1.1em] text-[11.5px] leading-snug text-muted">{sub}</span>
     </div>
   );
 }
@@ -334,57 +416,50 @@ export function BannerAlert({
   );
 }
 
-/** Boş durum: ne olduğunu ve (varsa) ne yapılabileceğini söyler. */
+/**
+ * Boş durum ("board" dili, dev-starter empty-state): gri kuyu, üstünde beyaz bir karoda ikon; kesikli çizgi yok
+ * (kesik kenar "buraya bırak" der, boş liste bir bırakma alanı değildir). Başlık ne olduğunu, alt cümle sonraki adımı söyler.
+ */
 export function EmptyState({
   title, children, icon, className = "",
 }: { title: string; children?: ReactNode; icon?: IconName; className?: string }) {
   return (
-    <div className={`rounded-md border border-dashed border-line-strong px-4 py-7 text-center ${className}`}>
+    <div className={`flex flex-col items-center rounded-xl bg-surface px-6 py-8 text-center ${className}`}>
       {icon && (
-        <span className="mx-auto mb-2 flex size-9 items-center justify-center rounded-full bg-sunken text-muted">
+        <div aria-hidden className="mb-3 grid size-11 place-items-center rounded-lg bg-overlay text-strong shadow-raised">
           <Icon name={icon} size={18} />
-        </span>
+        </div>
       )}
-      <p className="text-[14px] font-medium text-strong">{title}</p>
-      {children && <p className="mx-auto mt-1 max-w-[46ch] text-[13px] leading-snug text-muted">{children}</p>}
+      <p className="text-[15px] font-semibold tracking-tight text-strong">{title}</p>
+      {children && <div className="mt-1.5 max-w-sm text-[13px] leading-snug text-muted">{children}</div>}
     </div>
   );
 }
 
 /**
- * Çentikli ölçer (dev-starter meter, ticks): her çentik 1 birimdir (1 iş günü ya da 1 açık iş).
- * Koyu parça mevcut yük, renkli parça bu taslakla eklenenler. Kapasiteyi aşan çentikler kritik renkle çıkar,
- * böylece "kaç birim fazla" tek bakışta sayılır. 40'tan fazla çentik çizilmez (okunmaz hale gelir).
+ * Süzgeç çipi (dev-starter chip → FilterChip): aç/kapa bir buton (aria-pressed). Seçiliyken zemin primary-wash ve solda ✓
+ * belirir (renk tek işaret değil); seçili değilken beyaz, yükseltilmiş çip. Dokunmatikte 44, farede 32 piksel.
  */
-export function TickMeter({
-  capacity, base, added = 0, label, valueText,
-}: { capacity: number; base: number; added?: number; label: string; valueText?: string }) {
-  const total = base + added;
-  const cells = Math.min(40, Math.max(Math.ceil(capacity), Math.ceil(total), 1));
-  const part = (x: number, k: number) => Math.max(0, Math.min(1, x - k));
+export function FilterChip({
+  selected, count, className = "", children, ...props
+}: Omit<ComponentProps<"button">, "aria-pressed"> & { selected: boolean; count?: number }) {
   return (
-    <div
-      role="meter"
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={Math.max(capacity, 0)}
-      aria-valuenow={Math.min(total, Math.max(capacity, total))}
-      aria-valuetext={valueText}
-      className="flex h-2.5 gap-[2px]"
+    <button
+      type="button"
+      aria-pressed={selected}
+      className={`inline-flex min-h-11 shrink-0 cursor-pointer select-none items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[13px] font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 pointer-fine:min-h-8 ${
+        selected
+          ? "border-transparent bg-primary-wash text-primary-ink"
+          : "border-line bg-overlay text-body shadow-raised hover:border-line-strong hover:text-strong"
+      } ${className}`}
+      {...props}
     >
-      {Array.from({ length: cells }, (_, k) => {
-        const beyond = k >= capacity - 1e-9; // kapasitenin dışındaki çentik
-        return (
-          <span key={k} className="relative flex-1 overflow-hidden rounded-[2px] bg-sunken">
-            <span
-              className="absolute inset-y-0 left-0"
-              style={{ width: `${part(total, k) * 100}%`, background: beyond ? "var(--st-critical)" : "var(--primary)" }}
-            />
-            <span className="absolute inset-y-0 left-0" style={{ width: `${part(base, k) * 100}%`, background: "var(--text-body)" }} />
-          </span>
-        );
-      })}
-    </div>
+      {selected && <Icon name="check" size={14} className="-ml-0.5 shrink-0" />}
+      {children}
+      {typeof count === "number" && (
+        <span className={`text-small tabular-nums ${selected ? "text-primary-ink" : "text-muted"}`}>{count}</span>
+      )}
+    </button>
   );
 }
 

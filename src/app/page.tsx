@@ -56,7 +56,7 @@ export default function Overview() {
   const aSpread = aRows[0].v - aRows[aRows.length - 1].v;
   // Durum başına tipik kalış: iki sütuna bölünür, çubuklar aynı ölçeği kullanır
   const statRows = stats.map((r) => ({
-    label: STATUS_INFO[r.status].tr, hint: `${r.visits} ziyaret`, value: r.medianHours, color: groupColor[r.group], group: r.group, text: dur(r.medianHours),
+    label: STATUS_INFO[r.status].tr, hint: `${r.visits} kez`, value: r.medianHours, color: groupColor[r.group], group: r.group, text: dur(r.medianHours),
   }));
   const statMax = Math.max(...statRows.map((r) => r.value), 1);
   const half = Math.ceil(statRows.length / 2);
@@ -112,7 +112,7 @@ export default function Overview() {
 
         {/* Hizalı satırlar: her satırdaki iki panel eşit yükseklikte biter */}
         <div className="grid gap-5 lg:grid-cols-2">
-          <Panel className="h-full" i={8} title="Zaman Nerede Kaybediliyor?" note="Yalnızca bekleme durumları: toplam süre, pay ve kümülatif oran (Pareto).">
+          <Panel className="h-full" i={8} title="Zaman Nerede Kaybediliyor?" note="Yalnızca bekleme durumları: her birinde toplam kaç gün kaybedildiği, payı ve şimdiye kadarki toplam payı.">
             <Legend items={GROUP_LEGEND.slice(0, 3)} />
             <BarList
               rows={pareto.map((p) => ({
@@ -134,12 +134,12 @@ export default function Overview() {
             <p className="mt-5 border-t border-line pt-4 text-[13.5px] text-body">
               {inverted
                 ? `Highest taleplerin ortanca dönüşü (${dur(highest)}), Medium’unkinden (${dur(medium)}) belirgin biçimde kısa değil: öncelik sırası pratikte işlemiyor.`
-                : `Highest talepler (${dur(highest)}) Medium’dan (${dur(medium)}) daha hızlı karşılanıyor; öncelik sırası ortanca değerde korunuyor. Tek tek taleplerde istisna çıkabilir (Statüler sayfasındaki uç durumlara bak).`}
+                : `Highest talepler (${dur(highest)}) Medium’dan (${dur(medium)}) daha hızlı karşılanıyor; öncelik sırası genel olarak korunuyor. Tek tek taleplerde istisna çıkabilir (Statüler sayfasındaki uç durumlara bak).`}
             </p>
           </Panel>
         </div>
 
-        <Panel i={9} title="Bir Durumda Bir Kez Ne Kadar Kalınıyor?" note="Durum başına ziyaret ortancası, yüksekten alçağa. Çubuklar aynı ölçeği kullanır.">
+        <Panel i={9} title="Bir Durumda Bir Kez Ne Kadar Kalınıyor?" note="Bir işin her durumda genelde ne kadar kaldığı, uzundan kısaya. Çubuklar aynı ölçektedir.">
           <Legend items={GROUP_LEGEND} />
           <div className="grid gap-x-12 gap-y-3.5 lg:grid-cols-2">
             <BarList rows={statRows.slice(0, half)} max={statMax} />

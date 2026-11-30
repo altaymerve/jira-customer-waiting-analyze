@@ -60,7 +60,7 @@ export default function PoolPage() {
       <PageHead
         eyebrow="Otomatik Atama"
         title={<>İşler Havuzdan <Accent>Kendiliğinden</Accent> Dağılsın</>}
-        lede="Bugün Jira'da işler havuzdan kişilerce seçiliyor: en çok boşta kalan ya da en hızlı davranan alıyor, işe en uygun kişi değil. Burada her işi, benzer geçmiş işlere, kişinin yüküne ve kapasitesine bakarak sistem seçer ve nedenini yazar."
+        lede="İşleri havuzdan seçmek yerine sistem atar: benzer işlere, yüke ve kapasiteye bakar, nedenini yazar."
       />
 
       <div className="mb-5 grid gap-4 sm:grid-cols-3">

@@ -46,7 +46,7 @@ const PHASES: { title: string; who: string; statuses: StatusName[] }[] = [
 const WAIT_TYPES = [
   { name: "Destek Bekleniyor", group: "Destek" as const, status: "Waiting for Support", who: "NAR Sistem", note: "Talep açıldı, destek ekibi henüz ele almadı. İlk dönüş süresi buradan ölçülür." },
   { name: "Müşteri Bekleniyor", group: "Müşteri" as const, status: "Waiting for Customer · Customer Signature · Customer Test · Waiting For Prod", who: "Müşteri", note: "Müşteri bilgi, efor onayı, test ya da canlı onayı veriyor. 14 gün dönmezse kayıt kapanır." },
-  { name: "Satış Bekleniyor", group: "Satış" as const, status: "Waiting For Power", who: "Satış ve müşteri", note: "Kapsamlı iş için ücret teklifi satışta; onay ve ödeme bekleniyor." },
+  { name: "Satış Bekleniyor", group: "Satış" as const, status: "Waiting For Power", who: "Satış ve müşteri", note: "Büyük iş için ücret teklifi satışta; onay ve ödeme bekleniyor." },
 ];
 
 const PRACTICES = [
@@ -54,8 +54,8 @@ const PRACTICES = [
   "Bekleme statüleri çalışma statülerinden ayrı kalsın; yoksa bekleme süresi ölçülemez ve ekibin hızı müşterinin yavaşlığıyla karışır.",
   "Statüye girerken zaman damgası otomatik tutulur; el ile geçiş yoksa süre analizi güvenilir olur. Bu araç tam olarak bu geçiş kayıtlarını kullanır.",
   "Müşteri statülerinden çıkış kuralı (14 gün, hatırlatma günleri) bir yerde yazılı olsun ve otomasyonla uygulansın.",
-  "“Ek geliştirme mi?” kararı için yazılı bir efor eşiği (iş günü) belirlensin; bugün büyüklüğe göre karar veriliyor.",
-  "Sprint toplantısına giren her iş: bir cümlelik özet, modül, müşteri ve iş günü eforu ile gelsin.",
+  "“Ek geliştirme mi?” kararı için yazılı bir büyüklük eşiği (kaç iş günü) belirlensin; bugün her seferinde tahminle karar veriliyor.",
+  "Sprint toplantısına giren her iş: bir cümlelik özet, modül, müşteri ve tahmini iş süresi (iş günü) ile gelsin.",
 ];
 
 function Flow({ items, caption }: { items: { name: string; desc: string }[]; caption: string }) {
@@ -99,13 +99,13 @@ export default function StatusPage() {
       <PageHead
         eyebrow="Statüler"
         title={<>Statüler ve <Accent>Bekleme</Accent> Türleri</>}
-        lede="Analizin dayandığı statü sözlüğü: Jira’daki iki akış, üç bekleme türü ve her durumun kimin kontrolünde olduğu."
+        lede="Bir işin geçtiği durumlar, her durumun sahibi ve üç bekleme türü."
       />
 
       <Panel
         i={1}
         title="Bir Talebin Yolculuğu"
-        note="Kapsamlı bir işin izleyebileceği tam hat, üç aşamada. Her adımda durumu kimin yürüttüğü ve işlerin bu durumda genelde ne kadar kaldığı (ortanca süre) görünür. Kapsamsız işler kesik çizgili iki adımı atlar."
+        note="Bir işin baştan sona geçtiği adımlar. Her adımda sahibi ve işlerin orada genelde ne kadar kaldığı görünür. Kesik çizgili iki adım yalnızca ücret teklifi gereken (büyük) işlerde olur."
       >
         <Legend items={GROUP_LEGEND} />
         <Journey phases={phases} />
@@ -161,7 +161,7 @@ export default function StatusPage() {
             </tbody>
           </table>
           <p className="mt-4 max-w-[70ch] text-[12.5px] text-muted">
-            Varsayım: kapsamlı işlerde sıra “Customer Signature → Waiting For Power → analiste dönüş → Ready For Development”.
+            Varsayım: büyük işlerde sıra “Customer Signature → Waiting For Power → analiste dönüş → Ready For Development”.
             Gerçek sıra mentorla doğrulanmalı.
           </p>
         </div>

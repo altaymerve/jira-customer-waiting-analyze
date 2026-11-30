@@ -6,7 +6,7 @@ import {
   DENSITY_LABEL, NO_FILTER, TEAM_SORTS, densityOf, filterMembers, loadSentence, ratioOf, sortMembers,
   type Density, type TeamFilter, type TeamMember, type TeamSort,
 } from "@/lib/teamView";
-import { Avatar, Badge, EmptyState, Ring, TickMeter } from "./ui";
+import { Avatar, Badge, EmptyState, FilterChip, Ring, TickMeter } from "./ui";
 
 const field =
   "min-h-10 rounded-md border border-line-strong bg-surface px-3 text-[13.5px] text-strong placeholder:text-muted pointer-coarse:min-h-11";
@@ -101,17 +101,9 @@ export function TeamRoster({ members, modules }: { members: TeamMember[]; module
 
   const count = (patch: Partial<TeamFilter>) => filterMembers(members, { ...f, ...patch }).length;
   const chip = (on: boolean, text: string, n: number, click: () => void) => (
-    <button
-      key={text}
-      type="button"
-      aria-pressed={on}
-      onClick={click}
-      className={`t-brand min-h-9 rounded-full px-3.5 text-[13px] pointer-coarse:min-h-11 ${
-        on ? "bg-primary-wash font-medium text-primary-ink" : "bg-surface text-body hover:bg-raised"
-      }`}
-    >
-      {text} <span className="text-muted">({n})</span>
-    </button>
+    <FilterChip key={text} selected={on} count={n} onClick={click}>
+      {text}
+    </FilterChip>
   );
 
   return (

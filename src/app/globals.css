@@ -25,6 +25,7 @@ html[data-theme="light"] {
   --line-strong: rgb(0 0 0 / 0.14);
   --edge-light: rgb(255 255 255 / 0.9);
   --shadow-overlay: 0 12px 32px -8px rgb(0 0 0 / 0.18), 0 0 0 1px rgb(0 0 0 / 0.06);
+  --shadow-raised-token: 0 0 0 1px rgb(10 10 10 / 0.035), 0 1px 1px -0.5px rgb(10 10 10 / 0.08), 0 2px 6px -2px rgb(10 10 10 / 0.08);
   --s-blue: #2a78d6;
   --s-orange: #eb6834;
   --s-aqua: #1baf7a;
@@ -51,6 +52,7 @@ html[data-theme="dark"] {
   --line-strong: rgb(255 255 255 / 0.15);
   --edge-light: rgb(255 255 255 / 0.07);
   --shadow-overlay: 0 16px 40px -8px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.08);
+  --shadow-raised-token: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 0 0 1px rgb(255 255 255 / 0.04);
   --s-blue: #3987e5;
   --s-orange: #d95926;
   --s-aqua: #199e70;
@@ -130,6 +132,16 @@ html[data-theme="dark"] {
   --radius-lg: 1rem;
   --radius-xl: 1.5rem;
   --radius-2xl: 2rem;
+  /* dev-starter token adları: durum tonları, yükseltilmiş yüzey gölgesi, iki küçük yazı boyu */
+  --color-success: var(--st-ok);
+  --color-warning: var(--st-warn);
+  --color-danger: var(--st-critical);
+  --color-success-wash: color-mix(in srgb, var(--st-ok) 11%, transparent);
+  --color-warning-wash: color-mix(in srgb, var(--st-warn) 13%, transparent);
+  --color-danger-wash: color-mix(in srgb, var(--st-critical) 11%, transparent);
+  --shadow-raised: var(--shadow-raised-token);
+  --text-micro: 0.6875rem;
+  --text-small: 0.75rem;
   --font-sans: var(--font-sans-brand), system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: var(--font-mono-brand), ui-monospace, "Cascadia Mono", monospace;
   --ease-brand: cubic-bezier(0.22, 1, 0.36, 1);

@@ -5,17 +5,18 @@ import { useMemo, useState } from "react";
 import { num } from "@/lib/format";
 import { PRIORITIES, type Priority } from "@/lib/types";
 import { Icon } from "./Icon";
-import { Avatar, Badge, EmptyState, Segmented, TickMeter } from "./ui";
+import { Avatar, Badge, EmptyState, Segmented, StatusTag, TickMeter } from "./ui";
 
 export type ColId = "backlog" | "hazir" | "gelistirme" | "teste-hazir" | "testte" | "musteri";
 
-export const BOARD_COLUMNS: { id: ColId; label: string; hint: string }[] = [
-  { id: "backlog", label: "Backlog", hint: "Ne zaman yapılacağı belirsiz" },
-  { id: "hazir", label: "Geliştirmeye Hazır", hint: "Geliştirici havuzu" },
-  { id: "gelistirme", label: "Geliştiriliyor", hint: "In Progress" },
-  { id: "teste-hazir", label: "Teste Hazır", hint: "Code Review" },
-  { id: "testte", label: "Testte", hint: "Ekip içi test" },
-  { id: "musteri", label: "Müşteri Testi / Canlı", hint: "Müşteri onayı bekleniyor" },
+/** Jira tarzı sütunlar: büyük harfli durum adı + Türkçe karşılığı. Renk yalnızca zemin tonu; ad her zaman yazılıdır. */
+export const BOARD_COLUMNS: { id: ColId; label: string; sub: string; color: string }[] = [
+  { id: "backlog", label: "BACKLOG", sub: "Yapılacaklar listesi", color: "var(--s-gray)" },
+  { id: "hazir", label: "TO DO", sub: "Geliştirmeye hazır", color: "var(--s-blue)" },
+  { id: "gelistirme", label: "IN PROGRESS", sub: "Geliştiriliyor", color: "var(--primary)" },
+  { id: "teste-hazir", label: "CODE REVIEW", sub: "Teste hazır", color: "var(--s-orange)" },
+  { id: "testte", label: "IN TEST", sub: "Testte", color: "var(--s-orange)" },
+  { id: "musteri", label: "CUSTOMER", sub: "Müşteri onayı", color: "var(--s-aqua)" },
 ];
 
 /** Sığmayan işlerin şeridi: kimseye atanmamıştır. */
@@ -45,24 +46,44 @@ export interface BoardLane {
   name: string;
   modules: string;
   capacity: number;
-  /** Açık geliştirme işlerinin kalan eforu (iş günü) */
+  /** Açık geliştirme işlerinin kalan kısmı (iş günü) */
   load: number;
 }
 
-const PRIO_DOT: Record<Priority, string> = {
+/** Öncelik etiketi: ton + yazı (renk tek işaret değil). */
+const PRIO: Record<Priority, string> = {
   Highest: "var(--st-critical)", High: "var(--st-serious)", Medium: "var(--text-muted)", Low: "var(--text-muted)", Lowest: "var(--text-muted)",
 };
+const PRIO_WASH: Record<Priority, number> = { Highest: 16, High: 16, Medium: 12, Low: 9, Lowest: 9 };
+
+function PrioTag({ p }: { p: Priority }) {
+  return (
+    <span
+      className="inline-flex h-5 items-center gap-1 rounded-sm px-1.5 text-micro font-medium text-strong"
+      style={{ background: `color-mix(in srgb, ${PRIO[p]} ${PRIO_WASH[p]}%, transparent)` }}
+    >
+      <span aria-hidden className="size-1.5 rounded-full" style={{ background: PRIO[p] }} />
+      {p}
+    </span>
+  );
+}
 
 const sel =
-  "min-h-9 rounded-md border border-line-strong bg-surface px-2.5 text-[13px] text-strong pointer-coarse:min-h-11";
-const btn = "t-brand inline-flex min-h-9 items-center rounded-full px-3.5 text-[13px] font-medium pointer-coarse:min-h-11";
-
-type SortKey = "key" | "summary" | "column" | "priority" | "effort" | "lane" | "analyst" | "waited" | "module";
+  "min-h-9 rounded-md border border-line-strong bg-surface px-2.5 text-[12.5px] text-strong pointer-coarse:min-h-11";
 const COL_INDEX = Object.fromEntries(BOARD_COLUMNS.map((c, i) => [c.id, i])) as Record<ColId, number>;
+type SortKey = "priority" | "column" | "effort" | "waited" | "lane" | "key";
+const SORTS: { id: SortKey; label: string }[] = [
+  { id: "priority", label: "Öncelik" }, { id: "column", label: "Durum" }, { id: "waited", label: "Durumda geçen süre" },
+  { id: "effort", label: "İş süresi" }, { id: "lane", label: "Geliştirici" }, { id: "key", label: "Anahtar" },
+];
 
 /**
- * Sprint panosu (Jira board) ve iş listesi (Jira work list). Geliştirici şeritleri × durum sütunları.
- * Backlog ve Geliştirmeye Hazır kartlar sayfada yönetilir: durum ve geliştirici değiştirilir, kapasite çubuğu anında güncellenir.
+ * Sprint panosu (Jira board) ve iş listesi (work list). Geliştirici şeritleri × durum sütunları.
+ *
+ * Genişliğe göre akar, HİÇBİR genişlikte yatay kaydırma ya da kesilme yoktur:
+ *  - geniş ekran (≥1280): 6 sütun yan yana, durum başlıkları sayfa kayarken üstte sabit kalır;
+ *  - dar ekran: her şeritte durumlar 3/2/1 sütuna dizilir ve her grubun başında kendi durum başlığı durur; boş gruplar gizlenir.
+ * Backlog ve Geliştirmeye Hazır kartlar "Yönet" ile yönetilir (durum, geliştirici); kapasite çubuğu anında güncellenir.
  * Değişiklikler yalnızca bu sayfada durur (Jira'ya yazılmaz), yenileyince sıfırlanır.
  */
 export function SprintBoard({ cards, lanes }: { cards: BoardCard[]; lanes: BoardLane[] }) {
@@ -71,51 +92,48 @@ export function SprintBoard({ cards, lanes }: { cards: BoardCard[]; lanes: Board
   const [prio, setPrio] = useState<Priority | "">("");
   const [mod, setMod] = useState("");
   const [person, setPerson] = useState("");
-  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "priority", dir: 1 });
+  const [sort, setSort] = useState<SortKey>("priority");
+  const [desc, setDesc] = useState(false);
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 
   const laneNames = [...lanes.map((l) => l.name), LANE_NONE];
   const modules = useMemo(() => [...new Set(cards.map((c) => c.module))].sort((a, b) => a.localeCompare(b, "tr")), [cards]);
   const effective = useMemo(() => cards.map((c) => ({ ...c, ...over[c.key] })), [cards, over]);
   const shown = effective.filter((c) => (!prio || c.priority === prio) && (!mod || c.module === mod) && (!person || c.lane === person));
   const changes = Object.keys(over).length;
+  const set = (key: string, patch: { column?: ColId; lane?: string }) => setOver((o) => ({ ...o, [key]: { ...o[key], ...patch } }));
 
-  // Şerit başına sprint taslağına eklenen efor: Backlog + Geliştirmeye Hazır kartlar (canlı)
+  // Şerit başına sprint taslağına eklenen iş: Backlog + Geliştirmeye Hazır kartlar (canlı)
   const added = (lane: string) =>
     effective.filter((c) => c.movable && c.lane === lane && (c.column === "backlog" || c.column === "hazir")).reduce((s, c) => s + c.effort, 0);
 
-  const set = (key: string, patch: { column?: ColId; lane?: string }) => setOver((o) => ({ ...o, [key]: { ...o[key], ...patch } }));
-
   const card = (c: (typeof effective)[number]) => (
-    <li key={c.key} className="rounded-md border border-line bg-page p-3">
+    <li key={c.key} title={`${c.module} · ${c.customer}`} className="rounded-lg bg-overlay p-2.5 shadow-raised">
       <div className="flex items-center justify-between gap-2">
-        <Link href={`/talep/${c.key}`} className="font-mono text-[12px] text-primary-ink underline-offset-2 hover:underline">{c.key}</Link>
-        <span className="inline-flex items-center gap-1.5 text-[11.5px] text-body">
-          <span aria-hidden className="size-1.5 rounded-full" style={{ background: PRIO_DOT[c.priority] }} />
-          {c.priority}
-        </span>
+        <Link href={`/talep/${c.key}`} className="font-mono text-micro text-primary-ink underline-offset-2 hover:underline">{c.key}</Link>
+        {c.waitedHours >= 168 ? <Badge tone="warn">{c.waitedLabel}</Badge> : <span className="text-micro tabular-nums text-muted">{c.waitedLabel}</span>}
       </div>
-      <p className="mt-1.5 line-clamp-3 text-[13.5px] font-medium leading-snug text-strong">{c.summary}</p>
-      <p className="mt-1 text-[11.5px] leading-snug text-muted">{c.module} · {c.customer}</p>
-      <div className="mt-2 flex flex-wrap items-center gap-1.5">
-        <Badge tone="primary">{num(c.effort)} g</Badge>
-        {c.waitedHours >= 168 ? <Badge tone="warn">{c.waitedLabel}</Badge> : <span className="text-[11.5px] text-muted">{c.waitedLabel}</span>}
-        {c.lane === LANE_NONE && c.suggestion && <span className="text-[11.5px] text-muted">öneri: {c.suggestion}</span>}
+      <p className="mt-1 line-clamp-2 text-small font-medium leading-snug text-strong">{c.summary}</p>
+      <div className="mt-2 flex flex-wrap items-center gap-1">
+        <PrioTag p={c.priority} />
+        <span className="inline-flex h-5 items-center rounded-sm bg-raised px-1.5 text-micro font-medium tabular-nums text-body">{num(c.effort)} gün</span>
+        {c.lane === LANE_NONE && c.suggestion && <span className="text-micro text-muted">öneri: {c.suggestion}</span>}
       </div>
       {c.movable && (
-        <details className="mt-2">
-          <summary className="inline-flex min-h-8 items-center gap-1 text-[12px] font-medium text-primary-ink pointer-coarse:min-h-11">
+        <details className="mt-1.5">
+          <summary className="inline-flex min-h-7 items-center gap-1 text-small font-medium text-primary-ink pointer-coarse:min-h-11">
             <Icon name="chevron" size={12} className="chev t-brand" />
             Yönet
           </summary>
-          <div className="mt-1 space-y-2">
-            <label className="block text-[11.5px] text-muted">
+          <div className="mt-1 space-y-1.5">
+            <label className="block text-micro text-muted">
               Durum
               <select value={c.column} onChange={(e) => set(c.key, { column: e.target.value as ColId })} className={`${sel} mt-0.5 w-full`}>
                 <option value="backlog">Backlog</option>
-                <option value="hazir">Geliştirmeye Hazır</option>
+                <option value="hazir">Geliştirmeye hazır (to do)</option>
               </select>
             </label>
-            <label className="block text-[11.5px] text-muted">
+            <label className="block text-micro text-muted">
               Geliştirici
               <select value={c.lane} onChange={(e) => set(c.key, { lane: e.target.value })} className={`${sel} mt-0.5 w-full`}>
                 {laneNames.map((n) => <option key={n} value={n}>{n}</option>)}
@@ -129,143 +147,159 @@ export function SprintBoard({ cards, lanes }: { cards: BoardCard[]; lanes: Board
 
   const sorted = [...shown].sort((a, b) => {
     const v: Record<SortKey, (c: typeof a) => string | number> = {
-      key: (c) => c.key, summary: (c) => c.summary, column: (c) => COL_INDEX[c.column], priority: (c) => PRIORITIES.indexOf(c.priority),
-      effort: (c) => c.effort, lane: (c) => c.lane, analyst: (c) => c.analyst ?? "", waited: (c) => c.waitedHours, module: (c) => c.module,
+      key: (c) => c.key, priority: (c) => PRIORITIES.indexOf(c.priority), column: (c) => COL_INDEX[c.column],
+      effort: (c) => c.effort, waited: (c) => c.waitedHours, lane: (c) => c.lane,
     };
-    const x = v[sort.key](a);
-    const y = v[sort.key](b);
+    const x = v[sort](a);
+    const y = v[sort](b);
     const r = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), "tr");
-    return (r || a.key.localeCompare(b.key)) * sort.dir;
+    return (r || a.key.localeCompare(b.key)) * (desc ? -1 : 1);
   });
-  const th = (key: SortKey, label: string) => (
-    <th scope="col" aria-sort={sort.key === key ? (sort.dir === 1 ? "ascending" : "descending") : "none"} className="py-2.5 pr-3 font-medium">
-      <button
-        type="button"
-        onClick={() => setSort((s) => ({ key, dir: s.key === key ? (s.dir === 1 ? -1 : 1) : 1 }))}
-        className="inline-flex min-h-8 items-center gap-1 uppercase tracking-wide hover:text-strong pointer-coarse:min-h-11"
-      >
-        {label}
-        <span aria-hidden>{sort.key === key ? (sort.dir === 1 ? "↑" : "↓") : ""}</span>
-      </button>
-    </th>
-  );
 
   return (
     <section aria-label="Sprint panosu">
-      <div className="mb-4 flex flex-wrap items-end gap-3">
-        <div className="w-[190px]">
+      <div className="mb-3 flex flex-wrap items-end gap-2.5">
+        <div className="w-[150px]">
           <Segmented<"Pano" | "Liste"> label="Görünüm" options={["Pano", "Liste"]} value={view} onChange={setView} />
         </div>
-        <label className="text-[12px] text-muted">
-          <span className="mb-1 block">Öncelik</span>
+        <label className="text-micro text-muted">
+          <span className="mb-0.5 block">Öncelik</span>
           <select value={prio} onChange={(e) => setPrio(e.target.value as Priority | "")} className={sel} aria-label="Önceliğe göre süz">
             <option value="">Tümü</option>
             {PRIORITIES.map((p) => <option key={p}>{p}</option>)}
           </select>
         </label>
-        <label className="text-[12px] text-muted">
-          <span className="mb-1 block">Modül</span>
+        <label className="text-micro text-muted">
+          <span className="mb-0.5 block">Modül</span>
           <select value={mod} onChange={(e) => setMod(e.target.value)} className={sel} aria-label="Modüle göre süz">
             <option value="">Tümü</option>
             {modules.map((m) => <option key={m}>{m}</option>)}
           </select>
         </label>
-        <label className="text-[12px] text-muted">
-          <span className="mb-1 block">Geliştirici</span>
+        <label className="text-micro text-muted">
+          <span className="mb-0.5 block">Geliştirici</span>
           <select value={person} onChange={(e) => setPerson(e.target.value)} className={sel} aria-label="Geliştiriciye göre süz">
             <option value="">Tümü</option>
             {laneNames.map((n) => <option key={n}>{n}</option>)}
           </select>
         </label>
-        <div className="ml-auto flex items-center gap-3" role="status" aria-live="polite">
-          <span className="text-[12.5px] text-muted">{shown.length} / {cards.length} iş</span>
+        {view === "Liste" && (
+          <div className="flex items-end gap-1.5">
+            <label className="text-micro text-muted">
+              <span className="mb-0.5 block">Sırala</span>
+              <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className={sel} aria-label="Sıralama ölçütü">
+                {SORTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+              </select>
+            </label>
+            <button
+              type="button" onClick={() => setDesc((d) => !d)} aria-label={desc ? "Azalan sıra, artana çevir" : "Artan sıra, azalana çevir"}
+              className={`${sel} inline-flex items-center`}
+            >
+              {desc ? "↓ Azalan" : "↑ Artan"}
+            </button>
+          </div>
+        )}
+        <div className="ml-auto flex items-center gap-2.5" role="status" aria-live="polite">
+          <span className="text-small text-muted">{shown.length} / {cards.length} iş</span>
           {changes > 0 && (
             <>
-              <span className="text-[12.5px] text-strong">{changes} değişiklik (kalıcı değil)</span>
-              <button type="button" onClick={() => setOver({})} className={`${btn} bg-sunken text-strong hover:bg-raised`}>Taslağı Sıfırla</button>
+              <span className="text-small text-strong">{changes} değişiklik (kalıcı değil)</span>
+              <button type="button" onClick={() => setOver({})} className={`${sel} font-medium hover:bg-raised`}>Sıfırla</button>
             </>
           )}
         </div>
       </div>
 
       {shown.length === 0 ? (
-        <EmptyState title="Bu süzgece uyan iş yok">Süzgeçleri temizleyip tekrar dene.</EmptyState>
+        <EmptyState icon="board" title="Bu süzgece uyan iş yok">Süzgeçleri temizleyip tekrar dene.</EmptyState>
       ) : view === "Pano" ? (
-        <div className="overflow-x-auto pb-2">
-          <div className="min-w-[1240px]">
-            <div className="mb-2 grid grid-cols-6 gap-3 pl-0">
-              {BOARD_COLUMNS.map((col) => (
-                <div key={col.id} className="px-1">
-                  <div className="flex items-baseline justify-between text-[13px] font-semibold text-strong">
-                    <span>{col.label}</span>
-                    <span className="text-[12px] font-normal text-muted">{shown.filter((c) => c.column === col.id).length}</span>
-                  </div>
-                  <div className="text-[11.5px] text-muted">{col.hint}</div>
-                </div>
-              ))}
-            </div>
-            {laneNames.map((lane) => {
-              const info = lanes.find((l) => l.name === lane);
-              const inLane = shown.filter((c) => c.lane === lane);
-              if (person === "" && inLane.length === 0 && !info) return null;
-              const add = info ? added(lane) : 0;
-              const exceeds = info ? info.load + add > info.capacity + 1e-9 : false;
-              return (
-                <div key={lane} className="mb-5">
-                  <div className="mb-2 flex flex-wrap items-center gap-3">
-                    {info ? <Avatar name={info.name} size={28} /> : <span aria-hidden className="inline-flex size-7 items-center justify-center rounded-full bg-sunken text-muted"><Icon name="clock" size={14} /></span>}
-                    <span className="text-[14px] font-semibold text-strong">{lane}</span>
-                    {info && <span className="text-[12px] text-muted">{info.modules}</span>}
-                    {info && (
-                      <span className="ml-auto flex w-[260px] items-center gap-3">
-                        <span className="min-w-0 flex-1">
-                          <TickMeter capacity={info.capacity} base={info.load} added={add} label={`${info.name} kapasitesi`} valueText={`${num(info.load + add)} / ${info.capacity} iş günü`} />
-                        </span>
-                        <span className="whitespace-nowrap text-[12.5px] text-body"><span className="font-semibold text-strong">{num(info.load + add)}</span> / {info.capacity}</span>
+        <div>
+          {/* Geniş ekranda sütun başlıkları sayfa kayarken üstte sabit kalır (Jira gibi) */}
+          <div className="hidden gap-2 bg-page/90 py-2 backdrop-blur xl:sticky xl:top-16 xl:z-10 xl:grid xl:grid-cols-6">
+            {BOARD_COLUMNS.map((col) => (
+              <StatusTag key={col.id} label={col.label} sub={col.sub} color={col.color} count={shown.filter((c) => c.column === col.id).length} />
+            ))}
+          </div>
+
+          {laneNames.map((lane) => {
+            const info = lanes.find((l) => l.name === lane);
+            const inLane = shown.filter((c) => c.lane === lane);
+            if (!info && inLane.length === 0 && person === "") return null;
+            const add = info ? added(lane) : 0;
+            const exceeds = info ? info.load + add > info.capacity + 1e-9 : false;
+            const open = !collapsed[lane];
+            return (
+              <div key={lane} className="mb-3">
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() => setCollapsed((c) => ({ ...c, [lane]: open }))}
+                  className="mb-2 flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg bg-surface px-3 py-2 text-left hover:bg-raised pointer-coarse:min-h-11"
+                >
+                  <Icon name="chevron" size={14} className={`t-brand shrink-0 text-muted ${open ? "rotate-90" : ""}`} />
+                  {info ? <Avatar name={info.name} size={24} /> : <span aria-hidden className="inline-flex size-6 items-center justify-center rounded-full bg-raised text-muted"><Icon name="clock" size={12} /></span>}
+                  <span className="text-[13.5px] font-semibold text-strong">{lane}</span>
+                  <span className="rounded-full bg-page/70 px-1.5 text-small font-semibold tabular-nums text-body">{inLane.length}</span>
+                  {info && <span className="hidden text-small text-muted md:inline">{info.modules}</span>}
+                  {info && (
+                    <span className="ml-auto flex w-full items-center gap-2.5 sm:w-[240px]">
+                      <span className="min-w-0 flex-1">
+                        <TickMeter capacity={info.capacity} base={info.load} added={add} label={`${info.name} kapasitesi`} valueText={`${num(info.load + add)} / ${info.capacity} iş günü`} />
                       </span>
-                    )}
-                    {exceeds && <Badge tone="critical">Kapasiteyi Aşıyor</Badge>}
-                  </div>
-                  <div className="grid grid-cols-6 gap-3">
+                      <span className="whitespace-nowrap text-small text-body"><span className="font-semibold text-strong">{num(info.load + add)}</span> / {info.capacity} gün</span>
+                    </span>
+                  )}
+                  {exceeds && <Badge tone="critical">Kapasiteyi Aşıyor</Badge>}
+                </button>
+                {open && (
+                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
                     {BOARD_COLUMNS.map((col) => {
                       const list = inLane.filter((c) => c.column === col.id);
                       return (
-                        <ul key={col.id} aria-label={`${lane} · ${col.label}`} className="min-h-[56px] space-y-2 rounded-md bg-sunken p-2">
-                          {list.map(card)}
-                        </ul>
+                        <div key={col.id} className={`min-w-0 rounded-xl bg-surface p-2 ${list.length === 0 ? "hidden xl:block" : ""}`}>
+                          <div className="mb-2 xl:hidden">
+                            <StatusTag label={col.label} sub={col.sub} color={col.color} count={list.length} />
+                          </div>
+                          <ul aria-label={`${lane} · ${col.label}`} className="min-h-[40px] space-y-2">{list.map(card)}</ul>
+                        </div>
                       );
                     })}
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[980px] text-left text-[13.5px]">
-            <thead className="text-[11.5px] text-muted">
-              <tr className="border-b border-line">
-                {th("key", "Anahtar")}{th("summary", "Özet")}{th("column", "Durum")}{th("priority", "Öncelik")}{th("effort", "Efor")}
-                {th("lane", "Geliştirici")}{th("analyst", "Analist")}{th("waited", "Durumda")}{th("module", "Modül")}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {sorted.map((c) => (
-                <tr key={c.key} className="align-top">
-                  <td className="py-2.5 pr-3 font-mono text-[12px]"><Link href={`/talep/${c.key}`} className="text-primary-ink underline-offset-2 hover:underline">{c.key}</Link></td>
-                  <td className="py-2.5 pr-3 text-strong">{c.summary}</td>
-                  <td className="py-2.5 pr-3 text-body">{BOARD_COLUMNS[COL_INDEX[c.column]].label}</td>
-                  <td className="py-2.5 pr-3 text-body"><span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-1.5 rounded-full" style={{ background: PRIO_DOT[c.priority] }} />{c.priority}</span></td>
-                  <td className="py-2.5 pr-3 text-body">{num(c.effort)} g</td>
-                  <td className="py-2.5 pr-3 text-body">{c.lane}</td>
-                  <td className="py-2.5 pr-3 text-body">{c.analyst ?? "—"}</td>
-                  <td className="py-2.5 pr-3 text-body">{c.waitedLabel}</td>
-                  <td className="py-2.5 text-body">{c.module}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div>
+          {/* İş listesi (Jira work list): tablo değil satır kartları; hiçbir genişlikte kesilmez */}
+          <div aria-hidden className="hidden px-3 pb-1.5 text-micro font-semibold tracking-[0.06em] text-muted lg:grid lg:grid-cols-[76px_minmax(0,1fr)_150px_84px_72px_130px_80px] lg:gap-x-3">
+            <span>ANAHTAR</span><span>ÖZET</span><span>DURUM</span><span>ÖNCELİK</span><span>SÜRE</span><span>GELİŞTİRİCİ</span><span>DURUMDA</span>
+          </div>
+          <ul className="space-y-1.5">
+            {sorted.map((c) => {
+              const col = BOARD_COLUMNS[COL_INDEX[c.column]];
+              return (
+                <li
+                  key={c.key}
+                  className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-lg bg-overlay px-3 py-2 shadow-raised lg:grid-cols-[76px_minmax(0,1fr)_150px_84px_72px_130px_80px]"
+                >
+                  <Link href={`/talep/${c.key}`} className="font-mono text-micro text-primary-ink underline-offset-2 hover:underline">{c.key}</Link>
+                  <span className="truncate text-small font-medium text-strong" title={`${c.summary} · ${c.module} · ${c.customer}`}>{c.summary}</span>
+                  <span className="justify-self-end lg:justify-self-start"><StatusTag label={col.label} color={col.color} /></span>
+                  <div className="col-span-full flex flex-wrap items-center gap-1.5 lg:contents">
+                    <PrioTag p={c.priority} />
+                    <span className="text-small tabular-nums text-body">{num(c.effort)} gün</span>
+                    <span className="inline-flex items-center gap-1.5 text-small text-body">
+                      {c.lane !== LANE_NONE && <Avatar name={c.lane} size={18} />}
+                      <span className="truncate">{c.lane === LANE_NONE ? "Sığmadı" : c.lane}</span>
+                    </span>
+                    <span className="text-small tabular-nums text-muted">{c.waitedLabel}</span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       )}
     </section>

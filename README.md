@@ -191,6 +191,10 @@ Erişilebilirlik ve tutarlılık için dev-starter kurallarından alınanlar:
 - Ortak **uyarı satırı** (`BannerAlert`, kritik ton `role="alert"`), **boş durum** (`EmptyState`) ve **iskelet** (`Skeleton`) bileşenleri.
 - E-posta taslağında **Taslağı Kopyala** düğmesi; sonuç ekran okuyucuya da bildirilir.
 - Dokunmatik ekranda (`pointer: coarse`) tüm denetimler en az 44 piksel.
+- **Kompakt yoğunluk:** başlıklar tek cümle, paneller ve sayı kutuları daha alçak; ayrıntı açılır kutularda ("Bu sayılar nasıl hesaplanıyor?", "Bu sayfadaki terimler").
+- **Pano dili ("board"):** gri kuyu içinde beyaz, yükseltilmiş kartlar; kartın tek kenarına renkli şerit konmaz (ton, yazılı rozetle verilir). Sprint panosu ve Statüler yolculuğu aynı dili kullanır: büyük harfli Jira durum adı (`IN PROGRESS`) ve altında Türkçe karşılığı.
+- **Sprint panosu hiçbir genişlikte kesilmez:** geniş ekranda 6 sütun ve sayfa kayarken sabit kalan durum başlıkları; dar ekranda durumlar alt alta gruplanır ve her grubun başında kendi başlığı durur. İş listesi tablo değil satır kartlarıdır.
+- Tasarım dili [dev-starter](https://github.com/ahmetakyapi/dev-starter) deposundan uyarlanmıştır (MIT); bildirim: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - **Çentikli ölçer** (`TickMeter`): Sprint kapasite çubuğunda ve Atama'da analist yükünde her çentik 1 birimdir
   (1 iş günü ya da 1 açık iş); kapasiteyi aşan çentikler kırmızıdır.
 - **Talep araması (Ctrl K / ⌘K):** talep numarası (`1226`, `mdm-1226`) ya da özetten bir kelimeyle talep bulur, sayfalara gider.
