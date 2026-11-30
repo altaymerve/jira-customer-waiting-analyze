@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Accent, Avatar, Badge, PageHead, Panel } from "@/components/ui";
+import { Accent, Avatar, BannerAlert, Badge, EmptyState, PageHead, Panel } from "@/components/ui";
 import { currentStatus } from "@/lib/analytics";
 import { dataset, developerHistory, developerLoads, developers } from "@/lib/data";
 import { fmtDate, num } from "@/lib/format";
@@ -63,19 +63,15 @@ export default function SprintPage() {
         <p className="text-[15px] font-semibold text-strong">
           Planlanan iş: {gün(plan.plannedEffort)} · Boş kapasite: {gün(plan.freeCapacity)} · Fark: {signed}
         </p>
-        <p className="mt-2 flex flex-wrap items-center gap-2 text-[13.5px] text-body">
-          {over ? (
-            <>
-              <Badge tone="critical">İş Kapasiteden Fazla</Badge>
-              <span>İş, boş kapasiteden {gün(plan.diff)} fazla: en az bu kadar iş sonraki sprinte kalır.</span>
-            </>
-          ) : (
-            <>
-              <Badge tone="ok">Kapasite Yeterli</Badge>
-              <span>Toplam boş kapasite işi karşılıyor.</span>
-            </>
-          )}
-        </p>
+        {over ? (
+          <BannerAlert tone="critical" title="İş Kapasiteden Fazla" className="mt-3">
+            İş, boş kapasiteden {gün(plan.diff)} fazla: en az bu kadar iş sonraki sprinte kalır.
+          </BannerAlert>
+        ) : (
+          <BannerAlert tone="ok" title="Kapasite Yeterli" className="mt-3">
+            Toplam boş kapasite işi karşılıyor.
+          </BannerAlert>
+        )}
         <p className="mt-3 border-t border-line pt-3 text-[13.5px] text-body">
           Yerleştirmeden sonra kalan boş kapasite: <span className="font-semibold text-strong">{gün(plan.remainingFree)}</span>{" "}
           (en büyük kişisel boşluk: <span className="font-semibold text-strong">{gün(plan.largestGap)}</span>
@@ -121,8 +117,10 @@ export default function SprintPage() {
 
               <ul className="flex flex-1 flex-col gap-2.5 p-3">
                 {mine.length === 0 && (
-                  <li className="rounded-md border border-dashed border-line-strong px-3 py-6 text-center text-[13px] text-muted">
-                    Bu sprint için iş önerilmedi
+                  <li>
+                    <EmptyState icon="sprint" title="Bu sprint için iş önerilmedi">
+                      Kalan kapasiteye sığan iş yok ya da bu kişiden daha uygun biri bulundu.
+                    </EmptyState>
                   </li>
                 )}
                 {mine.map(({ ticket: t, pick }) => (

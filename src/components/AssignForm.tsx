@@ -9,7 +9,7 @@ import {
 import { fmtDate, num, pct } from "@/lib/format";
 import { CUSTOMERS, MODULES, PRIORITIES, type Customer, type ModuleName, type Person, type Priority } from "@/lib/types";
 import { Icon } from "./Icon";
-import { Avatar, Badge, Panel, Ring, Segmented } from "./ui";
+import { Avatar, BannerAlert, Badge, EmptyState, Panel, Ring, Segmented } from "./ui";
 
 const field =
   "w-full min-h-11 rounded-md border border-line-strong bg-surface px-3.5 py-2.5 text-[15px] text-strong placeholder:text-muted focus:border-primary";
@@ -113,7 +113,7 @@ export function AssignForm({
             <p className="-mt-2 text-[13px] text-muted">
               Benzer 5 işin medyanı: <span className="text-body">{num(estimate)} gün</span>
               {estimate !== effort && (
-                <button type="button" onClick={() => setEffort(estimate)} className="ml-2 min-h-8 font-medium text-primary-ink underline underline-offset-2">
+                <button type="button" onClick={() => setEffort(estimate)} className="ml-2 min-h-8 font-medium text-primary-ink underline underline-offset-2 pointer-coarse:min-h-11">
                   Bunu Kullan
                 </button>
               )}
@@ -131,7 +131,7 @@ export function AssignForm({
                     <li key={t}>
                       <button type="button" aria-pressed={on}
                         onClick={() => setOff((o) => (on ? [...o, t] : o.filter((x) => x !== t)))}
-                        className={`t-brand min-h-9 rounded-full px-3 text-[13px] ${
+                        className={`t-brand min-h-9 rounded-full px-3 text-[13px] pointer-coarse:min-h-11 ${
                           on ? "bg-primary-wash font-medium text-primary-ink" : "bg-surface text-muted line-through"
                         }`}>
                         {t}
@@ -148,7 +148,7 @@ export function AssignForm({
             <input id="fitw" type="range" min={0} max={100} step={5} value={fitPct}
               onChange={(e) => setFitPct(Number(e.target.value))}
               aria-valuetext={`%${fitPct} uyum, %${availPct} müsaitlik`}
-              className="h-6 w-full cursor-pointer accent-[var(--primary)]" />
+              className="h-6 w-full cursor-pointer accent-[var(--primary)] pointer-coarse:h-11" />
             <div className="mt-1 flex justify-between text-[13px] tabular-nums text-body">
               <span>Uyum <span className="font-semibold text-strong">%{fitPct}</span></span>
               <span>Müsaitlik <span className="font-semibold text-strong">%{availPct}</span></span>
@@ -163,11 +163,11 @@ export function AssignForm({
             <input id="cap" type="range" min={0.5} max={10} step={0.1} value={capacity}
               onChange={(e) => setCapacity(Number(e.target.value))}
               aria-valuetext={`Analist başına ${num(capacity)} açık iş`}
-              className="h-6 w-full cursor-pointer accent-[var(--primary)]" />
+              className="h-6 w-full cursor-pointer accent-[var(--primary)] pointer-coarse:h-11" />
             <div className="mt-1 flex justify-between text-[13px] text-body">
               <span>Analist başına <span className="font-semibold text-strong">{num(capacity)}</span> açık iş</span>
               {capacity !== defaultCapacity && (
-                <button type="button" onClick={() => setCapacity(defaultCapacity)} className="min-h-8 font-medium text-primary-ink underline underline-offset-2">
+                <button type="button" onClick={() => setCapacity(defaultCapacity)} className="min-h-8 font-medium text-primary-ink underline underline-offset-2 pointer-coarse:min-h-11">
                   Varsayılana Dön
                 </button>
               )}
@@ -184,9 +184,8 @@ export function AssignForm({
 
       <div aria-live="polite" className="space-y-5">
         {allFull && bestFit && earliest && (
-          <div className="panel rise border-l-4 p-5" style={{ ["--i" as string]: 1, borderLeftColor: "var(--st-serious)" }} role="status">
-            <Badge tone="serious">Herkes Dolu</Badge>
-            <p className="mt-2 text-[14.5px] leading-snug text-body">
+          <BannerAlert tone="warn" title="Herkes Dolu" i={1}>
+            <p>
               Şu an hiçbir analist yeni iş alamıyor (kapasite {num(capacity)} açık iş).{" "}
               <span className="font-medium text-strong">Uyumu en yüksek: {bestFit.person.name}</span>, {when(bestFit).toLocaleLowerCase("tr")}.{" "}
               <span className="font-medium text-strong">En erken boşalan: {earliest.person.name}</span>, {when(earliest).toLocaleLowerCase("tr")}.
@@ -195,7 +194,7 @@ export function AssignForm({
                 : " Acil değilse uyumlu olanı bekleyin; acilse en erken boşalana verin."}
             </p>
             <p className="mt-1.5 text-[12px] text-muted">Tarihler tahmindir: analistlerin kapanış hızının sabit kalacağı varsayılır.</p>
-          </div>
+          </BannerAlert>
         )}
         <div className="panel rise relative overflow-hidden p-6" style={{ ["--i" as string]: 2 }}>
           <div aria-hidden className="pointer-events-none absolute -right-10 -top-10 size-48 rounded-full bg-primary-wash blur-2xl" />
@@ -250,7 +249,9 @@ export function AssignForm({
                   </summary>
                   <div className="mt-4 sm:pl-[3.75rem]">
                     {r.matches.length === 0 ? (
-                      <p className="text-[13px] text-muted">Bu kişinin tamamlanmış işi yok.</p>
+                      <EmptyState title="Bu kişinin tamamlanmış işi yok">
+                        Uyum hesaplanamadığı için puan yalnızca müsaitliğe dayanır.
+                      </EmptyState>
                     ) : (
                       <ul className="panel-sunken divide-y divide-line">
                         {r.matches.map((m) => (

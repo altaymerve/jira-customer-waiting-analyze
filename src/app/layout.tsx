@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, Schibsted_Grotesk } from "next/font/google";
+import { IBM_Plex_Mono, Manrope } from "next/font/google";
 import { Brand, MobileNav, SidebarNav, ThemeControls } from "@/components/Shell";
 import { fmtDate } from "@/lib/format";
 import { NOW_MS } from "@/lib/generate";
 import "./globals.css";
 
-const sans = Schibsted_Grotesk({
+// dev-starter tasarım sisteminin yazı tipi. latin-ext: ğ, ş, ı, İ, ö, ü, ç için gerekli.
+const sans = Manrope({
   variable: "--font-sans-brand",
   subsets: ["latin", "latin-ext"],
 });

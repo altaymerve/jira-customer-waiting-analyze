@@ -79,6 +79,7 @@ export default function Overview() {
               label: { Destek: "Destek (NAR Sistem)", Müşteri: "Müşteri", Satış: "Satış ve Müşteri", Ekip: "Ekip" }[g.group],
               share: g.share,
               color: groupColor[g.group],
+              group: g.group,
               detail: `${num(g.hours / 24, 0)} gün toplam`,
             }))}
           />
@@ -105,6 +106,7 @@ export default function Overview() {
                 hint: p.status,
                 value: p.totalHours,
                 color: groupColor[p.group],
+                group: p.group,
                 text: `${num(p.totalHours / 24, 0)} gün · ${pct(p.share)} · küm. ${pct(p.cumulative)}`,
               }))}
             />
@@ -131,6 +133,7 @@ export default function Overview() {
                 hint: `${s.visits} ziyaret`,
                 value: s.medianHours,
                 color: groupColor[s.group],
+                group: s.group,
                 text: dur(s.medianHours),
               }))}
             />

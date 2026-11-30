@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Group } from "@/lib/statuses";
+import { Icon, type IconName } from "./Icon";
 
 export const groupColor: Record<Group, string> = {
   Destek: "var(--s-blue)",
@@ -7,6 +8,22 @@ export const groupColor: Record<Group, string> = {
   Satış: "var(--s-aqua)",
   Ekip: "var(--s-gray)",
 };
+
+/**
+ * Durum işareti: bekleme sahibi renkle BİR DE biçimle anlatılır (renk tek başına anlam taşımaz).
+ * Destek ● daire, Müşteri ▲ üçgen, Satış ◆ baklava, Ekip ■ kare.
+ */
+export function GroupMark({ group, size = 10, className = "" }: { group: Group; size?: number; className?: string }) {
+  const fill = groupColor[group];
+  return (
+    <svg width={size} height={size} viewBox="0 0 10 10" aria-hidden className={`inline-block shrink-0 ${className}`}>
+      {group === "Destek" && <circle cx="5" cy="5" r="4.6" fill={fill} />}
+      {group === "Müşteri" && <polygon points="5,0.6 9.7,9.4 0.3,9.4" fill={fill} />}
+      {group === "Satış" && <polygon points="5,0.1 9.9,5 5,9.9 0.1,5" fill={fill} />}
+      {group === "Ekip" && <rect x="0.9" y="0.9" width="8.2" height="8.2" rx="1.6" fill={fill} />}
+    </svg>
+  );
+}
 
 const delay = (i: number): CSSProperties => ({ ["--i" as string]: i });
 
@@ -51,12 +68,16 @@ export function Panel({
   );
 }
 
-export function Legend({ items }: { items: { label: string; color: string }[] }) {
+export function Legend({ items }: { items: { label: string; color: string; group?: Group }[] }) {
   return (
     <ul className="mb-4 flex flex-wrap gap-x-4 gap-y-1.5 text-[12.5px] text-body">
       {items.map((it) => (
         <li key={it.label} className="flex items-center gap-1.5">
-          <span aria-hidden className="inline-block size-2.5 rounded-full" style={{ background: it.color }} />
+          {it.group ? (
+            <GroupMark group={it.group} />
+          ) : (
+            <span aria-hidden className="inline-block size-2.5 rounded-full" style={{ background: it.color }} />
+          )}
           {it.label}
         </li>
       ))}
@@ -64,11 +85,11 @@ export function Legend({ items }: { items: { label: string; color: string }[] })
   );
 }
 
-export const GROUP_LEGEND = [
-  { label: "Destek (NAR Sistem)", color: groupColor.Destek },
-  { label: "Müşteri", color: groupColor.Müşteri },
-  { label: "Satış", color: groupColor.Satış },
-  { label: "Ekip içi çalışma / sıra", color: groupColor.Ekip },
+export const GROUP_LEGEND: { label: string; color: string; group: Group }[] = [
+  { label: "Destek (NAR Sistem)", color: groupColor.Destek, group: "Destek" },
+  { label: "Müşteri", color: groupColor.Müşteri, group: "Müşteri" },
+  { label: "Satış", color: groupColor.Satış, group: "Satış" },
+  { label: "Ekip içi çalışma / sıra", color: groupColor.Ekip, group: "Ekip" },
 ];
 
 export interface BarRow {
@@ -77,6 +98,8 @@ export interface BarRow {
   value: number;
   text: string;
   color: string;
+  /** Verilirse etiketin önünde grup işareti (biçim) gösterilir */
+  group?: Group;
 }
 
 /** Yatay çubuk listesi: etiket solda, değer çubuğun yanında. Tek eksen. */
@@ -86,9 +109,10 @@ export function BarList({ rows, max }: { rows: BarRow[]; max?: number }) {
     <ul className="space-y-3.5">
       {rows.map((r) => (
         <li key={r.label} title={`${r.label}: ${r.text}`} className="grid grid-cols-[1fr_auto] items-baseline gap-x-4 gap-y-1.5">
-          <div className="min-w-0">
+          <div className="flex min-w-0 items-baseline gap-2">
+            {r.group && <GroupMark group={r.group} className="self-center" />}
             <span className="text-[14px] text-strong">{r.label}</span>
-            {r.hint && <span className="ml-2 text-[12px] text-muted">{r.hint}</span>}
+            {r.hint && <span className="text-[12px] text-muted">{r.hint}</span>}
           </div>
           <div className="text-right text-[13.5px] font-medium text-strong">{r.text}</div>
           <div className="col-span-2 h-2 rounded-full bg-sunken">
@@ -216,7 +240,7 @@ export function StatTile({
 }
 
 /** Yığılmış pay çubuğu (tek eksen): segmentler arası 2px boşluk. */
-export function ShareBar({ parts }: { parts: { label: string; share: number; color: string; detail?: string }[] }) {
+export function ShareBar({ parts }: { parts: { label: string; share: number; color: string; detail?: string; group?: Group }[] }) {
   return (
     <div>
       <div className="flex h-4 gap-[2px] overflow-hidden rounded-full" role="img" aria-label={parts.map((p) => `${p.label} ${Math.round(p.share * 100)}%`).join(", ")}>
@@ -227,7 +251,11 @@ export function ShareBar({ parts }: { parts: { label: string; share: number; col
       <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         {parts.map((p) => (
           <li key={p.label} className="flex items-start gap-2.5">
-            <span aria-hidden className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: p.color }} />
+            {p.group ? (
+              <GroupMark group={p.group} size={11} className="mt-1.5" />
+            ) : (
+              <span aria-hidden className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: p.color }} />
+            )}
             <span>
               <span className="block text-[26px] font-semibold leading-none tracking-[-0.02em] text-strong tabular-nums">
                 %{Math.round(p.share * 100)}
@@ -254,7 +282,7 @@ export function Segmented<T extends string>({
           role="radio"
           aria-checked={value === o}
           onClick={() => onChange(o)}
-          className={`t-brand min-h-9 flex-1 rounded-[9px] px-2 text-[13px] ${
+          className={`t-brand min-h-9 flex-1 rounded-[9px] px-2 text-[13px] pointer-coarse:min-h-11 ${
             value === o ? "bg-overlay font-medium text-strong shadow-[0_1px_2px_rgb(0_0_0/0.12)]" : "text-body hover:text-strong"
           }`}
         >
@@ -263,4 +291,64 @@ export function Segmented<T extends string>({
       ))}
     </div>
   );
+}
+
+type AlertTone = "info" | "ok" | "warn" | "critical";
+const ALERT: Record<AlertTone, { c: string; icon: IconName }> = {
+  info: { c: "var(--primary-ink)", icon: "clock" },
+  ok: { c: "var(--st-ok)", icon: "check" },
+  warn: { c: "var(--st-warn)", icon: "alert" },
+  critical: { c: "var(--st-critical)", icon: "alert" },
+};
+
+/**
+ * Uyarı satırı (dev-starter banner-alert): ton rengi + ikon + başlık. Renk tek başına anlam taşımaz;
+ * kritik ton `role="alert"`, diğerleri `role="status"` ile okunur.
+ */
+export function BannerAlert({
+  tone = "info", title, children, className = "", i,
+}: { tone?: AlertTone; title?: string; children?: ReactNode; className?: string; i?: number }) {
+  const t = ALERT[tone];
+  return (
+    <div
+      role={tone === "critical" ? "alert" : "status"}
+      className={`flex items-start gap-3 rounded-lg border px-4 py-3.5 ${i !== undefined ? "rise" : ""} ${className}`}
+      style={{
+        color: "var(--text-body)",
+        borderColor: `color-mix(in srgb, ${t.c} 28%, transparent)`,
+        background: `color-mix(in srgb, ${t.c} 8%, transparent)`,
+        ...(i !== undefined ? delay(i) : {}),
+      }}
+    >
+      <span style={{ color: t.c }} className="mt-0.5 shrink-0">
+        <Icon name={t.icon} size={18} />
+      </span>
+      <div className="min-w-0 text-[14px] leading-snug">
+        {title && <div className="font-semibold" style={{ color: t.c }}>{title}</div>}
+        {children && <div className={title ? "mt-1" : ""}>{children}</div>}
+      </div>
+    </div>
+  );
+}
+
+/** Boş durum: ne olduğunu ve (varsa) ne yapılabileceğini söyler. */
+export function EmptyState({
+  title, children, icon, className = "",
+}: { title: string; children?: ReactNode; icon?: IconName; className?: string }) {
+  return (
+    <div className={`rounded-md border border-dashed border-line-strong px-4 py-7 text-center ${className}`}>
+      {icon && (
+        <span className="mx-auto mb-2 flex size-9 items-center justify-center rounded-full bg-sunken text-muted">
+          <Icon name={icon} size={18} />
+        </span>
+      )}
+      <p className="text-[14px] font-medium text-strong">{title}</p>
+      {children && <p className="mx-auto mt-1 max-w-[46ch] text-[13px] leading-snug text-muted">{children}</p>}
+    </div>
+  );
+}
+
+/** İskelet yükleyici: içerik gelene kadar yerini tutar. Hareket azaltma tercihinde durur. */
+export function Skeleton({ className = "" }: { className?: string }) {
+  return <span aria-hidden className={`skeleton block rounded-md ${className}`} />;
 }

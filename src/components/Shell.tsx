@@ -70,7 +70,7 @@ export function MobileNav() {
               <Link
                 href={l.href}
                 aria-current={on ? "page" : undefined}
-                className={`t-brand flex min-h-10 items-center gap-2 rounded-full px-3.5 text-[13.5px] ${
+                className={`t-brand flex min-h-10 items-center gap-2 rounded-full px-3.5 text-[13.5px] pointer-coarse:min-h-11 ${
                   on ? "bg-strong font-medium text-page" : "bg-surface text-body"
                 }`}
               >
@@ -127,7 +127,7 @@ export function ThemeControls() {
             aria-label={p.label}
             title={p.label}
             onClick={() => apply("palette", p.id)}
-            className="t-brand flex size-8 items-center justify-center rounded-full"
+            className="t-brand flex size-8 items-center justify-center rounded-full pointer-coarse:size-11"
           >
             <span
               className="t-brand block rounded-full"
@@ -145,7 +145,7 @@ export function ThemeControls() {
         onClick={() => apply("theme", theme === "dark" ? "light" : "dark")}
         aria-label={theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}
         title={theme === "dark" ? "Açık Tema" : "Koyu Tema"}
-        className="t-brand flex size-10 items-center justify-center rounded-full bg-surface text-body hover:bg-raised hover:text-strong"
+        className="t-brand flex size-10 items-center justify-center rounded-full bg-surface text-body hover:bg-raised hover:text-strong pointer-coarse:size-11"
       >
         <Icon name={theme === "dark" ? "sun" : "moon"} />
       </button>

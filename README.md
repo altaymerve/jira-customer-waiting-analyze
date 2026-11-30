@@ -170,7 +170,13 @@ Teknoloji: Next.js 16, React 19, TypeScript, Tailwind CSS 4, Vitest.
 Görsel dil, kişisel bir tasarım sistemi reposundan (dev-starter) esinlenilmiştir: iki katmanlı token
 yapısı (sistem + palet), açık ve koyu tema, gölge yerine ton farkıyla derinlik, gradyanın yalnızca kısa
 başlık vurgusunda / ana butonda / marka işaretinde kullanılması, tek hareket eğrisi ve Türkçe
-tipografi kuralları (Title Case başlıklar). Yazı tipi: Schibsted Grotesk ve IBM Plex Mono.
+tipografi kuralları (Title Case başlıklar). Yazı tipi: Manrope ve IBM Plex Mono.
+
+Erişilebilirlik ve tutarlılık için dev-starter kurallarından alınanlar:
+- **Renk tek başına anlam taşımaz:** bekleme sahibi renkle birlikte biçimle de gösterilir (Destek ●, Müşteri ▲, Satış ◆, Ekip ■).
+- Ortak **uyarı satırı** (`BannerAlert`, kritik ton `role="alert"`), **boş durum** (`EmptyState`) ve **iskelet** (`Skeleton`) bileşenleri.
+- E-posta taslağında **Taslağı Kopyala** düğmesi; sonuç ekran okuyucuya da bildirilir.
+- Dokunmatik ekranda (`pointer: coarse`) tüm denetimler en az 44 piksel.
 
 ## Sınırlar
 

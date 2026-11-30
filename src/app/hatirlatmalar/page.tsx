@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
-import { Accent, Badge, Mono, PageHead, Panel, Ring } from "@/components/ui";
+import { CopyButton } from "@/components/CopyButton";
+import { Accent, Badge, EmptyState, Mono, PageHead, Panel, Ring } from "@/components/ui";
 import { dataset } from "@/lib/data";
 import { fmtDate, num } from "@/lib/format";
 import { CLOSE_AFTER_DAYS, REMINDER_DAYS, allReminders, mailDraft, type Reminder, type Stage } from "@/lib/reminders";
@@ -61,6 +62,13 @@ export default function RemindersPage() {
       </div>
 
       <Panel i={5} title="Takip Listesi" note="Kapanışa en az süresi kalan en üstte. Satıra tıklayınca hatırlatma taslağı açılır." padded={false}>
+        {rows.length === 0 && (
+          <div className="px-5 pb-5 sm:px-6">
+            <EmptyState icon="check" title="Müşteri yanıtı bekleyen talep yok">
+              Şu an hiçbir talep müşteri durumunda değil, hatırlatma gerekmiyor.
+            </EmptyState>
+          </div>
+        )}
         <ul className="divide-y divide-line px-5 pb-2 sm:px-6">
           {rows.map((r) => {
             const st = STAGE[r.stage];
@@ -94,13 +102,16 @@ export default function RemindersPage() {
                     <span className="col-span-3 sm:col-start-2 sm:col-span-2"><Steps r={r} /></span>
                   </summary>
                   <div className="mt-4 sm:ml-[76px]">
-                    <Link href={`/talep/${r.ticket.key}`} className="t-brand mb-3 inline-flex min-h-9 items-center gap-1.5 text-[13.5px] font-medium text-primary-ink hover:underline">
+                    <Link href={`/talep/${r.ticket.key}`} className="t-brand mb-3 inline-flex min-h-9 items-center gap-1.5 text-[13.5px] font-medium text-primary-ink hover:underline pointer-coarse:min-h-11">
                       Talep Detayını Aç <Icon name="arrow" size={15} />
                     </Link>
                     <div className="floating border border-line">
-                      <div className="border-b border-line px-4 py-3">
-                        <div className="text-[11.5px] uppercase tracking-wide text-muted">Taslak · {draftDay}. gün hatırlatması</div>
-                        <div className="mt-0.5 text-[14.5px] font-semibold text-strong">{mail.subject}</div>
+                      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-4 py-3">
+                        <div className="min-w-0">
+                          <div className="text-[11.5px] uppercase tracking-wide text-muted">Taslak · {draftDay}. gün hatırlatması</div>
+                          <div className="mt-0.5 text-[14.5px] font-semibold text-strong">{mail.subject}</div>
+                        </div>
+                        <CopyButton text={`Konu: ${mail.subject}\n\n${mail.body}`} label="Taslağı Kopyala" />
                       </div>
                       <pre className="whitespace-pre-wrap px-4 py-3 font-sans text-[14px] leading-relaxed text-body">{mail.body}</pre>
                     </div>

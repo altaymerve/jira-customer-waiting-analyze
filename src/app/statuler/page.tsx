@@ -1,5 +1,5 @@
 import { Icon } from "@/components/Icon";
-import { Accent, GROUP_LEGEND, Legend, Mono, PageHead, Panel, groupColor } from "@/components/ui";
+import { Accent, GROUP_LEGEND, GroupMark, Legend, Mono, PageHead, Panel, groupColor } from "@/components/ui";
 import { dataset } from "@/lib/data";
 import { ALL_STATUSES, CUSTOMER_DESK, DEV_BOARD, STATUS_INFO } from "@/lib/statuses";
 import type { StatusName } from "@/lib/types";
@@ -63,7 +63,10 @@ export default function StatusPage() {
               <li key={s} className="flex items-center">
                 <div className="panel-sunken relative min-w-[8.5rem] px-3.5 py-2.5">
                   <span aria-hidden className="absolute inset-x-3 top-0 h-[3px] rounded-b-full" style={{ background: groupColor[info.group] }} />
-                  <span className="block text-[13.5px] font-medium text-strong">{info.tr}</span>
+                  <span className="flex items-center gap-1.5 text-[13.5px] font-medium text-strong">
+                    <GroupMark group={info.group} size={9} />
+                    {info.tr}
+                  </span>
                   <span className="block font-mono text-[11px] text-muted">{s}</span>
                 </div>
                 {i < JOURNEY.length - 1 && <Icon name="arrow" size={16} className="mx-1.5 shrink-0 text-muted" />}
@@ -76,7 +79,7 @@ export default function StatusPage() {
       <div className="mt-5 grid gap-4 md:grid-cols-3">
         {WAIT_TYPES.map((w, i) => (
           <div key={w.name} className="panel rise p-5" style={{ ["--i" as string]: i + 2 }}>
-            <span aria-hidden className="mb-4 block size-3 rounded-full" style={{ background: groupColor[w.group] }} />
+            <GroupMark group={w.group} size={14} className="mb-4 block" />
             <h3 className="text-[16px] font-semibold">{w.name}</h3>
             <p className="mt-0.5 text-[12.5px] font-medium text-primary-ink">{w.who}</p>
             <p className="mt-3 text-[13.5px] leading-relaxed text-body">{w.note}</p>
@@ -112,7 +115,7 @@ export default function StatusPage() {
                     <td className="py-3 pr-4 text-body">{{ wait: "Bekleme", work: "Çalışma", queue: "Sıra", done: "Bitiş" }[i.kind]}</td>
                     <td className="py-3 pr-4">
                       <span className="inline-flex items-center gap-2 text-strong">
-                        <span aria-hidden className="inline-block size-2.5 rounded-full" style={{ background: groupColor[i.group] }} />
+                        <GroupMark group={i.group} />
                         {i.group}
                       </span>
                     </td>

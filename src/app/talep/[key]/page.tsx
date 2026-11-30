@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/Icon";
-import { Accent, Badge, Legend, GROUP_LEGEND, Mono, PageHead, Panel, StatTile, groupColor } from "@/components/ui";
+import { Accent, Badge, Legend, GROUP_LEGEND, GroupMark, Mono, PageHead, Panel, StatTile, groupColor } from "@/components/ui";
 import { currentStatus, firstResponseHours, resolutionDays, segments } from "@/lib/analytics";
 import { dataset } from "@/lib/data";
 import { dur, fmtDateTime, num, pct } from "@/lib/format";
@@ -33,7 +33,7 @@ export default async function TicketPage({ params }: { params: Promise<{ key: st
 
   return (
     <>
-      <Link href="/atama" className="t-brand mb-5 inline-flex min-h-10 items-center gap-2 text-[13.5px] text-body hover:text-strong">
+      <Link href="/atama" className="t-brand mb-5 inline-flex min-h-10 items-center gap-2 text-[13.5px] text-body hover:text-strong pointer-coarse:min-h-11">
         <Icon name="arrow" size={16} className="rotate-180" />
         Atama Önerisine Dön
       </Link>
@@ -72,7 +72,7 @@ export default async function TicketPage({ params }: { params: Promise<{ key: st
             return (
               <li key={`${s.status}-${s.start}`} className="grid grid-cols-[1.25rem_1fr] gap-x-3">
                 <span className="relative flex justify-center">
-                  <span aria-hidden className="mt-2 size-3 rounded-full" style={{ background: groupColor[info.group] }} />
+                  <GroupMark group={info.group} size={13} className="mt-2" />
                   {i < segs.length - 1 && <span aria-hidden className="absolute bottom-[-0.25rem] top-6 w-px bg-line-strong" />}
                 </span>
                 <div className="pb-4">
