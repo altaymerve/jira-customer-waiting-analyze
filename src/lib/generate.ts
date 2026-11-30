@@ -36,7 +36,7 @@ const DEVELOPER_DUTY =
 
 /**
  * BR-01: dört analist, iki geliştirici. Unvanlar yer tutucudur (gerçek kadro bilinmiyor).
- * Geliştirici kapasitesi (adam/gün, sprint başına) bir varsayımdır: Burak 20, Fatih 14. Dashboard modülünü
+ * Geliştirici kapasitesi (iş günü, sprint başına) bir varsayımdır: Burak 20, Fatih 14. Dashboard modülünü
  * hiçbir geliştirici yapmıyordu; Burak'a verildi. Analistin kapasitesi gün değil açık iş sayısıdır (sayfadan ayarlanır).
  */
 export const PEOPLE: Person[] = [

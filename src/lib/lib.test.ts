@@ -22,6 +22,7 @@ import { rebalanceAnalysts } from "./rebalance";
 import { filterRows, sortRows, type ReminderRow } from "./remindersView";
 import { searchTickets, type PaletteTicket } from "./search";
 import { similarJobStats, speedScore } from "./similarStats";
+import { NO_FILTER, densityOf, filterMembers, ratioOf, sortMembers, type TeamMember } from "./teamView";
 import { planSprint, sprintCandidates } from "./sprint";
 import type { StatusName, Ticket } from "./types";
 
@@ -75,7 +76,7 @@ describe("süre hesabı (elle hesaplanan 3 ticket)", () => {
     for (let i = 1; i < p.length; i++) expect(p[i - 1].totalHours).toBeGreaterThanOrEqual(p[i].totalHours);
     expect(p[0].status).toBe("Waiting for Customer"); // 50 + 337
   });
-  it("medyan: çift ve tek sayıda", () => {
+  it("ortanca: çift ve tek sayıda", () => {
     expect(median([1, 3, 2])).toBe(2);
     expect(median([1, 2, 3, 4])).toBe(2.5);
     expect(median([])).toBeNull();
@@ -289,7 +290,7 @@ describe("yük ve kapasite (BR-02, BR-03)", () => {
     expect(Object.keys(developerLoads(tickets))).toEqual(["Burak T."]);
   });
   it("Little Yasası: elle kurulan küçük veri kâğıttaki sonuçla eşleşir", () => {
-    // 3 tamamlanan iş; analist durumlarında (Waiting for Support + In Analyze) 2, 4 ve 6 gün kalmış → medyan 4 gün
+    // 3 tamamlanan iş; analist durumlarında (Waiting for Support + In Analyze) 2, 4 ve 6 gün kalmış → ortanca 4 gün
     const done = (key: string, analystHours: number) =>
       make(key, T, [["Waiting for Support", analystHours / 2], ["In Analyze", analystHours / 2], ["In Development", 24], ["Done", 0]]);
     const tickets = [
@@ -681,7 +682,7 @@ describe("benzer işlerde süre ve hız puanı", () => {
     expect(ticketDurations(make("O", NOW_MS - DAY, [["Waiting for Support", 99999]]), NOW_MS)).toBeNull();
     expect(ticketDurations(make("C", NOW_MS - DAY, [["Waiting for Support", 1], ["Cancelled", 0]]), NOW_MS)).toBeNull();
   });
-  it("benzer işler: en benzer k iş seçilir, aşama başına medyan alınır", () => {
+  it("benzer işler: en benzer k iş seçilir, aşama başına ortanca alınır", () => {
     const q: Query = { summary: "EPİAŞ servis", module: "Entegrasyonlar", priority: "High", customer: "EDAŞ-A", effortDays: 3, tags: ["EPİAŞ"] };
     const hi = (key: string, over: Partial<HistoryItem> = {}): HistoryItem => ({
       key, summary: "EPİAŞ servis", module: "Entegrasyonlar", priority: "High", customer: "EDAŞ-A", effortDays: 3, tags: ["EPİAŞ"], assignee: "x", ...over,
@@ -701,7 +702,7 @@ describe("benzer işlerde süre ve hız puanı", () => {
     expect(speedScore([], [10])).toBeNull();
     expect(speedScore([10], [])).toBeNull();
     expect(speedScore([0], [10])).toBeNull();
-    const s = speedScore([3, 5, 100], [10]); // medyan 5
+    const s = speedScore([3, 5, 100], [10]); // ortanca 5
     expect(s).toBeGreaterThan(50);
     expect(s).toBeLessThanOrEqual(100);
   });
@@ -712,6 +713,67 @@ describe("benzer işlerde süre ve hız puanı", () => {
       expect(d.totalH).toBeGreaterThan(0);
       expect(d.devH + d.testH + d.analysisH + d.firstResponseH).toBeLessThanOrEqual(d.totalH + 1e-6);
     }
+  });
+});
+
+describe("ekip kartları: süzme, sıralama, yoğunluk", () => {
+  const m = (id: string, name: string, over: Partial<TeamMember> = {}): TeamMember => ({
+    id, name, title: "İş Analisti", role: "Analist", duty: "d", modules: ["Dashboard"], load: 1, capacity: 2, unit: "iş",
+    done: 10, medianHours: 5, medianLabel: "Ortanca analiz süresi", speed: 50, ...over,
+  });
+  const team = [
+    m("1", "Ayşe K.", { title: "Kıdemli İş Analisti", modules: ["Dashboard", "Portal Yönetimi"], load: 2, done: 44, speed: 63 }),   // %100 dolu
+    m("2", "Burak T.", { role: "Geliştirici", title: "Kıdemli Yazılım Geliştirici", modules: ["Entegrasyonlar"], load: 12, capacity: 20, unit: "iş günü", done: 30, speed: 40 }), // %60 dolu
+    m("3", "Cem D.", { modules: ["Haberleşme Ünitesi Yönetimi"], load: 0.5, capacity: 2, done: 28, speed: null }),                    // %25 müsait
+    m("4", "Deniz A.", { modules: ["Entegrasyonlar", "Portal Yönetimi"], load: 7, capacity: 1.8, done: 23, speed: 51 }),                // %389 aşırı
+  ];
+  const names = (ms: TeamMember[]) => ms.map((x) => x.name);
+
+  it("yoğunluk eşikleri: <%50 müsait, %100'e kadar dolu, üstü aşırı yüklü", () => {
+    expect(densityOf(0)).toBe("musait");
+    expect(densityOf(0.49)).toBe("musait");
+    expect(densityOf(0.5)).toBe("dolu");
+    expect(densityOf(1)).toBe("dolu");
+    expect(densityOf(1.01)).toBe("asiri");
+    expect(ratioOf({ load: 7, capacity: 1.8 })).toBeCloseTo(3.89, 2);
+    expect(ratioOf({ load: 0, capacity: 0 })).toBe(0);
+    expect(ratioOf({ load: 3, capacity: 0 })).toBe(Infinity);
+  });
+  it("süzgeç yokken herkes gelir", () => expect(filterMembers(team, NO_FILTER)).toHaveLength(4));
+  it("isim, unvan ve modül araması Türkçe karakterden ve harf boyutundan bağımsızdır", () => {
+    expect(names(filterMembers(team, { ...NO_FILTER, q: "AYSE" }))).toEqual(["Ayşe K."]);
+    expect(names(filterMembers(team, { ...NO_FILTER, q: "kıdemli" }))).toEqual(["Ayşe K.", "Burak T."]);
+    expect(names(filterMembers(team, { ...NO_FILTER, q: "haberlesme" }))).toEqual(["Cem D."]);
+    expect(filterMembers(team, { ...NO_FILTER, q: "yok böyle biri" })).toEqual([]);
+  });
+  it("rol, yoğunluk ve modül süzgeçleri; birlikte kesişir", () => {
+    expect(names(filterMembers(team, { ...NO_FILTER, role: "Geliştirici" }))).toEqual(["Burak T."]);
+    expect(names(filterMembers(team, { ...NO_FILTER, density: "asiri" }))).toEqual(["Deniz A."]);
+    expect(names(filterMembers(team, { ...NO_FILTER, density: "musait" }))).toEqual(["Cem D."]);
+    expect(names(filterMembers(team, { ...NO_FILTER, module: "Portal Yönetimi" }))).toEqual(["Ayşe K.", "Deniz A."]);
+    expect(names(filterMembers(team, { ...NO_FILTER, module: "Portal Yönetimi", density: "asiri" }))).toEqual(["Deniz A."]);
+    expect(filterMembers(team, { ...NO_FILTER, role: "Geliştirici", density: "asiri" })).toEqual([]);
+  });
+  it("sıralama: isim, hız puanı (olmayan sonda), yoğunluk iki yönde, tamamlanan iş, rol", () => {
+    expect(names(sortMembers(team, "isim"))).toEqual(["Ayşe K.", "Burak T.", "Cem D.", "Deniz A."]);
+    expect(names(sortMembers(team, "puan"))).toEqual(["Ayşe K.", "Deniz A.", "Burak T.", "Cem D."]);
+    expect(names(sortMembers(team, "yogun"))).toEqual(["Deniz A.", "Ayşe K.", "Burak T.", "Cem D."]);
+    expect(names(sortMembers(team, "musait"))).toEqual(["Cem D.", "Burak T.", "Ayşe K.", "Deniz A."]);
+    expect(names(sortMembers(team, "tamam"))).toEqual(["Ayşe K.", "Burak T.", "Cem D.", "Deniz A."]);
+    expect(names(sortMembers(team, "rol"))).toEqual(["Ayşe K.", "Cem D.", "Deniz A.", "Burak T."]); // analistler önce
+  });
+  it("sıralama girdiyi değiştirmez; eşitlikte isim belirler", () => {
+    const before = names(team);
+    sortMembers(team, "puan");
+    expect(names(team)).toEqual(before);
+    const tie = [m("a", "Zeynep", { speed: 50 }), m("b", "Ahmet", { speed: 50 })];
+    expect(names(sortMembers(tie, "puan"))).toEqual(["Ahmet", "Zeynep"]);
+  });
+  it("gerçek ekip: her kişi için yoğunluk sınıfı hesaplanır, hepsi süzgeçsiz görünür", () => {
+    const real = PEOPLE.map((p) => m(p.id, p.name, { role: p.role, load: 1, capacity: p.role === "Analist" ? 1.8 : p.capacityDays }));
+    expect(filterMembers(real, NO_FILTER)).toHaveLength(6);
+    expect(filterMembers(real, { ...NO_FILTER, role: "Analist" })).toHaveLength(4);
+    expect(filterMembers(real, { ...NO_FILTER, role: "Geliştirici" })).toHaveLength(2);
   });
 });
 

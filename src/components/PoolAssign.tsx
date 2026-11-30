@@ -115,7 +115,7 @@ export function PoolAssign({ groups }: { groups: Group[] }) {
                             <Link href={`/talep/${r.key}`} className="font-mono text-[12.5px] text-primary-ink underline-offset-2 hover:underline">
                               {r.key}
                             </Link>
-                            <span className="text-[12px] text-muted">{r.priority} · {r.effort} adam/gün · {r.waited} bekliyor</span>
+                            <span className="text-[12px] text-muted">{r.priority} · {r.effort} iş günü · {r.waited} bekliyor</span>
                           </div>
                           <p className="mt-0.5 text-[14.5px] font-medium text-strong">{r.summary}</p>
                           <p className="mt-0.5 text-[12.5px] text-muted">{r.meta}</p>

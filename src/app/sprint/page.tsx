@@ -90,10 +90,10 @@ export default function SprintPage() {
 
       <Panel i={9} className="mt-5">
         <p className="text-[13px] leading-relaxed text-muted">
-          Kapasite çubuğu: her çentik 1 adam/gün. Koyu parça mevcut açık iş yükü (devam eden işlerin kalan eforu), renkli parça Backlog ve
+          Kapasite çubuğu: her çentik 1 iş günü. Koyu parça şu an üzerindeki yük (devam eden işlerin kalan kısmı), renkli parça Backlog ve
           geliştirmeye hazır işlerden bu taslakla eklenenler; kapasiteyi aşan çentikler kırmızıdır. Sığmayan işler çubuğa eklenmez. Karttaki
           “Yönet” ile durum ve geliştirici değiştirilir, çubuk anında güncellenir; değişiklikler Jira’ya yazılmaz ve yenileyince sıfırlanır.
-          Sprint başına adam/gün kapasite bir varsayımdır.
+          Sprint başına iş günü kapasitesi bir varsayımdır.
         </p>
       </Panel>
     </>

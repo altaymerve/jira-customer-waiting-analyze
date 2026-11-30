@@ -35,7 +35,7 @@ export function AssignForm({
   defaultCapacity: number;
   /** Analist başına günde kapanan iş (λ) */
   lambdaPerDay: number;
-  /** İşlerin analist durumlarında geçirdiği medyan gün (W) */
+  /** İşlerin analist durumlarında geçirdiği ortanca gün (W) */
   medianDays: number;
   /** "Şimdi" (sahte verinin sabit zamanı) */
   nowMs: number;
@@ -77,8 +77,8 @@ export function AssignForm({
   const bestFit = allFull ? [...ranked].sort((a, b) => b.fit - a.fit)[0] : null;
   const earliest = allFull ? [...ranked].sort((a, b) => wait(a) - wait(b) || b.score - a.score)[0] : null;
   const capNote =
-    capacity < 1 ? "Kapasite 1'in altında: kimse yeni iş alamaz, herkes dolu görünür."
-    : capacity > 6 ? "Kapasite çok yüksek: herkes müsait görünür, yük puanı neredeyse etkilemez."
+    capacity < 1 ? "Rahat kapasite 1 işin altında: kimse yeni iş alamaz, herkes dolu görünür."
+    : capacity > 6 ? "Rahat kapasite çok yüksek: herkes müsait görünür, iş yükü puanı neredeyse etkilemez."
     : null;
   const weightNote =
     fitPct === 0 ? "Yalnızca müsaitlik sayılıyor: geçmiş işlerdeki deneyim puana hiç katılmıyor."
@@ -113,14 +113,14 @@ export function AssignForm({
               </select>
             </div>
             <div>
-              <label htmlFor="effort" className={label}>Efor (adam/gün)</label>
+              <label htmlFor="effort" className={label}>Tahmini iş süresi (iş günü)</label>
               <input id="effort" type="number" min={0.5} max={30} step={0.5} value={effort}
                 onChange={(e) => setEffort(Math.max(0.5, Number(e.target.value) || 0.5))} className={`${field} tabular-nums`} />
             </div>
           </div>
           {estimate !== null && (
             <p className="-mt-2 text-[13px] text-muted">
-              Benzer 5 işin medyanı: <span className="text-body">{num(estimate)} gün</span>
+              Benzer 5 işin ortancası: <span className="text-body">{num(estimate)} gün</span>
               {estimate !== effort && (
                 <button type="button" onClick={() => setEffort(estimate)} className="ml-2 min-h-8 font-medium text-primary-ink underline underline-offset-2 pointer-coarse:min-h-11">
                   Bunu Kullan
@@ -168,13 +168,13 @@ export function AssignForm({
             {weightNote && <p className="mt-1.5 text-[12px] font-medium text-body">{weightNote}</p>}
           </div>
           <div>
-            <label htmlFor="cap" className={label}>Analist Kapasitesi (açık iş)</label>
+            <label htmlFor="cap" className={label}>Aynı anda taşıyabileceği iş (analist başına)</label>
             <input id="cap" type="range" min={0.5} max={10} step={0.1} value={capacity}
               onChange={(e) => setCapacity(Number(e.target.value))}
-              aria-valuetext={`Analist başına ${num(capacity)} açık iş`}
+              aria-valuetext={`Analist başına aynı anda ${num(capacity)} iş`}
               className="h-6 w-full cursor-pointer accent-[var(--primary)] pointer-coarse:h-11" />
             <div className="mt-1 flex justify-between text-[13px] text-body">
-              <span>Analist başına <span className="font-semibold text-strong">{num(capacity)}</span> açık iş</span>
+              <span>Analist başına <span className="font-semibold text-strong">{num(capacity)}</span> iş</span>
               {capacity !== defaultCapacity && (
                 <button type="button" onClick={() => setCapacity(defaultCapacity)} className="min-h-8 font-medium text-primary-ink underline underline-offset-2 pointer-coarse:min-h-11">
                   Varsayılana Dön
@@ -182,9 +182,7 @@ export function AssignForm({
               )}
             </div>
             <p className="mt-2 text-[12px] leading-snug text-muted">
-              Varsayılan {num(defaultCapacity)}: Little Yasası (λ × W). Analist başına günde {num(lambdaPerDay, 2)} iş kapanıyor,
-              işler analist durumlarında medyan {num(medianDays)} gün kalıyor. Yük, analistin üzerindeki açık iş sayısıdır
-              (müşteri yanıtı bekleyenler dâhil). Sayfa yenilenince varsayılana döner.
+              Varsayılan {num(defaultCapacity)} iş: geçmişte bir analist günde ortalama {num(lambdaPerDay, 2)} iş bitirmiş ve her iş analistte ortanca {num(medianDays)} gün kalmış; bu yüzden aynı anda yaklaşık {num(defaultCapacity)} iş taşıması beklenir. “Şu an üzerinde” sayısı, analistin bitirmediği işlerdir (müşteri yanıtı bekleyenler dâhil). Sayfa yenilenince varsayılana döner.
             </p>
             {capNote && <p className="mt-1.5 text-[12px] font-medium text-body">{capNote}</p>}
           </div>
@@ -195,7 +193,7 @@ export function AssignForm({
         {allFull && bestFit && earliest && (
           <BannerAlert tone="warn" title="Herkes Dolu" i={1}>
             <p>
-              Şu an hiçbir analist yeni iş alamıyor (kapasite {num(capacity)} açık iş).{" "}
+              Şu an hiçbir analist yeni iş alamıyor (rahatça taşıyabileceği {num(capacity)} iş).{" "}
               <span className="font-medium text-strong">Uyumu en yüksek: {bestFit.person.name}</span>, {phrase(bestFit)}.{" "}
               <span className="font-medium text-strong">En erken boşalan: {earliest.person.name}</span>, {phrase(earliest)}.
               {bestFit.person.id === earliest.person.id
@@ -231,7 +229,7 @@ export function AssignForm({
         <Panel
           i={3}
           title="Benzer İşler Ne Kadar Sürdü?"
-          note={`Bu talebe en çok benzeyen ${similar.jobs.length} tamamlanmış işin medyan süreleri (takvim saati). Geçmiş iş yoksa kutular boş kalır.`}
+          note={`Bu talebe en çok benzeyen ${similar.jobs.length} tamamlanmış işin ortanca süreleri (takvim saati). Geçmiş iş yoksa kutular boş kalır.`}
         >
           {similar.jobs.length === 0 ? (
             <EmptyState title="Benzer tamamlanmış iş bulunamadı">Süre tahmini için geçmiş gerekir.</EmptyState>
@@ -253,7 +251,7 @@ export function AssignForm({
                     <Link href={`/talep/${j.item.key}`} className="font-mono text-primary-ink underline-offset-2 hover:underline">{j.item.key}</Link> {pct(j.total)}
                   </span>
                 ))}
-                . Hız puanı: kişinin kendi benzer işlerindeki analiz süresinin bu medyanla kıyası (50 = aynı hız, yüksek = daha hızlı).
+                . Hız puanı: kişinin kendi benzer işlerindeki analiz süresinin bu ortancayla kıyası (50 = aynı hız, yüksek = daha hızlı).
               </p>
             </>
           )}
@@ -288,14 +286,14 @@ export function AssignForm({
                       <span className="block">
                         <span className="flex justify-between gap-2 text-[12.5px] text-body">
                           <span>Müsaitlik</span>
-                          <span className="text-strong">{num(r.load)} / {num(r.capacity)} iş dolu</span>
+                          <span className="text-strong">{num(r.load)} iş var · rahat kapasite {num(r.capacity)}</span>
                         </span>
                         <span className="mt-2 block">
                           <TickMeter
                             capacity={r.capacity}
                             base={r.load}
-                            label={`${r.person.name} açık iş yükü`}
-                            valueText={`${num(r.load)} açık iş, kapasite ${num(r.capacity)}`}
+                            label={`${r.person.name} üzerindeki iş`}
+                            valueText={`${num(r.load)} iş var, rahat kapasite ${num(r.capacity)}`}
                           />
                         </span>
                       </span>

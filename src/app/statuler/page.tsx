@@ -1,14 +1,46 @@
 import { Icon } from "@/components/Icon";
-import { Accent, GROUP_LEGEND, GroupMark, Legend, Mono, PageHead, Panel, groupColor } from "@/components/ui";
+import { Journey, type JourneyPhase } from "@/components/Journey";
+import { Accent, GROUP_LEGEND, GroupMark, Legend, Mono, PageHead, Panel } from "@/components/ui";
+import { statusStats } from "@/lib/analytics";
 import { dataset } from "@/lib/data";
+import { dur } from "@/lib/format";
 import { ALL_STATUSES, CUSTOMER_DESK, DEV_BOARD, STATUS_INFO } from "@/lib/statuses";
 import type { StatusName } from "@/lib/types";
 
 export const metadata = { title: "Statüler · Talep Akış Analizi" };
 
-const JOURNEY: StatusName[] = [
-  "Waiting for Support", "In Analyze", "Waiting for Customer", "Customer Signature", "Waiting For Power",
-  "Ready For Development", "In Development", "Ready For Test", "In Test", "Customer Test", "Waiting For Prod", "Done",
+/** Her durumu kimin yürüttüğü / takip ettiği (README ve docs/analiz.md ile aynı eşleştirme). */
+const OWNER: Partial<Record<StatusName, string>> = {
+  "Waiting for Support": "Destek · analist havuzu",
+  "In Analyze": "Analist",
+  "Waiting for Customer": "Müşteri · analist takip",
+  "Customer Signature": "Müşteri · analist takip",
+  "Waiting For Power": "Satış ve müşteri",
+  "Ready For Development": "Geliştirici havuzu",
+  "In Development": "Geliştirici",
+  "Ready For Test": "Geliştirici (kod incelemesi)",
+  "In Test": "Analist",
+  "Customer Test": "Müşteri · analist takip",
+  "Waiting For Prod": "Müşteri · analist takip",
+  Done: "—",
+};
+
+/** Kapsamsız işler bu iki adımı atlar. */
+const OPTIONAL: StatusName[] = ["Customer Signature", "Waiting For Power"];
+
+const PHASES: { title: string; who: string; statuses: StatusName[] }[] = [
+  {
+    title: "Analiz ve Onay", who: "Analist yönetir; müşteri ve satış bekleme noktalarıdır",
+    statuses: ["Waiting for Support", "In Analyze", "Waiting for Customer", "Customer Signature", "Waiting For Power"],
+  },
+  {
+    title: "Geliştirme ve Test", who: "Geliştirici yapar; ekip içi test analistte",
+    statuses: ["Ready For Development", "In Development", "Ready For Test", "In Test"],
+  },
+  {
+    title: "Kabul ve Canlı", who: "Müşteri onaylar; analist takip eder",
+    statuses: ["Customer Test", "Waiting For Prod", "Done"],
+  },
 ];
 
 const WAIT_TYPES = [
@@ -22,8 +54,8 @@ const PRACTICES = [
   "Bekleme statüleri çalışma statülerinden ayrı kalsın; yoksa bekleme süresi ölçülemez ve ekibin hızı müşterinin yavaşlığıyla karışır.",
   "Statüye girerken zaman damgası otomatik tutulur; el ile geçiş yoksa süre analizi güvenilir olur. Bu araç tam olarak bu geçiş kayıtlarını kullanır.",
   "Müşteri statülerinden çıkış kuralı (14 gün, hatırlatma günleri) bir yerde yazılı olsun ve otomasyonla uygulansın.",
-  "“Ek geliştirme mi?” kararı için yazılı bir efor eşiği (adam/gün) belirlensin; bugün büyüklüğe göre karar veriliyor.",
-  "Sprint toplantısına giren her iş: bir cümlelik özet, modül, müşteri ve adam/gün eforu ile gelsin.",
+  "“Ek geliştirme mi?” kararı için yazılı bir efor eşiği (iş günü) belirlensin; bugün büyüklüğe göre karar veriliyor.",
+  "Sprint toplantısına giren her iş: bir cümlelik özet, modül, müşteri ve iş günü eforu ile gelsin.",
 ];
 
 function Flow({ items, caption }: { items: { name: string; desc: string }[]; caption: string }) {
@@ -46,6 +78,22 @@ function Flow({ items, caption }: { items: { name: string; desc: string }[]; cap
 }
 
 export default function StatusPage() {
+  // Tipik kalış: bu durumda bir ziyaretin ortanca süresi (gerçek geçiş kayıtlarından)
+  const median = new Map(statusStats(dataset.tickets, dataset.nowMs).map((r) => [r.status, r.medianHours]));
+  const phases: JourneyPhase[] = PHASES.map((ph) => ({
+    title: ph.title,
+    who: ph.who,
+    steps: ph.statuses.map((st) => ({
+      status: st,
+      tr: STATUS_INFO[st].tr,
+      group: STATUS_INFO[st].group,
+      note: STATUS_INFO[st].desc,
+      owner: OWNER[st] ?? "—",
+      typical: median.has(st) ? dur(median.get(st)!) : null,
+      optional: OPTIONAL.includes(st),
+    })),
+  }));
+
   return (
     <>
       <PageHead
@@ -54,36 +102,23 @@ export default function StatusPage() {
         lede="Analizin dayandığı statü sözlüğü: Jira’daki iki akış, üç bekleme türü ve her durumun kimin kontrolünde olduğu."
       />
 
-      <Panel i={1} title="Bir Talebin Yolculuğu" note="Kapsamlı bir işin izleyebileceği tam hat. Renk, durumun kimin kontrolünde olduğunu gösterir. Kapsamsız işler Customer Signature ve Waiting For Power adımlarını atlar.">
+      <Panel
+        i={1}
+        title="Bir Talebin Yolculuğu"
+        note="Kapsamlı bir işin izleyebileceği tam hat, üç aşamada. Her adımda durumu kimin yürüttüğü ve işlerin bu durumda genelde ne kadar kaldığı (ortanca süre) görünür. Kapsamsız işler kesik çizgili iki adımı atlar."
+      >
         <Legend items={GROUP_LEGEND} />
-        <ol className="flex flex-wrap items-stretch gap-y-3">
-          {JOURNEY.map((s, i) => {
-            const info = STATUS_INFO[s];
-            return (
-              <li key={s} className="flex items-center">
-                <div className="panel-sunken relative min-w-[8.5rem] px-3.5 py-2.5">
-                  <span aria-hidden className="absolute inset-x-3 top-0 h-[3px] rounded-b-full" style={{ background: groupColor[info.group] }} />
-                  <span className="flex items-center gap-1.5 text-[13.5px] font-medium text-strong">
-                    <GroupMark group={info.group} size={9} />
-                    {info.tr}
-                  </span>
-                  <span className="block font-mono text-[11px] text-muted">{s}</span>
-                </div>
-                {i < JOURNEY.length - 1 && <Icon name="arrow" size={16} className="mx-1.5 shrink-0 text-muted" />}
-              </li>
-            );
-          })}
-        </ol>
+        <Journey phases={phases} />
       </Panel>
 
       <div className="mt-5 grid gap-4 md:grid-cols-3">
         {WAIT_TYPES.map((w, i) => (
-          <div key={w.name} className="panel rise p-5" style={{ ["--i" as string]: i + 2 }}>
+          <div key={w.name} className="panel rise flex flex-col p-5" style={{ ["--i" as string]: i + 2 }}>
             <GroupMark group={w.group} size={14} className="mb-4 block" />
             <h3 className="text-[16px] font-semibold">{w.name}</h3>
             <p className="mt-0.5 text-[12.5px] font-medium text-primary-ink">{w.who}</p>
             <p className="mt-3 text-[13.5px] leading-relaxed text-body">{w.note}</p>
-            <p className="mt-3 font-mono text-[11.5px] leading-snug text-muted">{w.status}</p>
+            <p className="mt-auto pt-3 font-mono text-[11.5px] leading-snug text-muted">{w.status}</p>
           </div>
         ))}
       </div>

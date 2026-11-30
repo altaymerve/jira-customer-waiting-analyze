@@ -28,7 +28,7 @@ export class Rng {
     const v = this.next();
     return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
   }
-  /** Medyanı `median` olan, sağa çarpık (log-normal) dağılım. */
+  /** Ortancaı `median` olan, sağa çarpık (log-normal) dağılım. */
   logn(median: number, sigma: number) {
     return median * Math.exp(sigma * this.normal());
   }

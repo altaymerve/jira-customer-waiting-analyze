@@ -1,12 +1,13 @@
-import { Accent, Avatar, Badge, GroupMark, PageHead, Panel, StatTile } from "@/components/ui";
+import { TeamRoster } from "@/components/TeamRoster";
+import { Accent, Badge, Glossary, GroupMark, PageHead, Panel, StatTile } from "@/components/ui";
+import type { HistoryItem } from "@/lib/assign";
 import {
-  analystHistory, analystLoads, analysts, developerHistory, developerLoads, developers, durations,
+  ANALYST_DEFAULT_CAPACITY, analystHistory, analystLoads, analysts, developerHistory, developerLoads, developers, durations,
 } from "@/lib/data";
-import { dur, num } from "@/lib/format";
 import { median, speedScore, type Metric } from "@/lib/similarStats";
 import { STATUS_INFO } from "@/lib/statuses";
-import type { HistoryItem } from "@/lib/assign";
-import type { Person, StatusName } from "@/lib/types";
+import { loadSentence, ratioOf, type TeamMember } from "@/lib/teamView";
+import { MODULES, type Person, type StatusName } from "@/lib/types";
 
 export const metadata = { title: "Ekip · Talep Akış Analizi" };
 
@@ -28,76 +29,59 @@ function hoursOf(history: HistoryItem[], name: string, metric: Metric): number[]
   return history.filter((h) => h.assignee === name).map((h) => durations[h.key]?.[metric]).filter((x): x is number => Number.isFinite(x));
 }
 
-function PersonCard({ p, kind }: { p: Person; kind: "analist" | "gelistirici" }) {
+/** Bir kişiyi kart verisine çevirir: yük, kapasite, tamamlanan iş, ortanca süre ve hız puanı. */
+function member(p: Person, kind: "analist" | "gelistirici"): TeamMember {
   const history = kind === "analist" ? analystHistory : developerHistory;
   const metric: Metric = kind === "analist" ? "analysisH" : "devH";
   const mine = hoursOf(history, p.name, metric);
   const team = history.map((h) => durations[h.key]?.[metric]).filter((x): x is number => Number.isFinite(x));
-  const score = speedScore(mine, team);
-  const done = history.filter((h) => h.assignee === p.name).length;
-  const load = kind === "analist" ? (analystLoads()[p.name] ?? 0) : (developerLoads()[p.name] ?? 0);
-
-  return (
-    <li className="panel rise p-5">
-      <div className="flex items-start gap-3">
-        <Avatar name={p.name} size={44} />
-        <div className="min-w-0 flex-1">
-          <h3 className="text-[16px] font-semibold text-strong">{p.name}</h3>
-          <p className="text-[13px] text-body">{p.title}</p>
-        </div>
-        <Badge tone="primary">{p.role}</Badge>
-      </div>
-      <p className="mt-3 text-[13.5px] leading-snug text-body">{p.duty}</p>
-      <p className="mt-2 text-[12.5px] text-muted">Uzmanlık: {p.modules.join(" · ")}</p>
-      <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-4 text-[13px]">
-        <div>
-          <dt className="text-muted">Açık yük</dt>
-          <dd className="font-semibold text-strong">{kind === "analist" ? `${load} iş` : `${num(load)} adam/gün`}</dd>
-        </div>
-        <div>
-          <dt className="text-muted">Tamamladığı iş</dt>
-          <dd className="font-semibold text-strong">{done}</dd>
-        </div>
-        <div>
-          <dt className="text-muted">{kind === "analist" ? "Medyan analiz süresi" : "Medyan geliştirme süresi"}</dt>
-          <dd className="font-semibold text-strong">{mine.length ? dur(median(mine)!) : "—"}</dd>
-        </div>
-        <div>
-          <dt className="text-muted">Hız puanı</dt>
-          <dd className="font-semibold text-strong">{score === null ? "—" : Math.round(score)} <span className="font-normal text-muted">/ 100</span></dd>
-        </div>
-      </dl>
-    </li>
-  );
+  return {
+    id: p.id, name: p.name, title: p.title, role: p.role, duty: p.duty, modules: p.modules,
+    load: kind === "analist" ? (analystLoads()[p.name] ?? 0) : (developerLoads()[p.name] ?? 0),
+    capacity: kind === "analist" ? ANALYST_DEFAULT_CAPACITY : p.capacityDays,
+    unit: kind === "analist" ? "iş" : "iş günü",
+    done: history.filter((h) => h.assignee === p.name).length,
+    medianHours: mine.length ? median(mine) : null,
+    medianLabel: kind === "analist" ? "Ortanca analiz süresi" : "Ortanca geliştirme süresi",
+    speed: speedScore(mine, team),
+  };
 }
 
 export default function TeamRosterPage() {
-  const teamDone = analystHistory.length;
+  const members = [...analysts.map((p) => member(p, "analist")), ...developers.map((p) => member(p, "gelistirici"))];
+  // Ziyaretçinin ilk sorusu: kim müsait, kim dolu? Cevap en üstte.
+  const byRatio = [...members].sort((a, b) => ratioOf(a) - ratioOf(b) || a.name.localeCompare(b.name, "tr"));
+  const freest = byRatio[0];
+  const busiest = byRatio[byRatio.length - 1];
+  const first = (n: string) => n.split(" ")[0];
+
   return (
     <>
       <PageHead
         eyebrow="Ekip"
         title={<>Ekipte Kim Ne <Accent>Yapıyor?</Accent></>}
-        lede={`${analysts.length} analist ve ${developers.length} geliştirici. Analist işi karşılar, analiz eder, müşteriyle ve testle ilgilenir; geliştirici analizi biten işi geliştirir. Atama Önerisi yalnızca analistlere, Sprint Planı yalnızca geliştiricilere öneri yapar.`}
+        lede={`${analysts.length} analist ve ${developers.length} geliştirici. Analist işi karşılar, analiz eder, müşteriyle ve testle ilgilenir; geliştirici analizi biten işi geliştirir. Kimin ne kadar dolu olduğunu aşağıdan görebilir, isme, role, modüle ve doluluğa göre süzebilir, hız puanına ya da doluluğa göre sıralayabilirsin.`}
       />
 
-      <div className="mb-5 grid gap-4 sm:grid-cols-3">
-        <StatTile i={1} label="Analist" value={analysts.length} foot="İş analisti ve kıdemli iş analisti" />
-        <StatTile i={2} label="Geliştirici" value={developers.length} foot="Yazılım geliştirici ve kıdemli geliştirici" />
-        <StatTile i={3} label="Tamamlanan İş" value={teamDone} foot="Atama ve hız puanının dayandığı geçmiş" />
+      <Glossary className="-mt-4 mb-5" items={["uzerinde", "kapasite", "isGunu", "doluluk", "hiz", "ortanca"]} />
+
+      <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatTile
+          i={1} label="En Müsait Kişi" value={first(freest.name)}
+          foot={`${freest.name} · ${freest.title}. ${loadSentence(freest)}`}
+        />
+        <StatTile
+          i={2} label="En Dolu Kişi" value={first(busiest.name)}
+          delta={ratioOf(busiest) > 1 ? `kapasitenin ${ratioOf(busiest).toFixed(1).replace(".", ",")} katı` : undefined} tone="critical"
+          foot={`${busiest.name} · ${busiest.title}. ${loadSentence(busiest)}`}
+        />
+        <StatTile i={3} label="Ekip" value={members.length} foot={`${analysts.length} analist, ${developers.length} geliştirici`} />
+        <StatTile i={4} label="Bitirilen İş" value={analystHistory.length} foot="Atama ve hız puanının dayandığı geçmiş" />
       </div>
 
-      <h2 className="mb-3 text-[17px] font-semibold tracking-tight">Analistler</h2>
-      <ul className="mb-8 grid gap-4 md:grid-cols-2">
-        {analysts.map((p) => <PersonCard key={p.id} p={p} kind="analist" />)}
-      </ul>
+      <TeamRoster members={members} modules={[...MODULES]} />
 
-      <h2 className="mb-3 text-[17px] font-semibold tracking-tight">Geliştiriciler</h2>
-      <ul className="mb-5 grid gap-4 md:grid-cols-2">
-        {developers.map((p) => <PersonCard key={p.id} p={p} kind="gelistirici" />)}
-      </ul>
-
-      <Panel i={8} title="Süreçte Kim Hangi Aşamada?" note="Bir iş her durumda bir sahibe bağlıdır. Analist yükü ve geliştirici yükü bu eşleştirmeden hesaplanır.">
+      <Panel i={8} className="mt-5" title="Süreçte Kim Hangi Aşamada?" note="Bir iş her durumda bir sahibe bağlıdır. Analist yükü ve geliştirici yükü bu eşleştirmeden hesaplanır.">
         <ul className="divide-y divide-line">
           {FLOW.map((f) => {
             const info = STATUS_INFO[f.status];
@@ -115,7 +99,7 @@ export default function TeamRosterPage() {
           })}
         </ul>
         <p className="mt-4 text-[12.5px] text-muted">
-          Unvanlar sahte veride yer tutucudur; gerçek kadroyla değiştirilmelidir. Hız puanı: kişinin işlerindeki medyan süre, ekibin medyanıyla
+          Unvanlar sahte veride yer tutucudur; gerçek kadroyla değiştirilmelidir. Hız puanı: kişinin işlerindeki ortanca süre, ekibin ortancasıyla
           kıyaslanır (50 = ekiple aynı, yüksek = daha hızlı). Sahte veride süreler rastgele üretildiği için kişiler arası fark gerçek beceri
           göstermez.
         </p>

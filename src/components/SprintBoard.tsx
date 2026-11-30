@@ -45,7 +45,7 @@ export interface BoardLane {
   name: string;
   modules: string;
   capacity: number;
-  /** Açık geliştirme işlerinin kalan eforu (adam/gün) */
+  /** Açık geliştirme işlerinin kalan eforu (iş günü) */
   load: number;
 }
 
@@ -219,7 +219,7 @@ export function SprintBoard({ cards, lanes }: { cards: BoardCard[]; lanes: Board
                     {info && (
                       <span className="ml-auto flex w-[260px] items-center gap-3">
                         <span className="min-w-0 flex-1">
-                          <TickMeter capacity={info.capacity} base={info.load} added={add} label={`${info.name} kapasitesi`} valueText={`${num(info.load + add)} / ${info.capacity} adam/gün`} />
+                          <TickMeter capacity={info.capacity} base={info.load} added={add} label={`${info.name} kapasitesi`} valueText={`${num(info.load + add)} / ${info.capacity} iş günü`} />
                         </span>
                         <span className="whitespace-nowrap text-[12.5px] text-body"><span className="font-semibold text-strong">{num(info.load + add)}</span> / {info.capacity}</span>
                       </span>

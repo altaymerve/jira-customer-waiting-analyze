@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
-import { Accent, Avatar, BannerAlert, Badge, EmptyState, GroupMark, PageHead, Panel, StatTile, TickMeter } from "@/components/ui";
+import { Accent, Avatar, BannerAlert, Badge, EmptyState, Glossary, GroupMark, PageHead, Panel, StatTile, TickMeter } from "@/components/ui";
 import { analystOverview, openAnalystTickets } from "@/lib/capacity";
 import { ANALYST_DEFAULT_CAPACITY, analystHistory, analysts, dataset, developerHistory, developerLoads, developers, little } from "@/lib/data";
 import { availabilityText, dur, fmtDate, num, pct, sentenceCase } from "@/lib/format";
@@ -35,42 +35,44 @@ export default function TeamPage() {
       <PageHead
         eyebrow="Ekip Yükü"
         title={<>Ekip Ne Kadar <Accent>Dolu?</Accent></>}
-        lede={`${analysts.length} analistin açık işleri (müşteri yanıtı bekleyenler dâhil) ve ${developers.length} geliştiricinin sprint kapasitesi tek yerde. Analist yükü iş sayısıyla, geliştirici yükü adam/gün ile ölçülür.`}
+        lede={`${analysts.length} analistin üzerindeki işler (müşteri yanıtı beklenenler dâhil) ve ${developers.length} geliştiricinin sprint kapasitesi tek yerde. Analistlerin yükü iş sayısıyla, geliştiricilerin yükü iş günüyle ölçülür (1 iş günü = bir kişinin bir günde yapabileceği iş).`}
       />
+
+      <Glossary className="-mt-4 mb-5" items={["uzerinde", "kapasite", "isGunu", "uygunTarih", "sprint"]} />
 
       <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile
-          i={1} label="Analistlerde Açık İş" value={totalOpen}
+          i={1} label="Analistlerin Üzerindeki İş" value={totalOpen}
           delta={totalOpen > totalCap ? `${num(totalOpen / totalCap)}× kapasite` : undefined} tone="serious"
-          foot={`Toplam kapasite ${num(totalCap)} iş (analist başına ${num(cap)})`}
+          foot={`Dördü birlikte rahatça ${num(totalCap)} iş taşıyabilir (kişi başı ${num(cap)})`}
         />
         <StatTile
-          i={2} label="En Erken Uygun Analist"
+          i={2} label="Yeni İşi İlk Kim Alabilir?"
           value={earliest.waitDays === 0 ? "Şimdi" : Number.isFinite(earliest.waitDays) ? dateOf(earliest.waitDays) : "Yok"}
           foot={`${earliest.name}${earliest.waitDays > 0 && Number.isFinite(earliest.waitDays) ? ` · ${earliest.waitDays} gün sonra` : ""}`}
         />
         <StatTile
-          i={3} label="Geliştirici Yükü" value={`${num(devLoad)} gün`}
+          i={3} label="Geliştiricilerde Dolu İş Günü" value={`${num(devLoad)} gün`}
           delta={devLoad >= devCap ? "Kapasite Dolu" : undefined} tone="critical"
-          foot={`Kapasite ${num(devCap)} adam/gün · açık geliştirme işlerinin kalan eforu`}
+          foot={`Toplam ${num(devCap)} iş günü kapasiteden ${num(devLoad)}’i, devam eden işlerin kalan kısmıyla dolu`}
         />
         <StatTile
           i={4} label="Sprint'e Sığmayan İş" value={plan.unplaced.length}
           delta={plan.diff > 0 ? `${num(plan.diff)} gün fazla` : undefined} tone="serious"
-          foot={`${plan.unplaced.length + plan.placed.length} adaydan; toplam ${num(plan.unplacedEffort)} adam/gün sonraki sprinte kalır`}
+          foot={`${plan.unplaced.length + plan.placed.length} adaydan ${plan.unplaced.length}’i; toplam ${num(plan.unplacedEffort)} iş günlük iş sonraki sprinte kalır`}
         />
       </div>
 
       <div className="mb-5 grid gap-3">
         {allFull && (
           <BannerAlert tone="warn" title="Hiçbir Analist Yeni İş Alamıyor" i={5}>
-            Herkes kapasitesinin üstünde ({num(cap)} açık iş). En erken boşalan {earliest.name}: {availabilityText(earliest.waitDays, nowMs)}.
+            Herkesin üzerinde, rahatça taşıyabileceğinden ({num(cap)} iş) fazla iş var. En erken boşalan {earliest.name}: {availabilityText(earliest.waitDays, nowMs)}.
             Tarihler tahmindir: analistlerin kapanış hızının sabit kalacağı varsayılır.
           </BannerAlert>
         )}
         {plan.diff > 0 && (
           <BannerAlert tone="critical" title="Geliştirici Kapasitesi Yetmiyor" i={6}>
-            Geliştirmeye hazır işler boş kapasiteden {num(plan.diff)} adam/gün fazla. Ayrıntı için{" "}
+            Geliştirmeye hazır işler, boş kapasiteden {num(plan.diff)} iş günü fazla. Ayrıntı için{" "}
             <Link href="/sprint" className="font-medium text-primary-ink underline underline-offset-2">Sprint Planı</Link>.
           </BannerAlert>
         )}
@@ -79,7 +81,7 @@ export default function TeamPage() {
       <Panel
         i={7}
         title="Analistler"
-        note={`Açık iş = analist durumlarındaki işler. Çentik başına 1 iş; kırmızı çentikler kapasiteyi (${num(cap)}) aşan işlerdir. Satıra tıklayınca işler açılır.`}
+        note={`Her çentik 1 iş. Kırmızı çentikler, kişinin rahatça taşıyabileceğinin (${num(cap)} iş) üstündeki işlerdir. Satıra tıklayınca işler açılır.`}
         padded={false}
       >
         <ul className="divide-y divide-line px-5 pb-2 sm:px-6">
@@ -101,15 +103,15 @@ export default function TeamPage() {
                     </span>
                     <span className="col-span-3 sm:col-start-2 sm:col-span-2">
                       <span className="mb-1.5 flex justify-between gap-2 text-[12.5px] text-body">
-                        <span>Açık iş</span>
-                        <span className="text-strong">{r.load} / {num(cap)}</span>
+                        <span>Şu an üzerinde</span>
+                        <span className="text-strong">{r.load} iş <span className="font-normal text-muted">· rahat kapasite {num(cap)}</span></span>
                       </span>
-                      <TickMeter capacity={cap} base={r.load} label={`${r.name} açık iş yükü`} valueText={`${r.load} açık iş, kapasite ${num(cap)}`} />
+                      <TickMeter capacity={cap} base={r.load} label={`${r.name} üzerindeki iş`} valueText={`${r.load} iş var, rahat kapasite ${num(cap)}`} />
                     </span>
                   </summary>
                   <div className="mt-4 sm:pl-[3.5rem]">
                     {r.tickets.length === 0 ? (
-                      <p className="text-[13px] text-muted">Açık işi yok.</p>
+                      <p className="text-[13px] text-muted">Üzerinde iş yok.</p>
                     ) : (
                       <ul className="panel-sunken divide-y divide-line">
                         {r.tickets.map(({ ticket: t, status, hoursInStatus }) => {
@@ -186,7 +188,7 @@ export default function TeamPage() {
         i={8}
         className="mt-5"
         title="Geliştiriciler"
-        note="Yük = açık geliştirme işlerinin kalan eforu (adam/gün). Çentik başına 1 adam/gün; renkli parça Sprint Planı taslağıyla eklenenler."
+        note="Yük = devam eden geliştirme işlerinin kalan kısmı (iş günü). Her çentik 1 iş günü; renkli parça Sprint Planı taslağıyla eklenenler."
       >
         <ul className="grid gap-5 md:grid-cols-2">
           {developers.map((d) => {
@@ -194,7 +196,7 @@ export default function TeamPage() {
             const used = plan.used[d.name] ?? 0;
             const mine = plan.placed.filter((x) => x.pick.person.name === d.name);
             return (
-              <li key={d.id} className="rounded-md border border-line bg-page p-4">
+              <li key={d.id} className="flex h-full flex-col rounded-md border border-line bg-page p-4">
                 <div className="flex items-center gap-3">
                   <Avatar name={d.name} size={40} />
                   <div className="min-w-0 flex-1">
@@ -208,11 +210,11 @@ export default function TeamPage() {
                 <div className="mt-3">
                   <TickMeter
                     capacity={d.capacityDays} base={load} added={Math.max(0, used - load)}
-                    label={`${d.name} kapasitesi`} valueText={`${num(used)} / ${d.capacityDays} adam/gün dolu, mevcut yük ${num(load)}`}
+                    label={`${d.name} kapasitesi`} valueText={`${num(used)} / ${d.capacityDays} iş günü dolu, şu an üzerinde ${num(load)}`}
                   />
                 </div>
-                <p className="mt-2 text-[12.5px] text-muted">
-                  Mevcut yük {num(load)} gün · sprint taslağında {mine.length} iş ({num(mine.reduce((s, x) => s + x.ticket.effortDays, 0))} gün) · kalan boşluk{" "}
+                <p className="mt-auto pt-3 text-[12.5px] text-muted">
+                  Şu an üzerinde {num(load)} iş günü · sprint taslağında {mine.length} iş ({num(mine.reduce((s, x) => s + x.ticket.effortDays, 0))} gün) · kalan boşluk{" "}
                   {num(Math.max(0, d.capacityDays - used), 2)} gün
                 </p>
               </li>
@@ -223,8 +225,7 @@ export default function TeamPage() {
 
       <Panel i={9} className="mt-5">
         <p className="text-[13px] leading-relaxed text-muted">
-          Analist kapasitesi Little Yasası ile hesaplanır (λ × W = {num(little.lambdaPerAnalyst, 2)} iş/gün × {num(little.medianDays)} gün ≈ {num(cap)} açık iş) ve
-          Atama Önerisi sayfasından ayarlanabilir. Geliştirici kapasitesi sprint başına adam/gün cinsinden bir varsayımdır. Tarihler tahmindir.
+          Analistin rahatça taşıyabileceği iş sayısı geçmişten hesaplanır: bir analist günde ortalama {num(little.lambdaPerAnalyst, 2)} iş bitirmiş ve her iş analistte ortanca {num(little.medianDays)} gün kalmış, yani aynı anda yaklaşık {num(cap)} iş. Bu sayı Atama Önerisi sayfasından değiştirilebilir. Geliştiricinin kapasitesi, sprint başına kaç iş günü iş alabileceğine dair bir varsayımdır. Tarihler tahmindir.
         </p>
       </Panel>
     </>

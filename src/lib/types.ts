@@ -41,7 +41,7 @@ export interface Ticket {
   module: ModuleName;
   customer: Customer;
   priority: Priority;
-  /** adam/gün */
+  /** iş günü */
   effortDays: number;
   /** "kapsamlı iş" mi? (ücret teklifi gerektirir) */
   scoped: boolean;
@@ -71,7 +71,7 @@ export interface Person {
   duty: string;
   modules: ModuleName[];
   /**
-   * Geliştirici: sprint başına adam/gün kapasite.
+   * Geliştirici: sprint başına iş günü kapasite.
    * Analist: kullanılmaz (0). Analist kapasitesi açık iş sayısıyla ölçülür ve Atama Önerisi sayfasından ayarlanır.
    */
   capacityDays: number;

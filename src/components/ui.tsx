@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Group } from "@/lib/statuses";
+import { GLOSSARY, type GlossaryKey } from "@/lib/glossary";
 import { Icon, type IconName } from "./Icon";
 
 export const groupColor: Record<Group, string> = {
@@ -216,7 +217,9 @@ export function StatTile({
   spark?: (number | null)[]; sparkColor?: string; i?: number;
 }) {
   return (
-    <div className="panel rise flex flex-col justify-between gap-4 p-5" style={delay(i)}>
+    // row-span-3 + subgrid: aynı satırdaki kartların etiket, değer ve alt not satırları birbirine hizalanır
+    // (metin uzunluğu farkı değeri kaydırmaz). Üst öğe bir grid değilse sıradan dikey akışa döner.
+    <div className="panel rise row-span-3 grid grid-rows-subgrid gap-y-4 p-5" style={delay(i)}>
       <div className="flex items-start justify-between gap-3">
         <span className="text-[13px] font-medium text-body">{label}</span>
         {delta && <Badge tone={tone}>{delta}</Badge>}
@@ -234,7 +237,7 @@ export function StatTile({
         </span>
         {spark && <Sparkline values={spark} color={sparkColor} />}
       </div>
-      {foot && <div className="text-[12.5px] leading-snug text-muted">{foot}</div>}
+      <div className="text-[12.5px] leading-snug text-muted">{foot}</div>
     </div>
   );
 }
@@ -349,7 +352,7 @@ export function EmptyState({
 }
 
 /**
- * Çentikli ölçer (dev-starter meter, ticks): her çentik 1 birimdir (1 adam/gün ya da 1 açık iş).
+ * Çentikli ölçer (dev-starter meter, ticks): her çentik 1 birimdir (1 iş günü ya da 1 açık iş).
  * Koyu parça mevcut yük, renkli parça bu taslakla eklenenler. Kapasiteyi aşan çentikler kritik renkle çıkar,
  * böylece "kaç birim fazla" tek bakışta sayılır. 40'tan fazla çentik çizilmez (okunmaz hale gelir).
  */
@@ -382,6 +385,31 @@ export function TickMeter({
         );
       })}
     </div>
+  );
+}
+
+/**
+ * "Bu sayfadaki terimler": sayfada geçen terimlerin sade Türkçe tanımı, varsayılan kapalı bir kutuda.
+ * Tanımlar tek kaynaktan (glossary.ts) gelir, her sayfada aynıdır.
+ */
+export function Glossary({
+  items, title = "Bu sayfadaki terimler", className = "mt-5",
+}: { items: GlossaryKey[]; title?: string; className?: string }) {
+  return (
+    <details className={`panel px-5 py-1.5 sm:px-6 ${className}`}>
+      <summary className="flex min-h-11 items-center justify-between gap-3 text-[14px] font-medium text-strong">
+        <span>{title}</span>
+        <Icon name="chevron" size={16} className="chev t-brand text-muted" />
+      </summary>
+      <dl className="grid gap-x-10 gap-y-4 pb-4 pt-2 md:grid-cols-2">
+        {items.map((k) => (
+          <div key={k}>
+            <dt className="text-[13.5px] font-semibold text-strong">{GLOSSARY[k].term}</dt>
+            <dd className="mt-0.5 text-[13px] leading-snug text-body">{GLOSSARY[k].meaning}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
   );
 }
 

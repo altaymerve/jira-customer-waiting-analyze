@@ -1,6 +1,6 @@
 import { AreaChart } from "@/components/AreaChart";
 import {
-  Accent, BarList, GROUP_LEGEND, Legend, PageHead, Panel, ShareBar, StatTile, groupColor,
+  Accent, BarList, GROUP_LEGEND, Legend, PageHead, Panel, ShareBar, StatTile, TickMeter, groupColor,
 } from "@/components/ui";
 import {
   firstResponseByPriority, firstResponseHours, isOpen, monthKey, monthLabel, monthlyMedian,
@@ -49,11 +49,17 @@ export default function Overview() {
   const inverted = highest >= medium * 0.9;
   const worstModule = [...byModule].sort((a, b) => (b.median ?? 0) - (a.median ?? 0))[0];
 
-  // İşler kişilere nasıl dağılıyor? (analist: açık iş sayısı, geliştirici: adam/gün)
+  // İşler kişilere nasıl dağılıyor? (analist: açık iş sayısı, geliştirici: iş günü)
   const aLoads = analystLoads();
   const dLoads = developerLoads();
   const aRows = analysts.map((a) => ({ name: a.name, v: aLoads[a.name] ?? 0 })).sort((x, y) => y.v - x.v);
   const aSpread = aRows[0].v - aRows[aRows.length - 1].v;
+  // Durum başına tipik kalış: iki sütuna bölünür, çubuklar aynı ölçeği kullanır
+  const statRows = stats.map((r) => ({
+    label: STATUS_INFO[r.status].tr, hint: `${r.visits} ziyaret`, value: r.medianHours, color: groupColor[r.group], group: r.group, text: dur(r.medianHours),
+  }));
+  const statMax = Math.max(...statRows.map((r) => r.value), 1);
+  const half = Math.ceil(statRows.length / 2);
   const dRows = developers.map((d) => ({ name: d.name, v: dLoads[d.name] ?? 0, cap: d.capacityDays })).sort((x, y) => y.v - x.v);
 
   return (
@@ -71,9 +77,9 @@ export default function Overview() {
       />
 
       <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatTile i={1} label="İlk Dönüş (Ekim, Medyan)" value={hr(frOct)} delta={`${num(frOct / frJun)}× arttı`} tone="critical"
+        <StatTile i={1} label="İlk Dönüş (Ekim, Ortanca)" value={hr(frOct)} delta={`${num(frOct / frJun)}× arttı`} tone="critical"
           spark={fr.map((p) => p.value)} foot={`Haziran: ${hr(frJun)}`} />
-        <StatTile i={2} label="Çözüm Süresi (Ekim, Medyan)" value={dur(resOct * 24)} delta={`${num(resOct / resJul)}× arttı`} tone="serious"
+        <StatTile i={2} label="Çözüm Süresi (Ekim, Ortanca)" value={dur(resOct * 24)} delta={`${num(resOct / resJul)}× arttı`} tone="serious"
           spark={res.map((p) => p.value)} sparkColor="var(--s-orange)" foot={`Temmuz: ${dur(resJul * 24)}`} />
         <StatTile i={3} label="Açık Talep" value={open.length} foot={`${reminders.length} tanesi müşteri yanıtı bekliyor`} />
         <StatTile i={4} label="Kapanışa 4 Gün ve Altı" value={closing} delta={closing ? "Takip Et" : undefined} tone="warn"
@@ -94,19 +100,19 @@ export default function Overview() {
         </Panel>
 
         <div className="grid gap-5 lg:grid-cols-2">
-          <Panel i={6} title="İlk Dönüş Süresi" note="Aylık medyan, saat. Kasım devam ediyor (kesikli); açık taleplerde geçen süre alt sınırdır.">
+          <Panel i={6} title="İlk Dönüş Süresi" note="Aylık ortanca, saat. Kasım devam ediyor (kesikli); açık taleplerde geçen süre alt sınırdır.">
             <AreaChart id="fr" points={fr.map((p) => ({ label: monthLabel(p.month), value: p.value, n: p.n }))}
-              format={hr} partialLast ariaLabel="Aylık medyan ilk dönüş süresi (saat)" />
+              format={hr} partialLast ariaLabel="Aylık ortanca ilk dönüş süresi (saat)" />
           </Panel>
-          <Panel i={7} title="Çözüm Süresi" note="Talebin çözüldüğü aya göre medyan, gün.">
+          <Panel i={7} title="Çözüm Süresi" note="Talebin çözüldüğü aya göre ortanca, gün.">
             <AreaChart id="res" points={res.map((p) => ({ label: monthLabel(p.month), value: p.value, n: p.n }))}
-              format={(v) => `${num(v)} gün`} color="var(--s-orange)" partialLast ariaLabel="Aylık medyan çözüm süresi (gün)" />
+              format={(v) => `${num(v)} gün`} color="var(--s-orange)" partialLast ariaLabel="Aylık ortanca çözüm süresi (gün)" />
           </Panel>
         </div>
 
-        <div className="grid items-start gap-5 lg:grid-cols-2">
-          <div className="space-y-5">
-          <Panel i={8} title="Zaman Nerede Kaybediliyor?" note="Yalnızca bekleme durumları: toplam süre, pay ve kümülatif oran (Pareto).">
+        {/* Hizalı satırlar: her satırdaki iki panel eşit yükseklikte biter */}
+        <div className="grid gap-5 lg:grid-cols-2">
+          <Panel className="h-full" i={8} title="Zaman Nerede Kaybediliyor?" note="Yalnızca bekleme durumları: toplam süre, pay ve kümülatif oran (Pareto).">
             <Legend items={GROUP_LEGEND.slice(0, 3)} />
             <BarList
               rows={pareto.map((p) => ({
@@ -119,7 +125,7 @@ export default function Overview() {
               }))}
             />
           </Panel>
-          <Panel i={10} title="Öncelik Sırası İşliyor mu?" note="Dönüşler Highest → Lowest sırasıyla yapılmalı. Önceliğe göre medyan ilk dönüş:">
+          <Panel className="h-full" i={10} title="Öncelik Sırası İşliyor mu?" note="Dönüşler Highest → Lowest sırasıyla yapılmalı. Önceliğe göre ortanca ilk dönüş:">
             <BarList
               rows={byPrio.map((p) => ({
                 label: p.priority, hint: `${p.n} talep`, value: p.median ?? 0, color: "var(--primary)", text: dur(p.median),
@@ -127,26 +133,22 @@ export default function Overview() {
             />
             <p className="mt-5 border-t border-line pt-4 text-[13.5px] text-body">
               {inverted
-                ? `Highest taleplerin medyan dönüşü (${dur(highest)}), Medium’unkinden (${dur(medium)}) belirgin biçimde kısa değil: öncelik sırası pratikte işlemiyor.`
-                : `Highest talepler (${dur(highest)}) Medium’dan (${dur(medium)}) daha hızlı karşılanıyor; öncelik sırası medyanda korunuyor. Tek tek taleplerde istisna çıkabilir (Statüler sayfasındaki uç durumlara bak).`}
+                ? `Highest taleplerin ortanca dönüşü (${dur(highest)}), Medium’unkinden (${dur(medium)}) belirgin biçimde kısa değil: öncelik sırası pratikte işlemiyor.`
+                : `Highest talepler (${dur(highest)}) Medium’dan (${dur(medium)}) daha hızlı karşılanıyor; öncelik sırası ortanca değerde korunuyor. Tek tek taleplerde istisna çıkabilir (Statüler sayfasındaki uç durumlara bak).`}
             </p>
           </Panel>
+        </div>
+
+        <Panel i={9} title="Bir Durumda Bir Kez Ne Kadar Kalınıyor?" note="Durum başına ziyaret ortancası, yüksekten alçağa. Çubuklar aynı ölçeği kullanır.">
+          <Legend items={GROUP_LEGEND} />
+          <div className="grid gap-x-12 gap-y-3.5 lg:grid-cols-2">
+            <BarList rows={statRows.slice(0, half)} max={statMax} />
+            <BarList rows={statRows.slice(half)} max={statMax} />
           </div>
-          <div className="space-y-5">
-          <Panel i={9} title="Bir Durumda Bir Kez Ne Kadar Kalınıyor?" note="Durum başına ziyaret medyanı, yüksekten alçağa.">
-            <Legend items={GROUP_LEGEND} />
-            <BarList
-              rows={stats.map((s) => ({
-                label: STATUS_INFO[s.status].tr,
-                hint: `${s.visits} ziyaret`,
-                value: s.medianHours,
-                color: groupColor[s.group],
-                group: s.group,
-                text: dur(s.medianHours),
-              }))}
-            />
-          </Panel>
-          <Panel i={11} title="Hangi Modülün Talepleri En Çok Bekliyor?" note="Bir talebin toplam bekleme süresinin (Destek + Müşteri + Satış) medyanı.">
+        </Panel>
+
+        <div className="grid gap-5 lg:grid-cols-2">
+          <Panel className="h-full" i={11} title="Hangi Modülün Talepleri En Çok Bekliyor?" note="Bir talebin toplam bekleme süresinin (Destek + Müşteri + Satış) ortancası.">
             <BarList
               rows={byModule.map((m) => ({
                 label: m.module, hint: `${m.n} talep`, value: m.median ?? 0, color: "var(--primary)", text: dur(m.median),
@@ -158,45 +160,43 @@ export default function Overview() {
               </p>
             )}
           </Panel>
-          </div>
+          <Panel
+            className="h-full"
+            i={12}
+            title="İşler Kişilere Nasıl Dağılıyor?"
+            note="Analist: üzerindeki iş sayısı. Geliştirici: devam eden işlerin kalan iş günü. Havuzdaki işler henüz kimsenin değildir."
+          >
+            <h3 className="mb-3 text-[14px] font-semibold text-strong">Analistler</h3>
+            <BarList
+              rows={[
+                ...aRows.map((r) => ({ label: r.name, value: r.v, text: `${r.v} iş`, color: "var(--primary)" })),
+                { label: "Havuz (atanmamış)", hint: "otomatik atama bekliyor", value: analystPool.length, text: `${analystPool.length} iş`, color: "var(--s-gray)" },
+              ]}
+            />
+            <p className="mt-3 text-[13px] text-body">
+              En yüklü ile en az yüklü analist arasında <span className="font-semibold text-strong">{aSpread} işlik</span> fark var.{" "}
+              <Link href="/ekip" className="font-medium text-primary-ink underline underline-offset-2">Yükü dağıtma önerisi</Link>
+              {" · "}
+              <Link href="/havuz" className="font-medium text-primary-ink underline underline-offset-2">Otomatik atama</Link>
+            </p>
+            <h3 className="mb-3 mt-6 border-t border-line pt-5 text-[14px] font-semibold text-strong">Geliştiriciler</h3>
+            <ul className="space-y-3.5">
+              {dRows.map((r) => (
+                <li key={r.name}>
+                  <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[13.5px]">
+                    <span className="text-strong">{r.name}</span>
+                    <span className="text-body"><span className="font-semibold text-strong">{num(r.v)}</span> / {r.cap} gün</span>
+                  </div>
+                  <TickMeter capacity={r.cap} base={r.v} label={`${r.name} üzerindeki iş`} valueText={`${num(r.v)} / ${r.cap} iş günü`} />
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-[13px] text-body">
+              Geliştirmeyi bekleyen işler için{" "}
+              <Link href="/sprint" className="font-medium text-primary-ink underline underline-offset-2">Sprint panosuna</Link> bak.
+            </p>
+          </Panel>
         </div>
-
-        <Panel
-          i={12}
-          title="İşler Kişilere Nasıl Dağılıyor?"
-          note="Analist: açık iş sayısı (müşteri yanıtı bekleyenler dâhil). Geliştirici: açık işlerin kalan eforu (adam/gün). Havuzdaki işler kimseye ait değildir."
-        >
-          <div className="grid gap-8 lg:grid-cols-2">
-            <div>
-              <h3 className="mb-3 text-[14px] font-semibold text-strong">Analistler</h3>
-              <BarList
-                rows={[
-                  ...aRows.map((r) => ({ label: r.name, value: r.v, text: `${r.v} iş`, color: "var(--primary)" })),
-                  { label: "Havuz (atanmamış)", hint: "otomatik atama bekliyor", value: analystPool.length, text: `${analystPool.length} iş`, color: "var(--s-gray)" },
-                ]}
-              />
-              <p className="mt-4 text-[13px] text-body">
-                En yüklü ile en az yüklü analist arasında <span className="font-semibold text-strong">{aSpread} işlik</span> fark var.{" "}
-                <Link href="/ekip" className="font-medium text-primary-ink underline underline-offset-2">Yükü dağıtma önerisi</Link>
-                {" · "}
-                <Link href="/havuz" className="font-medium text-primary-ink underline underline-offset-2">Otomatik atama</Link>
-              </p>
-            </div>
-            <div>
-              <h3 className="mb-3 text-[14px] font-semibold text-strong">Geliştiriciler</h3>
-              <BarList
-                rows={dRows.map((r) => ({
-                  label: r.name, hint: `kapasite ${r.cap} gün`, value: r.v, text: `${num(r.v)} gün`, color: "var(--primary)",
-                }))}
-                max={Math.max(...dRows.map((r) => r.cap))}
-              />
-              <p className="mt-4 text-[13px] text-body">
-                Açık iş kapasiteyi doldurmuş durumda; geliştirmeyi bekleyen işler için{" "}
-                <Link href="/sprint" className="font-medium text-primary-ink underline underline-offset-2">Sprint panosuna</Link> bak.
-              </p>
-            </div>
-          </div>
-        </Panel>
       </div>
     </>
   );

@@ -43,7 +43,7 @@ Jira'da bir iş açıldığında kimin alacağı bugün **havuzdan seçimle** be
 | Bekleme | Hangi durumda ne kadar beklendiği ölçülmüyor |
 | Müşteri beklemesi | 14 gün kuralı var ama hatırlatma elle takip ediliyor |
 
-Sahte veride bu dengesizlik şöyle görünür: açık analiz işlerinde **Deniz 7, Elif 4, Ayşe 2, Cem 1** iş taşıyor (fark **6 iş**); iki geliştiricinin açık işi **24 adam/gün** iken kapasitesi **34**, geliştirmeyi bekleyen işler ise **36,5 adam/gün**.
+Sahte veride bu dengesizlik şöyle görünür: açık analiz işlerinde **Deniz 7, Elif 4, Ayşe 2, Cem 1** iş taşıyor (fark **6 iş**); iki geliştiricinin açık işi **24 iş günü** iken kapasitesi **34**, geliştirmeyi bekleyen işler ise **36,5 iş günü**.
 
 ## 4. Hedef durum: otomatik atama
 
@@ -69,8 +69,8 @@ Ekip iki role ayrılır. **Unvanlar sahte veride yer tutucudur**, gerçek kadroy
 | Cem D. | Analist | İş Analisti | Haberleşme Ünitesi Yönetimi | açık iş sayısıyla |
 | Deniz A. | Analist | Kıdemli İş Analisti | Entegrasyonlar, Portal Yönetimi | açık iş sayısıyla |
 | Elif S. | Analist | İş Analisti | Dashboard, Haberleşme Ünitesi Yönetimi | açık iş sayısıyla |
-| Burak T. | Geliştirici | Kıdemli Yazılım Geliştirici | Entegrasyonlar, Dashboard | 20 adam/gün (varsayım) |
-| Fatih M. | Geliştirici | Yazılım Geliştirici | Portal Yönetimi, Haberleşme Ünitesi Yönetimi | 14 adam/gün (varsayım) |
+| Burak T. | Geliştirici | Kıdemli Yazılım Geliştirici | Entegrasyonlar, Dashboard | 20 iş günü (varsayım) |
+| Fatih M. | Geliştirici | Yazılım Geliştirici | Portal Yönetimi, Haberleşme Ünitesi Yönetimi | 14 iş günü (varsayım) |
 
 - **Analist:** gelen talebi analiz eder, müşteriden bilgi ve efor onayı alır, kapsam ve eforu çıkarır; testi ve müşteri kabulünü takip eder.
 - **Geliştirici:** analizi biten işi geliştirir, kod incelemesine ve teste hazırlar, test geri bildirimine göre düzeltir.
@@ -81,7 +81,7 @@ Ekip iki role ayrılır. **Unvanlar sahte veride yer tutucudur**, gerçek kadroy
 |---|---|---|
 | **BR-01** | Ekip iki role ayrılır: 4 analist, 2 geliştirici | `generate.ts` |
 | **BR-02** | Analist yükü, aşağıdaki durumlardaki **açık iş sayısıdır**; müşteri yanıtı bekleyen iş de dâhildir (analist yanıt gelmeden işi kapatamaz) | `statuses.ts`, `capacity.ts` |
-| **BR-03** | Geliştirici yükü, geliştirme durumlarındaki işlerin **kalan eforudur** (adam/gün) | `statuses.ts`, `data.ts` |
+| **BR-03** | Geliştirici yükü, geliştirme durumlarındaki işlerin **kalan eforudur** (iş günü) | `statuses.ts`, `data.ts` |
 | **BR-04** | Kimsenin kapasitesine sığmayan iş **kimseye atanmaz**; ayrı listede önerilen kişiyle durur. Özette planlanan iş, boş kapasite ve fark gösterilir | `sprint.ts` |
 | **BR-05** | Yük dengesi deneyimden önemli: varsayılan puan **%40 uyum + %60 müsaitlik**; sayfadan 0–100 arasında ayarlanır | `assign.ts` |
 | **BR-07** | Yeni talep **yalnızca analistlere**, geliştirmeye hazır iş **yalnızca geliştiricilere** önerilir | sayfa veri kaynakları |
@@ -138,8 +138,8 @@ müsaitlik = max(0, 1 − açık yük / kapasite)
 puan      = 100 × (0,40 × uyum + 0,60 × müsaitlik)        # BR-05, ayarlanabilir
 ```
 
-- **Geliştirici kapasitesi:** sprint başına adam/gün, varsayım (Burak 20, Fatih 14).
-- **Analist kapasitesi:** açık iş sayısı. **Little Yasası** ile sahte veriden hesaplanır: `kapasite = λ × W`; λ = günde analist başına kapanan iş (≈ 0,31), W = tamamlanan işlerin analist durumlarında geçirdiği medyan gün (≈ 5,8). Varsayılan **1,8 açık iş/analist**. Kapasite ortalama eş zamanlı iştir; ortalamaya eşitlemek, zamanın bir kısmında aşılmış demektir. Atama sayfasındaki çubukla ayarlanır.
+- **Geliştirici kapasitesi:** sprint başına iş günü, varsayım (Burak 20, Fatih 14).
+- **Analist kapasitesi:** açık iş sayısı. **Little Yasası** ile sahte veriden hesaplanır: `kapasite = λ × W`; λ = günde analist başına kapanan iş (≈ 0,31), W = tamamlanan işlerin analist durumlarında geçirdiği ortanca gün (≈ 5,8). Varsayılan **1,8 açık iş/analist**. Kapasite ortalama eş zamanlı iştir; ortalamaya eşitlemek, zamanın bir kısmında aşılmış demektir. Atama sayfasındaki çubukla ayarlanır.
 
 ### 7.3 Herkes doluyken: tahmini uygun tarih
 
@@ -198,7 +198,7 @@ Ekip Yükü sayfası, aşırı yüklü analistten hafife **taşıma önerisi** �
 2. A'nın işleri arasından, **B ile en uyumlu** olan seçilir (B'nin geçmişine göre).
 3. İş B'ye taşınır; bir iş en çok bir kez taşınır; en fazla 10 taşıma.
 
-Sahte veride 3 taşıma (Deniz → Cem ×2, Deniz → Ayşe) farkı **6'dan 1'e** indirir. Öneriler **uygulanmaz**, karar ekip liderindedir. Geliştirici tarafında dağıtım, sprint planının kapasiteye göre yerleştirmesidir; yük adam/gün olduğu ve devam eden işler taşınmadığı için ayrıca taşıma önerilmez.
+Sahte veride 3 taşıma (Deniz → Cem ×2, Deniz → Ayşe) farkı **6'dan 1'e** indirir. Öneriler **uygulanmaz**, karar ekip liderindedir. Geliştirici tarafında dağıtım, sprint planının kapasiteye göre yerleştirmesidir; yük iş günü olduğu ve devam eden işler taşınmadığı için ayrıca taşıma önerilmez.
 
 ## 11. Benzer işlerde süreler ve hız puanı (BR-10)
 
@@ -212,8 +212,8 @@ Tamamlanmış (Done) her işten **aşama süreleri** çıkarılır (takvim saati
 | Test | `Ready For Test` + `In Test` |
 | Toplam | Açılıştan Done'a kadar |
 
-- **Benzer işler.** Atama sayfasında yeni talebe en çok benzeyen **5 tamamlanmış işin** her aşamadaki **medyan süresi** gösterilir; hangi işlere dayandığı da yazılır.
-- **Hız puanı (0–100).** Kişinin kendi benzer işlerindeki analiz süresi (Ekip sayfasında geliştirici için geliştirme süresi), bu medyanla kıyaslanır: `r = referans / kişi`, `puan = 100 × r / (1 + r)`. **50 = aynı hız**, yüksek = daha hızlı. Atama puanına **girmez**, ayrı bir göstergedir (girerse BR-05 ağırlıkları değişirdi).
+- **Benzer işler.** Atama sayfasında yeni talebe en çok benzeyen **5 tamamlanmış işin** her aşamadaki **ortanca süresi** gösterilir; hangi işlere dayandığı da yazılır.
+- **Hız puanı (0–100).** Kişinin kendi benzer işlerindeki analiz süresi (Ekip sayfasında geliştirici için geliştirme süresi), bu ortancayla kıyaslanır: `r = referans / kişi`, `puan = 100 × r / (1 + r)`. **50 = aynı hız**, yüksek = daha hızlı. Atama puanına **girmez**, ayrı bir göstergedir (girerse BR-05 ağırlıkları değişirdi).
 - **Sınır.** Sahte veride süreler rastgele üretilir; kişiler arası hız farkı gerçek beceriyi göstermez. Gerçek veride anlamlı olması için yeterli geçmiş (kişi başı ≥ 3 benzer iş) gerekir.
 
 ## 12. Bekleme analizi
@@ -248,7 +248,7 @@ Tamamlanmış (Done) her işten **aşama süreleri** çıkarılır (takvim saati
 1. Müşteri **14 gün** dönmezse kayıt kapanır; kural dört müşteri durumuna da uygulanır.
 2. Hatırlatma günleri 7, 10 ve 14.
 3. Kapsamlı işte sıra `Customer Signature → Waiting For Power → analiste dönüş`.
-4. Sprint başına geliştirici kapasitesi (Burak 20, Fatih 14 adam/gün) ve devam eden işlerin kalan efor oranları (0,3 ve 0,1).
+4. Sprint başına geliştirici kapasitesi (Burak 20, Fatih 14 iş günü) ve devam eden işlerin kalan efor oranları (0,3 ve 0,1).
 5. Analist kapasitesi Little Yasası ile hesaplanır; zamanın bir kısmında aşılabilir.
 6. Durum eşleştirmesi (6.1) ve **unvanlar** yer tutucudur.
 7. "Ek geliştirme mi?" kararı için yazılı bir eşik yoktur; veride bu tutarsızlık bilerek vardır.
@@ -271,8 +271,25 @@ Tamamlanmış (Done) her işten **aşama süreleri** çıkarılır (takvim saati
 
 1. Gerçek unvanlar ve görev tanımları nedir?
 2. Durum eşleştirmesi (6.1) gerçek Jira akışıyla uyuşuyor mu? Özellikle *Code Review*, *Ready for Prod Test*, *Production Test*.
-3. Geliştirici kapasitesi (adam/gün) ve sprint uzunluğu nedir?
+3. Geliştirici kapasitesi (iş günü) ve sprint uzunluğu nedir?
 4. Hız puanı atama puanına girsin mi, ayrı gösterge mi kalsın?
 5. Otomatik atama hangi anda çalışsın (iş açılınca, durum değişince, günlük toplu)? Ekip lideri onayı gerekir mi?
-6. Büyük işler (≥ 8 adam/gün) alt görevlere bölünsün mü? (Bu çalışmada yalnızca kişiler arası dağıtım vardır.)
+6. Büyük işler (≥ 8 iş günü) alt görevlere bölünsün mü? (Bu çalışmada yalnızca kişiler arası dağıtım vardır.)
 7. BR-06 nedir?
+
+## 18. Terimler: ekrandaki sade karşılıklar
+
+Ekranda jargon yerine gündelik Türkçe kullanılır; her sayfada açılır bir "Bu sayfadaki terimler" kutusu vardır. Tanımlar tek kaynaktan (`src/lib/glossary.ts`) gelir.
+
+| Ekranda | Teknik karşılığı | Anlamı |
+|---|---|---|
+| Şu an üzerinde | Açık yük (WIP) | Kişinin üstlendiği ve henüz bitirmediği iş. Analistte iş sayısı, geliştiricide kalan iş günü |
+| Rahatça taşıyabileceği | Kapasite | Sıkışmadan aynı anda taşıyabileceği iş miktarı |
+| İş günü | Adam/gün | Bir kişinin bir günde yapabileceği iş miktarı |
+| Doluluk | Yoğunluk (kullanım oranı) | Üzerindeki işin, rahatça taşıyabileceğine oranı; %100 tam dolu |
+| Ortanca | Medyan | Süreler dizilince ortada kalan değer; "genelde ne kadar sürer?" |
+| Genelde kalır | Tipik kalış süresi | Bir durumda bir ziyaretin ortanca süresi |
+| Uyum | Benzerlik skoru | Kişinin daha önce yaptığı en benzer 3 işin ortalama benzerliği |
+| Müsaitlik | Kullanılabilirlik | Kişinin ne kadar boşta olduğu |
+| Uygun tarih | Tahmini boşalma günü | Herkes doluyken kişinin yeni iş alabileceği tahmini gün |
+| Havuz | Atanmamış iş kuyruğu | Henüz kimsenin üstlenmediği işler |

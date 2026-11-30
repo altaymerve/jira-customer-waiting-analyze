@@ -59,7 +59,7 @@ export interface Little {
   windowDays: number;
   /** λ: günde analist başına kapanan iş */
   lambdaPerAnalyst: number;
-  /** W: tamamlanan işlerin analist durumlarında geçirdiği medyan takvim günü */
+  /** W: tamamlanan işlerin analist durumlarında geçirdiği ortanca takvim günü */
   medianDays: number;
   /** λ × W: analist başına ortalama eş zamanlı açık iş (Little Yasası) */
   capacity: number;

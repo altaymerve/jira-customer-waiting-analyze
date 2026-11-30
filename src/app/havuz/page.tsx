@@ -45,8 +45,8 @@ export default function PoolPage() {
     key: x.ticket.key, summary: x.ticket.summary, meta: meta(x.ticket), priority: x.ticket.priority, effort: x.ticket.effortDays,
     waited: waited(x.ticket), auto: x.ok ? x.person : null, suggestion: x.person, score: x.score,
     reason: x.ok
-      ? `Uyum %${Math.round(x.fit * 100)}. ${x.person} bu işe kapasitesi yettiği için seçildi (sprint kapasitesi: adam/gün).`
-      : `Uyum %${Math.round(x.fit * 100)} ile en yüksek puanlı kişi ${x.person}, ama kimsenin kalan kapasitesine ${x.ticket.effortDays} adam/gün sığmıyor. Sonraki sprinte kalır.`,
+      ? `Uyum %${Math.round(x.fit * 100)}. ${x.person} bu işe kapasitesi yettiği için seçildi (sprint kapasitesi: iş günü).`
+      : `Uyum %${Math.round(x.fit * 100)} ile en yüksek puanlı kişi ${x.person}, ama kimsenin kalan kapasitesine ${x.ticket.effortDays} iş günü sığmıyor. Sonraki sprinte kalır.`,
     alternatives: developers.filter((d) => d.name !== x.person).map((d) => ({
       name: d.name, score: 0, note: `kalan ${num(Math.max(0, d.capacityDays - (plan.used[d.name] ?? 0)))} gün`,
     })),
@@ -74,7 +74,7 @@ export default function PoolPage() {
 
       {plan.diff > 0 && (
         <BannerAlert tone="warn" title="Geliştirici Havuzu Kapasiteyi Aşıyor" className="mb-5" i={4}>
-          Geliştirmeyi bekleyen işler boş kapasiteden {num(plan.diff)} adam/gün fazla. Otomatik atama yalnızca kapasiteye sığanları atar;
+          Geliştirmeyi bekleyen işler boş kapasiteden {num(plan.diff)} iş günü fazla. Otomatik atama yalnızca kapasiteye sığanları atar;
           sığmayanlar için en uygun kişi önerilir.
         </BannerAlert>
       )}
