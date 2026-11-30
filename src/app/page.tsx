@@ -1,4 +1,5 @@
 import { AreaChart } from "@/components/ds/area-chart";
+import { AssignHero } from "@/components/AssignHero";
 import {
   Accent, BarList, GROUP_LEGEND, Glossary, Legend, PageHead, Panel, ShareBar, StatTile, TickMeter, groupColor,
 } from "@/components/ui";
@@ -7,7 +8,14 @@ import {
   resolutionDays, resolvedAt, statusStats, waitByGroup, waitByModule, waitPareto,
 } from "@/lib/analytics";
 import Link from "next/link";
-import { analystLoads, analystPool, analysts, dataset, developerLoads, developers } from "@/lib/data";
+import { agenda, offDays } from "@/lib/calendar";
+import { toQuery } from "@/lib/assign";
+import { autoAssignAnalysts } from "@/lib/autoassign";
+import { whyPerson } from "@/lib/explain";
+import { planSprint, sprintCandidates } from "@/lib/sprint";
+import {
+  ANALYST_DEFAULT_CAPACITY, analystFactors, analystHistory, analystLoads, analystPool, analysts, dataset, developerHistory, developerLoads, developers, little,
+} from "@/lib/data";
 import { dur, num, pct } from "@/lib/format";
 import { allReminders } from "@/lib/reminders";
 import { STATUS_INFO } from "@/lib/statuses";
@@ -67,6 +75,30 @@ export default function Overview() {
   const half = Math.ceil(statRows.length / 2);
   const dRows = developers.map((d) => ({ name: d.name, v: dLoads[d.name] ?? 0, cap: d.capacityDays })).sort((x, y) => y.v - x.v);
 
+  // Öne çıkan bölüm: otomatik atama + uyum + takvim, havuzdaki ilk işle canlı örnek
+  const everyone = [...analysts, ...developers];
+  // Canlı örnek: havuzdaki işler arasından üç dayanağı da en iyi gösteren atama (en yüksek teknik beceri payı)
+  const analystAssign = autoAssignAnalysts(analystPool, analysts, analystHistory, analystLoads(), {
+    capacity: ANALYST_DEFAULT_CAPACITY, lambdaPerDay: little.lambdaPerAnalyst, factors: analystFactors, nowMs,
+  }).assignments;
+  const devPlan = planSprint(sprintCandidates(tickets), developers, developerHistory, developerLoads());
+  const choices = [
+    ...analystAssign.flatMap((x) => (x.why ? [{ ticket: x.ticket, person: x.person, why: x.why }] : [])),
+    ...devPlan.placed.map((x) => ({ ticket: x.ticket, person: x.pick.person, why: whyPerson(x.pick, toQuery(x.ticket), { nowMs, unit: "adam/gün" as const }) })),
+  ].sort((p, q) => (q.why.shares.skill ?? -1) - (p.why.shares.skill ?? -1) || q.why.shares.history - p.why.shares.history);
+  const first = choices[0];
+  const assignHero = {
+    historyCount: analystHistory.length,
+    skilledPeople: everyone.filter((p) => p.skills?.length).length,
+    skillCount: everyone.reduce((n, p) => n + (p.skills?.length ?? 0), 0),
+    offPeople: everyone.filter((p) => offDays(p, nowMs) > 0).length,
+    offDays: everyone.reduce((n, p) => n + offDays(p, nowMs), 0),
+    poolCount: analystPool.length + devPlan.placed.length + devPlan.unplaced.length,
+    example: first
+      ? { key: first.ticket.key, summary: first.ticket.summary, person: first.person.fullName, headline: first.why.headline, shares: first.why.shares, days: agenda(first.person, nowMs) }
+      : null,
+  };
+
   return (
     <>
       <PageHead
@@ -92,6 +124,8 @@ export default function Overview() {
         <StatTile i={4} label="Kapanışa 4 Gün ve Altı" value={closing} delta={closing ? "Takip Et" : undefined} tone="warn"
           foot="14 gün kuralına yaklaşan müşteri beklemeleri" />
       </div>
+
+      <AssignHero {...assignHero} />
 
       <div className="grid gap-5">
         <Panel i={5} title="Üç Bekleme Türü" note="Tüm taleplerde biriken toplam bekleme süresinin kimin kontrolünde geçtiği.">
@@ -159,7 +193,7 @@ export default function Overview() {
         </Panel>
 
         <div className="grid gap-5 lg:grid-cols-2">
-          <Panel className="h-full" i={11} title="Hangi Modülün Talepleri En Çok Bekliyor?" note="Bir talebin toplam bekleme süresinin (Destek + Müşteri + Satış) tipiksı.">
+          <Panel className="h-full" i={11} title="Hangi Modülün Talepleri En Çok Bekliyor?" note="Bir talebin toplam bekleme süresinin (Destek + Müşteri + Satış) tipik değeri.">
             <BarList
               rows={byModule.map((m) => ({
                 label: m.module, hint: `${m.n} talep`, value: m.median ?? 0, color: "var(--primary)", text: dur(m.median),

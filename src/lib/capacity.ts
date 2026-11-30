@@ -37,6 +37,8 @@ export interface AnalystRow {
  */
 export function analystOverview(
   tickets: Ticket[], names: string[], capacity: number, lambdaPerDay: number, nowMs: number,
+  /** Kişi adına takvim çarpanı (0–1): izin, toplantı, eğitim günleri kapasiteyi düşürür. Verilmezse herkes tam müsait. */
+  factors: Record<string, number> = {},
 ): AnalystRow[] {
   const by = openAnalystTickets(tickets);
   return names
@@ -47,7 +49,7 @@ export function analystOverview(
           return { ticket, status: currentStatus(ticket), hoursInStatus: last.hours };
         })
         .sort((a, b) => b.hoursInStatus - a.hoursInStatus);
-      return { name, load: list.length, tickets: list, waitDays: daysUntilAvailable(list.length, capacity, lambdaPerDay) };
+      return { name, load: list.length, tickets: list, waitDays: daysUntilAvailable(list.length, capacity * (factors[name] ?? 1), lambdaPerDay) };
     })
     .sort((a, b) => a.waitDays - b.waitDays || a.load - b.load || a.name.localeCompare(b.name, "tr"));
 }

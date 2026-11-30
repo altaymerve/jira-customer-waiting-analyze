@@ -5,6 +5,9 @@ import { useState } from "react";
 import { Icon } from "./Icon";
 import { Avatar, Badge, EmptyState, Panel } from "./ui";
 import { Button } from "./ds/button";
+import { Sheet } from "./ds/sheet";
+import { WhyPersonView } from "./Why";
+import type { WhyPerson } from "@/lib/explain";
 import { SelectField } from "./ds/select";
 
 /** Havuzdaki bir iş ve otomatik atama kararı (sunucuda hesaplanır, buraya düz veri olarak gelir). */
@@ -21,6 +24,8 @@ export interface PoolRow {
   suggestion: string;
   score: number;
   reason: string;
+  /** Neden bu kişi (hangi işlere benzediği, becerisi, takvimi) */
+  why?: WhyPerson;
   alternatives: { name: string; score: number; note: string }[];
 }
 
@@ -40,6 +45,7 @@ interface Group {
  */
 export function PoolAssign({ groups }: { groups: Group[] }) {
   // key → atanan kişi (uygulanmış karar)
+  const [whyKey, setWhyKey] = useState<string | null>(null);
   const [done, setDone] = useState<Record<string, string>>({});
   // key → elle seçilen kişi (henüz uygulanmamış)
   const [pick, setPick] = useState<Record<string, string>>({});
@@ -143,22 +149,10 @@ export function PoolAssign({ groups }: { groups: Group[] }) {
                           <span className="text-[12.5px] tabular-nums text-muted">Puan {Math.round(r.score)}</span>
                         </div>
                       </div>
-                      <details className="mt-3">
-                        <summary className="inline-flex min-h-9 items-center gap-1.5 text-[13px] font-medium text-primary-ink pointer-coarse:min-h-11">
-                          <Icon name="chevron" size={14} className="chev t-brand" />
-                          Neden Bu Kişi?
-                        </summary>
-                        <div className="mt-2 space-y-2 text-[13.5px] leading-snug text-body sm:pl-5">
-                          <p>{r.reason}</p>
-                          <ul className="flex flex-wrap gap-2 text-[12.5px]">
-                            {r.alternatives.map((a) => (
-                              <li key={a.name} className="rounded-full bg-sunken px-3 py-1 text-body">
-                                {a.name}: puan {Math.round(a.score)} · {a.note}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      </details>
+                      <Button variant="ghost" size="sm" className="mt-2 -ml-2 text-primary-ink pointer-coarse:h-11" onClick={() => setWhyKey(r.key)}>
+                        <Icon name="chevron" size={14} />
+                        Neden Bu Kişi?
+                      </Button>
                     </li>
                   );
                 })}
@@ -167,6 +161,42 @@ export function PoolAssign({ groups }: { groups: Group[] }) {
           </Panel>
         );
       })}
+
+      {(() => {
+        const row = groups.flatMap((g) => g.rows).find((x) => x.key === whyKey);
+        if (!row) return <Sheet open={false} onOpenChange={() => setWhyKey(null)} title="" />;
+        return (
+          <Sheet
+            open
+            side="right"
+            size="lg"
+            onOpenChange={(o) => { if (!o) setWhyKey(null); }}
+            title="Neden Bu Kişi?"
+            description={`${row.key} · önerilen kişi: ${row.suggestion}`}
+          >
+            <div className="space-y-5">
+              <p className="text-small font-medium text-strong">{row.summary}</p>
+              {row.why ? <WhyPersonView why={row.why} /> : <p className="text-small leading-snug text-body">{row.reason}</p>}
+              <section className="space-y-1.5">
+                <h4 className="text-small font-semibold text-strong">Karar</h4>
+                <p className="text-small leading-snug text-body">{row.reason}</p>
+              </section>
+              {row.alternatives.length > 0 && (
+                <section className="space-y-1.5">
+                  <h4 className="text-small font-semibold text-strong">Diğer Adaylar</h4>
+                  <ul className="flex flex-wrap gap-2 text-small">
+                    {row.alternatives.map((a) => (
+                      <li key={a.name} className="rounded-full bg-sunken px-3 py-1 text-body">
+                        {a.name}: puan {Math.round(a.score)} · {a.note}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
+          </Sheet>
+        );
+      })()}
     </div>
   );
 }

@@ -50,7 +50,7 @@ export function similarJobStats(
 }
 
 /**
- * Hız puanı (0–100): kişinin benzer işlerdeki tipik süresi, referans tipikyla kıyaslanır.
+ * Hız puanı (0–100): kişinin benzer işlerdeki tipik süresi, referans tipik süreyle kıyaslanır.
  * r = referans / kişi. 50 = referansla aynı hız; r büyüdükçe (kişi daha hızlı) 100'e, küçüldükçe 0'a yaklaşır.
  * puan = 100 × r / (1 + r). Süre bilgisi yoksa ya da bir tipik 0'sa null.
  */

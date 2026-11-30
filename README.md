@@ -29,10 +29,17 @@ Bu araç, durum geçiş kayıtlarından her durumda geçen süreyi hesaplar ve d
 | **Otomatik Atama** | Havuzdaki işler (yeni gelen talepler, geliştirmeyi bekleyen işler) havuzdan seçilmek yerine sistem tarafından kime, hangi gerekçeyle atanıyor? |
 | **Müşteri Hatırlatmaları** | Müşteri yanıtı bekleyen hangi talep, hangi gün hatırlatma almalı (7., 10., 14. gün)? Aşamaya göre süzülür, dört ölçüte göre sıralanır. |
 | **Sprint Planı** | Geliştirme akışı kanban panosunda ve iş listesinde: Backlog, hazır, geliştiriliyor, test. İşler kapasiteye göre kime yerleştirilebilir? Backlog panodan yönetilir. |
-| **Ekip** | Ekipte kim ne iş yapıyor? Unvan, görev, uzmanlık, yük, hız puanı, süreçte hangi durumu kim üstleniyor |
-| **Ekip Yükü** | Hangi analist ne kadar dolu, ne zaman boşalır? Yük nasıl dağıtılır? Geliştiricilerin sprint kapasitesi ne durumda? |
+| **Ekip** | Ekipte kim ne iş yapıyor? Unvan, görev, uzmanlık, teknik beceriler, müsaitlik, yük, hız puanı, süreçte hangi durumu kim üstleniyor |
+| **Ekip Yükü** | Kim hangi gün müsait (takvim)? Hangi analist ne kadar dolu, ne zaman boşalır? Yük nasıl dağıtılır? Geliştiricilerin sprint kapasitesi ne durumda? |
 | **Statüler** | İki Jira akışı, üç bekleme türü ve bir talebin tam yolculuğu |
 | **Talep Detayı** | Tek bir talep hangi durumda ne kadar kaldı? |
+
+**Öne çıkan: otomatik atama ve uyum.** Sistem bir işi üç şeye bakarak atar ve nedenini her zaman yazar:
+1. **Geçmiş işler:** kişinin tamamladığı işlerden talebe en çok benzeyen üçü (modül, konu, ifade, büyüklük, müşteri).
+2. **Teknik beceri:** talepten çıkan konular (API, rapor, sayaç...) ile kişinin uzmanlık seviyesi eşleşir; uyumun %30'u buradan gelir.
+3. **Müsaitlik takvimi:** açık iş sayısına ek olarak önümüzdeki 10 iş gününde izin, toplantı ve eğitim günleri kapasiteyi düşürür; uygun tarih buna göre kayar.
+
+**Neden Bu Kişi?** yan paneli bunların kanıtını gösterir: hangi MDM işlerine neden benzediği, hangi becerilerin eşleştiği ve takvimdeki durumu. Genel Bakış'ta canlı bir örnek, Ekip Yükü'nde tüm ekibin müsaitlik takvimi, Ekip'te kişi başına beceriler vardır. Beceri ve takvim verisi sahtedir (yer tutucu).
 
 **Ekran dili:** Ekranda jargon yerine sade Türkçe kullanılır (şu an üzerinde, rahatça taşıyabileceği, adam/gün, doluluk, tipik). Her sayfada açılır “Bu Sayfadaki Terimler” kutusu vardır; tanımlar `src/lib/glossary.ts` içindedir, teknik karşılıkları `docs/analiz.md` §18'dedir.
 
@@ -60,7 +67,7 @@ geliştirici yalnızca geliştirmeye ulaşan taleplerde atanır.
 |---|---|---|
 | Yükün birimi | Açık iş **sayısı** | Adam/gün (efor × kalan oran) |
 | Yüke giren durumlar | Waiting for Support, Waiting for Customer, In Analyze, In Test, Customer Test, Waiting For Prod, Customer Signature | In Development (kalan 0,3), Ready For Test (kalan 0,1) |
-| Kapasite | Analist başına açık iş; Little Yasası ile hesaplanır, sayfadan ayarlanır | Sprint başına adam/gün: Burak 20, Fatih 14 (varsayım) |
+| Kapasite | Analist başına açık iş; Little Yasası ile hesaplanır, sayfadan ayarlanır | Sprint başına adam/gün: Burak 20, Fatih 14 (varsayım; takvime göre 16 ve 11,2) |
 
 Durum adları Jira'daki adlarla birebir değildir. Eşleştirme: *Ready for Prod Test* → `Waiting For Prod`,
 *Production Test* → `Customer Test`, *Code Review* → `Ready For Test`, *In Progress* → `In Development`. Bunlar en yakın
@@ -168,7 +175,7 @@ src/
     autoassign.ts        Havuzdaki işleri otomatik atama (analist)
     rebalance.ts         Yük dağıtma önerisi
     durations.ts         Tamamlanan işlerin aşama süreleri
-    similarStats.ts      Benzer işlerde süre tipikyları, hız puanı
+    similarStats.ts      Benzer işlerde tipik süreler, hız puanı
     search.ts            Talep araması (Ctrl K)
     remindersView.ts     Hatırlatma listesi: aşamalar, sıralama, süzme
     sprint.ts            Sprint yerleştirmesi, sığmayan işler, kapasite özeti
@@ -210,8 +217,8 @@ Erişilebilirlik ve tutarlılık için dev-starter kurallarından alınanlar:
 - Veri sahtedir; gerçek Jira’ya bağlı değildir.
 - Hatırlatma sayfası e-posta **göndermez**, yalnızca taslak üretir. Canlıda gönderim için Jira Automation
   kuralı önerilmiştir (JQL örneği uygulamada).
-- Atama puanı küçük bir geçmiş kümesine dayanır ve basit bir benzerlik ölçüsü kullanır; kişi becerisi,
-  izin/vardiya ya da iş bağımlılıkları dikkate alınmaz.
+- Atama puanı küçük bir geçmiş kümesine dayanır ve basit bir benzerlik ölçüsü kullanır. Kişilerin teknik becerileri ve
+  izin/eğitim/toplantı günleri **uydurmadır** (yer tutucu); vardiya, yarım gün izin ve iş bağımlılıkları dikkate alınmaz.
 - Sprint planı açgözlü (greedy) bir yerleştirmedir; en iyi çözümü garanti etmez. İşler önce önceliğe, sonra
   açılış tarihine göre sıralanır (büyük efor önce sıralaması denendi, sonucu değiştirmedi).
 - Kimsenin kalan kapasitesine sığmayan iş **kimseye atanmaz** (BR-04): kişi sütunlarından ayrı

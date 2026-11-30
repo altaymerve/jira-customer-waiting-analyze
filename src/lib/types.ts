@@ -61,6 +61,20 @@ export interface Ticket {
 /** BR-01: ekip iki role ayrılır. */
 export type Role = "Analist" | "Geliştirici";
 
+/** Teknik beceri: talepten çıkarılan etiketle (`detectTags`) aynı adı taşır. Seviye: 1 temel, 2 iyi, 3 uzman. */
+export interface Skill {
+  tag: string;
+  level: 1 | 2 | 3;
+}
+
+/** Takvimde müsait olmayan günler (iş günü sayılır): izin, toplantı ya da eğitim. Tarihler `YYYY-MM-DD`, uçlar dahil. */
+export interface TimeOff {
+  from: string;
+  to: string;
+  kind: "izin" | "toplantı" | "eğitim";
+  label: string;
+}
+
 export interface Person {
   id: string;
   /** Kısa ad ("Burak T."): kimlik olarak her yerde bu kullanılır. */
@@ -78,6 +92,12 @@ export interface Person {
    * Analist: kullanılmaz (0). Analist kapasitesi açık iş sayısıyla ölçülür ve Atama Önerisi sayfasından ayarlanır.
    */
   capacityDays: number;
+  /** Geliştirici: takvim düşülmeden önceki sprint kapasitesi (adam/gün). `capacityDays` takvime göre azalmış halidir. */
+  baseCapacityDays?: number;
+  /** Teknik beceriler (sahte veride YER TUTUCU). Yoksa uyum yalnızca geçmiş işlerden hesaplanır. */
+  skills?: Skill[];
+  /** Müsait olmayan günler (sahte veride YER TUTUCU). Yoksa kişi her gün müsait sayılır. */
+  calendar?: TimeOff[];
 }
 
 export interface EdgeCase {

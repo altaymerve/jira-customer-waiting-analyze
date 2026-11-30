@@ -11,15 +11,18 @@ Sahte (sentetik) Jira verisiyle çalışan Türkçe bir analiz ve atama aracı: 
 | Geliştirme sunucusu | `npm run dev` (zaten açıksa tekrar başlatma) |
 | Test / tür / lint | `npm test` · `npm run typecheck` · `npm run lint` (üçü de temiz olmadan iş bitmiş sayılmaz) |
 | Ekran görüntüsü | `node scripts/screenshot.mjs sprint 1440 3000 koyu` (bkz. skill: `gorsel-inceleme`) |
-| Sürükle-bırak testi | `node scripts/dnd-test.mjs` |
+| Etkileşim testleri | `node scripts/dnd-test.mjs` (sürükle-bırak), `node scripts/panel-test.mjs` (yan panel, toast, pencereler) |
+| Tıklayınca açılanı görmek | `node scripts/shot-click.mjs havuz "Neden Bu Kişi?"` |
+| Tarayıcı konsol hataları | `node scripts/console-errors.mjs ana sprint ekip` (Next'in "Issue" göstergesinin nedeni) |
 
 ## Yapı
 
-- `src/lib/`: saf mantık ve veri (`assign`, `capacity`, `autoassign`, `rebalance`, `sprint`, `durations`, `teamView`, ...). **Mantık burada ve testli** (`lib.test.ts`); sayfalar yalnızca gösterir.
+- `src/lib/`: saf mantık ve veri (`assign`, `calendar`, `explain`, `capacity`, `autoassign`, `rebalance`, `sprint`, `notifications`, `boardWarnings`, `durations`, `teamView`, ...). **Mantık burada ve testli** (`lib.test.ts`); sayfalar yalnızca gösterir.
 - `src/app/<sayfa>/page.tsx`: sunucu bileşeni; veriyi hazırlar, istemci bileşenine verir. `metadata = { title: "Sayfa Adı" }` şablonla "Sayfa Adı · Talep Akış" olur.
 - `src/components/ui.tsx`: projenin ortak arayüz parçaları (PageHead, Panel, StatTile, MiniStat, StatusTag, Badge, BannerAlert, EmptyState, FilterChip, TickMeter, BarList, Glossary...). **Yeni parçadan önce burada var mı bak.**
 - `src/components/ds/`: dev-starter (MIT) bileşenleri: `Select`/`SelectField`, `Meter`, `Progress`, `AvatarGroup`, `KanbanBoard`, `AreaChart`/`LineChart`, `Button`. Sprint panosu sürükle-bırakı kendi kart tasarımımızla `SprintBoard.tsx`te; `KanbanBoard` şeritsiz tek pano içindir. Bildirim: `THIRD_PARTY_NOTICES.md`.
 - `src/app/globals.css`: tüm token'lar (iki katman: sistem + palet) ve animasyonlar.
+- **Projenin öne çıkan tarafı: otomatik atama ve uyum.** Uyum = %70 geçmiş benzer işler + %30 teknik beceri (`assign.ts`, `skillFit`); müsaitlik = yük / kapasite, kapasite takvime göre düşer (`calendar.ts`, 10 iş günü penceresi); her atamanın gerekçesi `explain.ts` (`whyPerson`) ile üretilir ve `Why.tsx`te (`WhyPersonView`, `AvailabilityStrip`, `TeamCalendar`) gösterilir. Atama, uyum, müsaitlik ya da kapasiteye dokunan her değişiklik: önce `lib`de testle, gerekçe metnini de güncelle, `docs/analiz.md` BR-11 ve BR-12'yi yaz. Beceri ve takvim verisi sahtedir (`generate.ts` `PEOPLE`).
 - Logo üç yerde aynı geometridir: `src/components/Icon.tsx` (`BrandMark`), `src/app/icon.svg`, `src/lib/brand-art.tsx`. Birini değiştirirsen üçünü de değiştir, `favicon.ico`yu `icon.svg`den yeniden üret.
 
 ## Kurallar (ihlal etme)

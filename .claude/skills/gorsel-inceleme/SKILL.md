@@ -34,6 +34,8 @@ node scripts/screenshot.mjs talep/MDM-1226 1440 1600
 
 ## Etkileşim denemesi
 
+Hazır betikler: `scripts/shot-click.mjs <sayfa> "<düğme metni>"` tıklayıp ekran görüntüsü alır (yan panel, pencere); `scripts/console-errors.mjs <sayfalar...>` tarayıcı konsolundaki hata ve uyarıları listeler (Next'in köşedeki "Issue" göstergesi bir konsol hatasıdır, ekran görüntüsünde de görünür); `scripts/panel-test.mjs` ve `scripts/dnd-test.mjs` etkileşimleri denetler. **Yeni bir bileşen ya da sağlayıcı ekledikten sonra `console-errors`u çalıştır.** `<dialog>` tabanlı pencereler `dialog[open]` ile aranır, sentetik Escape olayı onları kapatmaz (kapat düğmesine tıkla).
+
 `scripts/dnd-test.mjs`, başsız Chrome'u DevTools protokolüyle sürer (ek paket yok): olay gönderir, DOM'u okur. Yeni bir etkileşim için aynı iskeleti kopyala: `Page.navigate` → `Runtime.evaluate` ile olayı tetikle → sonucu `console.log`. Gerçek bir fareyle denenmediğini, olayların betikle üretildiğini raporda söyle.
 
 ## Raporlama (dürüst ol)

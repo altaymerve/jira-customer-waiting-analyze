@@ -75,14 +75,17 @@ await sleep(500);
 check("Geri Al kartı eski yerine alıyor", (await ev(`window.__where('MDM-1226')`)).endsWith("BACKLOG"));
 
 // 4) kapasite onayı: Burak 19,5/20 dolu, Fatih'ten bir iş eklemek aşar
-const fromFatih = await ev(`(() => { const li = Array.from(document.querySelectorAll('li[draggable]')).find((l) => l.closest('ul').getAttribute('aria-label').startsWith('Fatih') && l.closest('ul').getAttribute('aria-label').endsWith('BACKLOG')); return li ? li.textContent.match(/MDM-\\d+/)[0] : ''; })()`);
+// Burak dışındaki ilk kart (takvim kapasiteyi düşürünce Fatih'in Backlog'unda iş kalmayabilir; sığmayan şerit de olur)
+const src = JSON.parse(await ev(`(() => { const li = Array.from(document.querySelectorAll('li[draggable]')).find((l) => !l.closest('ul').getAttribute('aria-label').startsWith('Burak')); return JSON.stringify({ key: li.textContent.match(/MDM-\\d+/)[0], lane: li.closest('ul').getAttribute('aria-label').split(' · ')[0] }); })()`));
+const fromFatih = src.key; // geriye uyum için ad korunur
+const srcLane = src.lane.slice(0, 6);
 await ev(`window.__drag('${fromFatih}', 'Burak', 'BACKLOG')`);
 dlg = await ev(`window.__dialog()?.innerText ?? ''`);
 check("kapasiteyi aşan taşıma onay istiyor", dlg.includes("Kapasiteyi Aşıyor") && dlg.includes("adam/gün"), dlg.split("\n").slice(0, 3).join(" | "));
-check("onay beklerken kart yerinde", (await ev(`window.__where('${fromFatih}')`)).startsWith("Fatih"));
+check("onay beklerken kart yerinde", (await ev(`window.__where('${fromFatih}')`)).startsWith(srcLane));
 await ev(`window.__btn('Vazgeç')?.click()`);
 await sleep(500);
-check("Vazgeç taşımayı iptal ediyor", (await ev(`window.__where('${fromFatih}')`)).startsWith("Fatih"));
+check("Vazgeç taşımayı iptal ediyor", (await ev(`window.__where('${fromFatih}')`)).startsWith(srcLane));
 await ev(`window.__drag('${fromFatih}', 'Burak', 'BACKLOG')`);
 await ev(`window.__btn('Yine de Taşı')?.click()`);
 await sleep(600);
@@ -95,7 +98,7 @@ dlg = await ev(`window.__dialog()?.innerText ?? ''`);
 check("Sıfırla onay penceresi açıyor", dlg.includes("Tüm Değişiklikleri Sıfırla") && dlg.includes("kart özgün yerine döner"), dlg.split("\n").slice(0, 2).join(" | "));
 await ev(`Array.from(window.__dialog().querySelectorAll('button')).find((b) => b.textContent.trim() === 'Sıfırla').click()`);
 await sleep(700);
-check("sıfırlayınca kart eski yerine döndü", (await ev(`window.__where('${fromFatih}')`)).startsWith("Fatih"));
+check("sıfırlayınca kart eski yerine döndü", (await ev(`window.__where('${fromFatih}')`)).startsWith(srcLane));
 check("sıfırlama toast'ı", (await ev(`document.body.innerText`)).includes("Değişiklikler Sıfırlandı"));
 
 // 6) Liste görünümü satır tıklaması

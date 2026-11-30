@@ -9,7 +9,7 @@ import { TooltipProvider } from "@/components/ds/tooltip";
 import { Brand, MobileNav, SidebarNav, ThemeControls } from "@/components/Shell";
 import { currentStatus } from "@/lib/analytics";
 import { analystOverview } from "@/lib/capacity";
-import { ANALYST_DEFAULT_CAPACITY, analysts, developerHistory, developerLoads, developers, little } from "@/lib/data";
+import { ANALYST_DEFAULT_CAPACITY, analystFactors, analysts, developerHistory, developerLoads, developers, little } from "@/lib/data";
 import { buildNotices, menuBadges } from "@/lib/notifications";
 import { allReminders } from "@/lib/reminders";
 import { planSprint, sprintCandidates } from "@/lib/sprint";
@@ -64,7 +64,7 @@ const PALETTE_ITEMS: PaletteTicket[] = dataset.tickets.map((t) => ({
 function noticeData() {
   const { tickets, nowMs } = dataset;
   const reminders = allReminders(tickets, nowMs).map((r) => ({ key: r.ticket.key, summary: r.ticket.summary, stage: r.stage, daysLeft: Math.max(0, Math.ceil(r.daysLeft)) }));
-  const rows = analystOverview(tickets, analysts.map((a) => a.name), ANALYST_DEFAULT_CAPACITY, little.lambdaPerAnalyst, nowMs);
+  const rows = analystOverview(tickets, analysts.map((a) => a.name), ANALYST_DEFAULT_CAPACITY, little.lambdaPerAnalyst, nowMs, analystFactors);
   const plan = planSprint(sprintCandidates(tickets), developers, developerHistory, developerLoads());
   const input = {
     reminders, nowMs,

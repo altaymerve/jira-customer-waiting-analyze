@@ -1,4 +1,4 @@
-import type { Customer, ModuleName, Person, Priority } from "./types";
+import type { Customer, ModuleName, Person, Priority, Skill } from "./types";
 
 /** Türkçe karakterleri sadeleştirip küçük harfe çevirir (eşleştirme için). */
 export const fold = (s: string) =>
@@ -84,12 +84,42 @@ export function similarity(q: Query, h: HistoryItem): { total: number; parts: Pa
 }
 
 export interface Match { item: HistoryItem; total: number; parts: Parts }
+
+/** Talebin teknik etiketlerine karşı kişinin becerisi. */
+export interface SkillFit {
+  /** 0–1: etiketlerin ortalaması; eşleşen etiket seviye/3 puan getirir, eşleşmeyen 0 */
+  score: number;
+  matched: { tag: string; level: 1 | 2 | 3 }[];
+  missing: string[];
+}
+
+/** Uyumun beceri payı: geçmiş işlerden gelen uyum %70, teknik beceri eşleşmesi %30 (talepte etiket ve kişide beceri varsa). */
+export const SKILL_WEIGHT = 0.3;
+
+/** Talebin etiketlerine göre beceri uyumu. Talepte etiket ya da kişide beceri tanımı yoksa null (uyum yalnızca geçmişten hesaplanır). */
+export function skillFit(tags: string[], skills: Skill[] | undefined): SkillFit | null {
+  if (!tags.length || !skills?.length) return null;
+  const matched: SkillFit["matched"] = [];
+  const missing: string[] = [];
+  for (const tag of tags) {
+    const sk = skills.find((x) => x.tag === tag);
+    if (sk) matched.push({ tag, level: sk.level }); else missing.push(tag);
+  }
+  const score = matched.reduce((sum, m) => sum + m.level / 3, 0) / tags.length;
+  return { score, matched, missing };
+}
 export interface Ranked {
   person: Person;
   /** 0–100 */
   score: number;
-  /** benzer işlerle uyum, 0–1 */
+  /** uyum, 0–1: geçmiş benzer işler ile (varsa) teknik beceri eşleşmesinin birleşimi */
   fit: number;
+  /** yalnızca geçmiş benzer işlerden gelen uyum, 0–1 */
+  historyFit: number;
+  /** teknik beceri eşleşmesi; talepte etiket ya da kişide beceri yoksa null */
+  skill: SkillFit | null;
+  /** takvim çarpanı, 0–1 (1 = pencerenin tamamı müsait); kapasite bununla çarpılır */
+  factor: number;
   /** müsaitlik, 0–1 */
   availability: number;
   /** Kişinin mevcut yükü: geliştirici için adam/gün, analist için açık iş sayısı */
@@ -113,6 +143,7 @@ export const SCORE_FORMULA = { fit: 0.4, availability: 0.6 } as const;
  * `fitWeight` uyumun ağırlığıdır (0–1); müsaitlik ağırlığı `1 − fitWeight` olur.
  * `capacity` verilirse herkes için bu kapasite kullanılır (analist: açık iş sayısı); verilmezse `person.capacityDays`
  * (geliştirici: adam/gün). Kapasite 0 veya daha azsa müsaitlik 0 sayılır.
+ * `extra.factors` kişi adına göre takvim çarpanıdır (izinli günler kapasiteyi düşürür); `extra.skillWeight` uyumdaki beceri payıdır.
  */
 export function rankAssignees(
   q: Query,
@@ -121,6 +152,7 @@ export function rankAssignees(
   loads: Record<string, number>,
   fitWeight: number = SCORE_FORMULA.fit,
   capacity?: number,
+  extra: { factors?: Record<string, number>; skillWeight?: number } = {},
 ): Ranked[] {
   return people
     .map((person) => {
@@ -130,12 +162,16 @@ export function rankAssignees(
         .sort((a, b) => b.total - a.total);
       const top = mine.slice(0, TOP_K);
       const avg = top.length ? top.reduce((s, m) => s + m.total, 0) / top.length : 0;
-      const fit = avg * (0.7 + 0.3 * Math.min(1, mine.length / TOP_K));
+      const historyFit = avg * (0.7 + 0.3 * Math.min(1, mine.length / TOP_K));
+      const skill = skillFit(q.tags, person.skills);
+      const sw = skill ? (extra.skillWeight ?? SKILL_WEIGHT) : 0;
+      const fit = (1 - sw) * historyFit + sw * (skill?.score ?? 0);
       const load = loads[person.name] ?? 0;
-      const cap = capacity ?? person.capacityDays;
+      const factor = extra.factors?.[person.name] ?? 1;
+      const cap = (capacity ?? person.capacityDays) * factor;
       const availability = cap > 0 ? Math.max(0, 1 - load / cap) : 0;
       const score = 100 * (fitWeight * fit + (1 - fitWeight) * availability);
-      return { person, score, fit, availability, load, capacity: cap, experience: mine.length, matches: top };
+      return { person, score, fit, historyFit, skill, factor, availability, load, capacity: cap, experience: mine.length, matches: top };
     })
     .sort((a, b) => b.score - a.score);
 }
@@ -177,7 +213,7 @@ export function daysUntilAvailable(load: number, capacity: number, lambdaPerDay:
 /** `nowMs`'den `days` gün sonrası (epoch ms). */
 export const availableAt = (nowMs: number, days: number) => nowMs + days * 86_400_000;
 
-/** En benzer 5 geçmiş işin efor tipiksı (adam/gün). */
+/** En benzer 5 geçmiş işin efor tipik değeri (adam/gün). */
 export function estimateEffort(q: Query, history: HistoryItem[]): number | null {
   const top = history
     .map((h) => ({ h, s: similarity({ ...q, effortDays: 0 }, h).total }))

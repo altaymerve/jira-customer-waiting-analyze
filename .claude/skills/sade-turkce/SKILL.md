@@ -14,7 +14,7 @@ Okuyucu bir **stajyer ya da ekip lideri**, istatistikçi değil. Metni ilk okuyu
 | ortanca, medyan | **tipik süre** | "yarısı bundan kısa, yarısı uzun" diye bir kez açıkla (sözlükte var) |
 | süzgeç, süzmek | **filtre, filtrelemek** | |
 | çentik | **kutucuk** | ölçerdeki her birim |
-| iş günü | **adam/gün** | "bir kişinin bir günlük işi"; 5 adam/günlük iş ≈ bir kişi için bir hafta |
+| iş günü (emek birimi olarak) | **adam/gün** | "bir kişinin bir günlük işi"; 5 adam/günlük iş ≈ bir kişi için bir hafta. **Takvim günü** anlamında "iş günü" doğrudur: "10 iş gününün 8'i müsait" (hafta sonu hariç çalışma günü) |
 | anlık görünüm | **Veri tarihi** | |
 | sentetik | **sahte / örnek** | kenar çubuğundaki uyarıyla aynı söz |
 | kuyu, yükseltilmiş, token | (yazıda geçmez) | yalnızca kod yorumunda olur |
@@ -34,4 +34,4 @@ Bunların dışında da şunu sor: *bu sözcüğü bir arkadaşıma mesajda yaza
 
 ## Toplu düzeltme
 
-Yanlış sözcük çok yerde geçtiyse `scripts/sade-turkce.mjs` içindeki kural listesine ekleyip betiği çalıştır (src, docs, README taranır; `ds/` hariç). Sonra `npm test`: testler metin içerebilir.
+Yanlış sözcük çok yerde geçtiyse `scripts/sade-turkce.mjs` içindeki kural listesine ekleyip betiği çalıştır (src, docs, README taranır; `ds/` hariç). Sonra `npm test`: testler metin içerebilir. **Ekli biçimlere dikkat:** "ortanca" → "tipik" kuralı "ortancası" sözcüğünü "tipiksı" yapar; uzun/ekli kalıbı kurallara önce yaz (ör. "ortancası" → "tipik değeri"), sonra betiği çalıştırdıktan sonra `grep` ile bozuk ekleri tara (`tipik(sı|ı|y)`).
