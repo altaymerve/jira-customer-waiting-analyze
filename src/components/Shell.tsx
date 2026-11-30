@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { PALETTES } from "@/lib/palettes";
 import { BrandMark, Icon, type IconName } from "./Icon";
 
-const LINKS: { href: string; label: string; icon: IconName }[] = [
+export const LINKS: { href: string; label: string; icon: IconName }[] = [
   { href: "/", label: "Genel Bakış", icon: "overview" },
   { href: "/atama", label: "Atama Önerisi", icon: "assign" },
   { href: "/hatirlatmalar", label: "Müşteri Hatırlatmaları", icon: "bell" },
@@ -85,13 +86,6 @@ export function MobileNav() {
   );
 }
 
-const PALETTES = [
-  { id: "signature", label: "Signature (mavi)", color: "#0d74c4" },
-  { id: "verdant", label: "Verdant (yeşil)", color: "#0f7a5a" },
-  { id: "iris", label: "Iris (mor)", color: "#5b4bd6" },
-  { id: "ember", label: "Ember (turuncu)", color: "#b45309" },
-];
-
 /** <html> özniteliğini harici durum olarak okur; <head> betiği ve düğmeler onu değiştirir. */
 function useHtmlAttr(name: string, fallback: string) {
   return useSyncExternalStore(
@@ -102,6 +96,78 @@ function useHtmlAttr(name: string, fallback: string) {
     },
     () => document.documentElement.getAttribute(`data-${name}`) ?? fallback,
     () => fallback,
+  );
+}
+
+/** Palet seçici: mevcut paleti gösteren düğme; açılınca 10 paletlik ızgara. Dışarı tıklama ve Esc kapatır. */
+function PalettePicker({ palette, onPick }: { palette: string; onPick: (id: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  const current = PALETTES.find((p) => p.id === palette) ?? PALETTES[0];
+
+  return (
+    <div ref={box} className="relative">
+      <button
+        type="button"
+        aria-haspopup="true"
+        aria-expanded={open}
+        aria-label={`Renk paleti: ${current.label}`}
+        title="Renk Paleti"
+        onClick={() => setOpen((o) => !o)}
+        className="t-brand flex size-10 items-center justify-center rounded-full bg-surface hover:bg-raised pointer-coarse:size-11"
+      >
+        <span
+          className="block size-4 rounded-full"
+          style={{ background: current.color, boxShadow: "0 0 0 2px var(--page-bg), 0 0 0 3.5px " + current.color }}
+        />
+      </button>
+      {open && (
+        <div className="floating absolute right-0 top-full z-30 mt-2 p-2.5">
+          <div role="radiogroup" aria-label="Renk paleti" className="grid grid-cols-5 gap-1">
+            {PALETTES.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                role="radio"
+                aria-checked={palette === p.id}
+                aria-label={p.label}
+                title={p.label}
+                onClick={() => {
+                  onPick(p.id);
+                  setOpen(false);
+                }}
+                className="t-brand flex size-9 items-center justify-center rounded-full hover:bg-surface pointer-coarse:size-11"
+              >
+                <span
+                  className="t-brand block rounded-full"
+                  style={{
+                    background: p.color,
+                    width: palette === p.id ? 18 : 14,
+                    height: palette === p.id ? 18 : 14,
+                    boxShadow: palette === p.id ? "0 0 0 2px var(--overlay), 0 0 0 3.5px " + p.color : "none",
+                  }}
+                />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -118,29 +184,7 @@ export function ThemeControls() {
 
   return (
     <div className="flex items-center gap-2">
-      <div role="radiogroup" aria-label="Renk paleti" className="flex items-center gap-1 rounded-full bg-surface p-1">
-        {PALETTES.map((p) => (
-          <button
-            key={p.id}
-            role="radio"
-            aria-checked={palette === p.id}
-            aria-label={p.label}
-            title={p.label}
-            onClick={() => apply("palette", p.id)}
-            className="t-brand flex size-8 items-center justify-center rounded-full pointer-coarse:size-11"
-          >
-            <span
-              className="t-brand block rounded-full"
-              style={{
-                background: p.color,
-                width: palette === p.id ? 16 : 12,
-                height: palette === p.id ? 16 : 12,
-                boxShadow: palette === p.id ? "0 0 0 2px var(--page-bg), 0 0 0 3.5px " + p.color : "none",
-              }}
-            />
-          </button>
-        ))}
-      </div>
+      <PalettePicker palette={palette} onPick={(id) => apply("palette", id)} />
       <button
         onClick={() => apply("theme", theme === "dark" ? "light" : "dark")}
         aria-label={theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}

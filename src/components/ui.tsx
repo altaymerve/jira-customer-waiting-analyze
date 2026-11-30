@@ -348,6 +348,43 @@ export function EmptyState({
   );
 }
 
+/**
+ * Çentikli ölçer (dev-starter meter, ticks): her çentik 1 birimdir (1 adam/gün ya da 1 açık iş).
+ * Koyu parça mevcut yük, renkli parça bu taslakla eklenenler. Kapasiteyi aşan çentikler kritik renkle çıkar,
+ * böylece "kaç birim fazla" tek bakışta sayılır. 40'tan fazla çentik çizilmez (okunmaz hale gelir).
+ */
+export function TickMeter({
+  capacity, base, added = 0, label, valueText,
+}: { capacity: number; base: number; added?: number; label: string; valueText?: string }) {
+  const total = base + added;
+  const cells = Math.min(40, Math.max(Math.ceil(capacity), Math.ceil(total), 1));
+  const part = (x: number, k: number) => Math.max(0, Math.min(1, x - k));
+  return (
+    <div
+      role="meter"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={Math.max(capacity, 0)}
+      aria-valuenow={Math.min(total, Math.max(capacity, total))}
+      aria-valuetext={valueText}
+      className="flex h-2.5 gap-[2px]"
+    >
+      {Array.from({ length: cells }, (_, k) => {
+        const beyond = k >= capacity - 1e-9; // kapasitenin dışındaki çentik
+        return (
+          <span key={k} className="relative flex-1 overflow-hidden rounded-[2px] bg-sunken">
+            <span
+              className="absolute inset-y-0 left-0"
+              style={{ width: `${part(total, k) * 100}%`, background: beyond ? "var(--st-critical)" : "var(--primary)" }}
+            />
+            <span className="absolute inset-y-0 left-0" style={{ width: `${part(base, k) * 100}%`, background: "var(--text-body)" }} />
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
 /** İskelet yükleyici: içerik gelene kadar yerini tutar. Hareket azaltma tercihinde durur. */
 export function Skeleton({ className = "" }: { className?: string }) {
   return <span aria-hidden className={`skeleton block rounded-md ${className}`} />;

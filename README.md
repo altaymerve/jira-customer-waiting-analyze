@@ -130,11 +130,12 @@ npm run dev        # http://localhost:3000
 | `npm run lint` | ESLint |
 
 Temayı adres çubuğundan da seçebilirsin: `?theme=dark` ya da `?theme=light`, `?palette=iris`
-(`signature`, `verdant`, `iris`, `ember`).
+(`signature`, `verdant`, `iris`, `ember`, `cobalt`, `violet`, `rose`, `ruby`, `tangerine`, `jade`). Sağ üstteki palet
+düğmesi aynı 10 paleti açar.
 
 ## Testler
 
-`npm test` 40 test çalıştırır ([src/lib/lib.test.ts](src/lib/lib.test.ts)):
+`npm test` 50 test çalıştırır ([src/lib/lib.test.ts](src/lib/lib.test.ts)):
 
 - **Süre hesabı:** kağıtta elle hesaplanabilen üç küçük talep (ilk dönüş, çözüm süresi, açık talepte
   “şimdi”ye kadar sayma, 14 gün + 1 saatlik iptal), Pareto kümülatif oranı, medyan.
@@ -177,6 +178,11 @@ Erişilebilirlik ve tutarlılık için dev-starter kurallarından alınanlar:
 - Ortak **uyarı satırı** (`BannerAlert`, kritik ton `role="alert"`), **boş durum** (`EmptyState`) ve **iskelet** (`Skeleton`) bileşenleri.
 - E-posta taslağında **Taslağı Kopyala** düğmesi; sonuç ekran okuyucuya da bildirilir.
 - Dokunmatik ekranda (`pointer: coarse`) tüm denetimler en az 44 piksel.
+- **Çentikli ölçer** (`TickMeter`): Sprint kapasite çubuğunda ve Atama'da analist yükünde her çentik 1 birimdir
+  (1 adam/gün ya da 1 açık iş); kapasiteyi aşan çentikler kırmızıdır.
+- **Talep araması (Ctrl K / ⌘K):** talep numarası (`1226`, `mdm-1226`) ya da özetten bir kelimeyle talep bulur, sayfalara gider.
+  Türkçe karakter ve harf boyutu farkı yoktur; yön tuşları ve Enter ile klavyeden kullanılır.
+- 10 renk paleti (dev-starter); her paletin açık ve koyu tanımı testle denetlenir.
 
 ## Sınırlar
 

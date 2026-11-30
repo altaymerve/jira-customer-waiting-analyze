@@ -9,7 +9,7 @@ import {
 import { fmtDate, num, pct } from "@/lib/format";
 import { CUSTOMERS, MODULES, PRIORITIES, type Customer, type ModuleName, type Person, type Priority } from "@/lib/types";
 import { Icon } from "./Icon";
-import { Avatar, BannerAlert, Badge, EmptyState, Panel, Ring, Segmented } from "./ui";
+import { Avatar, BannerAlert, Badge, EmptyState, Panel, Ring, Segmented, TickMeter } from "./ui";
 
 const field =
   "w-full min-h-11 rounded-md border border-line-strong bg-surface px-3.5 py-2.5 text-[15px] text-strong placeholder:text-muted focus:border-primary";
@@ -244,7 +244,20 @@ export function AssignForm({
                     </span>
                     <span className="col-span-3 col-start-2 grid grid-cols-2 gap-x-5">
                       <Meter name="Benzer İşlerle Uyum" value={r.fit} text={pct(r.fit)} />
-                      <Meter name="Müsaitlik" value={r.availability} text={`${num(r.load)} / ${num(r.capacity)} iş dolu`} />
+                      <span className="block">
+                        <span className="flex justify-between gap-2 text-[12.5px] text-body">
+                          <span>Müsaitlik</span>
+                          <span className="text-strong">{num(r.load)} / {num(r.capacity)} iş dolu</span>
+                        </span>
+                        <span className="mt-2 block">
+                          <TickMeter
+                            capacity={r.capacity}
+                            base={r.load}
+                            label={`${r.person.name} açık iş yükü`}
+                            valueText={`${num(r.load)} açık iş, kapasite ${num(r.capacity)}`}
+                          />
+                        </span>
+                      </span>
                     </span>
                   </summary>
                   <div className="mt-4 sm:pl-[3.75rem]">

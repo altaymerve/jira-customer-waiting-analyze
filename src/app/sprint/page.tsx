@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Accent, Avatar, BannerAlert, Badge, EmptyState, PageHead, Panel } from "@/components/ui";
+import { Accent, Avatar, BannerAlert, Badge, EmptyState, PageHead, Panel, TickMeter } from "@/components/ui";
 import { currentStatus } from "@/lib/analytics";
 import { dataset, developerHistory, developerLoads, developers } from "@/lib/data";
 import { fmtDate, num } from "@/lib/format";
@@ -105,9 +105,14 @@ export default function SprintPage() {
                     <span className="font-semibold text-strong">{num(after)}</span> / {p.capacityDays}
                   </span>
                 </div>
-                <div className="relative mt-3 h-2 rounded-full bg-sunken" aria-hidden>
-                  <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(100, (after / p.capacityDays) * 100)}%`, background: full ? "var(--st-critical)" : "var(--primary)" }} />
-                  <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(100, (now / p.capacityDays) * 100)}%`, background: "var(--text-body)" }} />
+                <div className="mt-3">
+                  <TickMeter
+                    capacity={p.capacityDays}
+                    base={now}
+                    added={Math.max(0, after - now)}
+                    label={`${p.name} kapasitesi`}
+                    valueText={`${num(after)} / ${p.capacityDays} adam/gün dolu, mevcut yük ${num(now)}`}
+                  />
                 </div>
                 <div className="mt-2 flex items-center justify-between text-[11.5px] text-muted">
                   <span>Mevcut yük {num(now)} gün</span>
@@ -172,8 +177,9 @@ export default function SprintPage() {
 
       <Panel i={10} className="mt-5">
         <p className="text-[13px] leading-relaxed text-muted">
-          Kapasite çubuğu: koyu parça mevcut açık iş yükü (devam eden işlerin kalan eforu), renkli parça bu taslakla eklenenler.
-          Sığmayan işler çubuğa eklenmez. Sprint başına adam/gün kapasite bir varsayımdır.
+          Kapasite çubuğu: her çentik 1 adam/gün. Koyu parça mevcut açık iş yükü (devam eden işlerin kalan eforu), renkli parça
+          bu taslakla eklenenler; kapasiteyi aşan çentikler kırmızıdır. Sığmayan işler çubuğa eklenmez. Sprint başına adam/gün
+          kapasite bir varsayımdır.
         </p>
       </Panel>
     </>

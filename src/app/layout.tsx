@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, Manrope } from "next/font/google";
+import { CommandPalette } from "@/components/CommandPalette";
 import { Brand, MobileNav, SidebarNav, ThemeControls } from "@/components/Shell";
+import { currentStatus } from "@/lib/analytics";
+import { dataset } from "@/lib/data";
 import { fmtDate } from "@/lib/format";
 import { NOW_MS } from "@/lib/generate";
+import type { PaletteTicket } from "@/lib/search";
+import { STATUS_INFO } from "@/lib/statuses";
 import "./globals.css";
 
 // dev-starter tasarım sisteminin yazı tipi. latin-ext: ğ, ş, ı, İ, ö, ü, ç için gerekli.
@@ -23,6 +28,12 @@ export const metadata: Metadata = {
 
 /** İlk çizimden önce tema/palet öznitelikleri uygulanır: yanıp sönme olmaz. */
 const THEME_SCRIPT = `try{var d=document.documentElement,q=new URLSearchParams(location.search),t=q.get('theme')||localStorage.getItem('theme'),p=q.get('palette')||localStorage.getItem('palette');if(t==='dark'||t==='light')d.setAttribute('data-theme',t);if(p)d.setAttribute('data-palette',p)}catch(e){}`;
+
+/** ⌘K arama paleti için talep özetleri (numara, özet, modül, müşteri, öncelik, durum). */
+const PALETTE_ITEMS: PaletteTicket[] = dataset.tickets.map((t) => ({
+  key: t.key, summary: t.summary, module: t.module, customer: t.customer, priority: t.priority,
+  status: STATUS_INFO[currentStatus(t)].tr,
+}));
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -56,7 +67,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                   <span className="size-1.5 rounded-full bg-primary" aria-hidden />
                   MDM · Jira Talep Analizi · Sentetik Veri
                 </div>
-                <ThemeControls />
+                <div className="flex items-center gap-2">
+                  <CommandPalette items={PALETTE_ITEMS} />
+                  <ThemeControls />
+                </div>
               </div>
               <MobileNav />
             </header>

@@ -73,12 +73,24 @@ html[data-palette="signature"] {
 html[data-palette="verdant"] { --primary: #0f7a5a; --primary-ink: #0d6e51; --on-primary: #ffffff; --cta-a: #0f7a5a; --cta-b: #064e3b; }
 html[data-palette="iris"] { --primary: #5b4bd6; --primary-ink: #5243c8; --on-primary: #ffffff; --cta-a: #5b4bd6; --cta-b: #3730a3; }
 html[data-palette="ember"] { --primary: #b45309; --primary-ink: #a14a08; --on-primary: #ffffff; --cta-a: #b45309; --cta-b: #78350f; }
+html[data-palette="cobalt"] { --primary: #2563eb; --primary-ink: #1d4ed8; --on-primary: #ffffff; --cta-a: #2563eb; --cta-b: #1e3a8a; }
+html[data-palette="violet"] { --primary: #7c3aed; --primary-ink: #6d28d9; --on-primary: #ffffff; --cta-a: #7c3aed; --cta-b: #4c1d95; }
+html[data-palette="rose"] { --primary: #db2777; --primary-ink: #be185d; --on-primary: #ffffff; --cta-a: #db2777; --cta-b: #831843; }
+html[data-palette="ruby"] { --primary: #dc2626; --primary-ink: #b91c1c; --on-primary: #ffffff; --cta-a: #dc2626; --cta-b: #7f1d1d; }
+html[data-palette="tangerine"] { --primary: #c2410c; --primary-ink: #9a3412; --on-primary: #ffffff; --cta-a: #c2410c; --cta-b: #7c2d12; }
+html[data-palette="jade"] { --primary: #047857; --primary-ink: #065f46; --on-primary: #ffffff; --cta-a: #047857; --cta-b: #064e3b; }
 
 /* ---------- 2. Palet: koyu ---------- */
 html[data-theme="dark"][data-palette="signature"] { --primary: #35b8ff; --primary-ink: #35b8ff; --on-primary: #06121f; }
 html[data-theme="dark"][data-palette="verdant"] { --primary: #34d399; --primary-ink: #34d399; --on-primary: #04140e; }
 html[data-theme="dark"][data-palette="iris"] { --primary: #a5b4fc; --primary-ink: #a5b4fc; --on-primary: #0c0e24; }
 html[data-theme="dark"][data-palette="ember"] { --primary: #fbbf24; --primary-ink: #fbbf24; --on-primary: #1a1002; }
+html[data-theme="dark"][data-palette="cobalt"] { --primary: #60a5fa; --primary-ink: #60a5fa; --on-primary: #04101f; }
+html[data-theme="dark"][data-palette="violet"] { --primary: #a78bfa; --primary-ink: #a78bfa; --on-primary: #12082a; }
+html[data-theme="dark"][data-palette="rose"] { --primary: #f472b6; --primary-ink: #f472b6; --on-primary: #230814; }
+html[data-theme="dark"][data-palette="ruby"] { --primary: #f87171; --primary-ink: #f87171; --on-primary: #230606; }
+html[data-theme="dark"][data-palette="tangerine"] { --primary: #fb923c; --primary-ink: #fb923c; --on-primary: #1f0d02; }
+html[data-theme="dark"][data-palette="jade"] { --primary: #34d399; --primary-ink: #34d399; --on-primary: #04140e; }
 
 /* Türetilen palet token'ları */
 :root {

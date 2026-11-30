@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   firstResponseHours, median, resolutionDays, segments, waitPareto,
@@ -12,7 +13,9 @@ import {
   developers, little,
 } from "./data";
 import { ANALYSTS, DAY, DEVELOPERS, HOUR, NOW_MS, PEOPLE, generateDataset } from "./generate";
+import { PALETTES } from "./palettes";
 import { mailDraft, reminderFor } from "./reminders";
+import { searchTickets, type PaletteTicket } from "./search";
 import { planSprint, sprintCandidates } from "./sprint";
 import type { StatusName, Ticket } from "./types";
 
@@ -393,6 +396,79 @@ describe("sprint planı (BR-04: sığmayan iş kimseye atanmaz; BR-07: yalnızca
     checkInvariants(plan, candidates);
     expect(plan.remainingFree).toBeCloseTo(plan.freeCapacity - plan.placedEffort);
     expect(plan.placed.every((p) => p.pick.person.name !== "Burak T.")).toBe(true); // kapasitesi aşılmış kişiye iş gitmez
+  });
+});
+
+describe("talep araması (⌘K paleti)", () => {
+  const item = (key: string, summary: string, over: Partial<PaletteTicket> = {}): PaletteTicket => ({
+    key, summary, module: "Dashboard", customer: "EDAŞ-A", priority: "Medium", status: "Analizde", ...over,
+  });
+  const items = [
+    item("MDM-1226", "Pano açılış süresi çok uzun, zaman aşımı alınıyor"),
+    item("MDM-1227", "EPİAŞ servis cevabı gecikince kayıt tekrar gönderiliyor", { module: "Entegrasyonlar", customer: "EDAŞ-B" }),
+    item("MDM-1301", "Portal sayfaları mobilde bozuk görünüyor", { module: "Portal Yönetimi" }),
+    item("MDM-2260", "Grafikten Excel'e aktarma butonu çalışmıyor"),
+  ];
+  const keys = (q: string, limit?: number) => searchTickets(items, q, limit).map((t) => t.key);
+
+  it("boş ya da boşluk sorgusu sonuç döndürmez", () => {
+    expect(keys("")).toEqual([]);
+    expect(keys("   ")).toEqual([]);
+  });
+  it("talep numarası: 1226, mdm-1226 ve MDM1226 aynı talebi bulur; tam eşleşme önce gelir", () => {
+    for (const q of ["1226", "mdm-1226", "MDM1226", "Mdm 1226"]) expect(keys(q)[0]).toBe("MDM-1226");
+    expect(keys("12")).toEqual(["MDM-1227", "MDM-1226"]); // numaranın başı: eşit puanda yeni talep önce
+    expect(keys("226")).toEqual(["MDM-2260", "MDM-1226"]); // 2260: numaranın başı, 1226: yalnızca içinde geçiyor
+  });
+  it("Türkçe karakter ve harf boyutu farkı yok: epias, PANO, acilis", () => {
+    expect(keys("epias")).toEqual(["MDM-1227"]);
+    expect(keys("EPİAŞ")).toEqual(["MDM-1227"]);
+    expect(keys("PANO")).toEqual(["MDM-1226"]);
+    expect(keys("acilis")).toEqual(["MDM-1226"]);
+  });
+  it("birden çok sözcük: hepsi geçmeli", () => {
+    expect(keys("portal mobil")).toEqual(["MDM-1301"]);
+    expect(keys("portal pano")).toEqual([]);
+  });
+  it("özette geçen eşleşme, yalnızca modül/müşteride geçenden önce gelir (numara küçük olsa bile)", () => {
+    const list = [
+      item("MDM-1400", "Dashboard hatası", { module: "Entegrasyonlar" }),
+      item("MDM-1300", "Entegrasyon hatası", { module: "Dashboard" }),
+    ];
+    expect(searchTickets(list, "entegrasyon").map((t) => t.key)).toEqual(["MDM-1300", "MDM-1400"]);
+  });
+  it("sonuç sayısı sınırlıdır (varsayılan 8)", () => {
+    const many = Array.from({ length: 20 }, (_, i) => item(`MDM-${2000 + i}`, "Ortak kelime burada"));
+    expect(searchTickets(many, "ortak")).toHaveLength(8);
+    expect(searchTickets(many, "ortak", 3)).toHaveLength(3);
+    expect(searchTickets(many, "ortak")[0].key).toBe("MDM-2019"); // eşit puanda yeni talep önce
+  });
+  it("gerçek veri: her talep kendi numarasıyla aranınca ilk sonuç kendisidir", () => {
+    const all: PaletteTicket[] = dataset.tickets.map((t) => ({
+      key: t.key, summary: t.summary, module: t.module, customer: t.customer, priority: t.priority, status: "x",
+    }));
+    for (const t of dataset.tickets) expect(searchTickets(all, t.key)[0].key).toBe(t.key);
+  });
+});
+
+describe("renk paletleri", () => {
+  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  it("10 benzersiz palet var", () => {
+    expect(PALETTES).toHaveLength(10);
+    expect(new Set(PALETTES.map((p) => p.id)).size).toBe(10);
+  });
+  it("her paletin açık ve koyu teması globals.css içinde tanımlı", () => {
+    for (const { id } of PALETTES) {
+      expect(css, `${id} açık`).toContain(`html[data-palette="${id}"]`);
+      expect(css, `${id} koyu`).toContain(`html[data-theme="dark"][data-palette="${id}"]`);
+    }
+  });
+  it("paletin rengi CSS'teki açık --primary değeriyle aynı", () => {
+    for (const { id, color } of PALETTES) {
+      const line = css.split("\n").find((l) => l.includes(`html[data-palette="${id}"]`) && l.includes("--primary:"))
+        ?? css.slice(css.indexOf(`html[data-palette="${id}"]`), css.indexOf(`html[data-palette="${id}"]`) + 120);
+      expect(line.toLowerCase(), id).toContain(color.toLowerCase());
+    }
   });
 });
 
