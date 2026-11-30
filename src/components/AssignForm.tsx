@@ -191,7 +191,7 @@ export function AssignForm({
           note={`Bu talebe en çok benzeyen ${similar.jobs.length} tamamlanmış işin tipik süreleri.`}
         >
           {similar.jobs.length === 0 ? (
-            <EmptyState title="Benzer tamamlanmış iş bulunamadı">Süre tahmini için geçmiş gerekir.</EmptyState>
+            <EmptyState title="Benzer Tamamlanmış İş Bulunamadı">Süre tahmini için geçmiş gerekir.</EmptyState>
           ) : (
             <>
               <dl className="divide-y divide-line">
@@ -298,7 +298,7 @@ export function AssignForm({
                   </summary>
                   <div className="mt-4 sm:pl-[3.75rem]">
                     {r.matches.length === 0 ? (
-                      <EmptyState title="Bu kişinin tamamlanmış işi yok">
+                      <EmptyState title="Bu Kişinin Tamamlanmış İşi Yok">
                         Uyum hesaplanamadığı için puan yalnızca müsaitliğe dayanır.
                       </EmptyState>
                     ) : (

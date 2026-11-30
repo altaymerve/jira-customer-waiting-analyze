@@ -153,7 +153,7 @@ export function TeamRoster({ members, modules }: { members: TeamMember[]; module
       </div>
 
       {shown.length === 0 ? (
-        <EmptyState title="Bu filtreye uyan kimse yok">Aramayı ya da filtreleri değiştirip tekrar dene.</EmptyState>
+        <EmptyState title="Bu Filtreye Uyan Kimse Yok">Aramayı ya da filtreleri değiştirip tekrar dene.</EmptyState>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2">
           {shown.map((m, i) => <MemberCard key={m.id} m={m} i={i} />)}

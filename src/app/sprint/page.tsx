@@ -59,8 +59,8 @@ export default function SprintPage() {
 
       {/* Kompakt özet: dört gösterge, uzun paragraf yok */}
       <div className="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <MiniStat i={1} label="Planlanan iş" value={gün(plan.plannedEffort)} sub={`${placed.length + unplaced.length} iş`} />
-        <MiniStat i={2} label="Boş kapasite" value={gün(plan.freeCapacity)} sub={`${developers.length} geliştirici`} />
+        <MiniStat i={1} label="Planlanan İş" value={gün(plan.plannedEffort)} sub={`${placed.length + unplaced.length} iş`} />
+        <MiniStat i={2} label="Boş Kapasite" value={gün(plan.freeCapacity)} sub={`${developers.length} geliştirici`} />
         <MiniStat
           i={3} label="Fark" value={signed}
           badge={over ? <Badge tone="critical">Kapasiteden fazla</Badge> : <Badge tone="ok">Yeterli</Badge>}
@@ -74,7 +74,7 @@ export default function SprintPage() {
 
       <details className="mb-4 text-small text-body">
         <summary className="inline-flex min-h-8 cursor-pointer items-center font-medium text-primary-ink pointer-coarse:min-h-11">
-          Bu sayılar nasıl hesaplanıyor?
+          Bu Sayılar Nasıl Hesaplanıyor?
         </summary>
         <p className="mt-1.5 max-w-[70ch] leading-snug text-muted">
           Yerleştirmeden sonra {gün(plan.remainingFree)} boş kapasite kalıyor, ama en büyük kişisel boşluk yalnızca {gün(plan.largestGap)}

@@ -23,7 +23,7 @@ Bunların dışında da şunu sor: *bu sözcüğü bir arkadaşıma mesajda yaza
 
 ## Kurallar
 
-- **Başlıklar Title Case:** "Talepler Nerede Bekliyor?", "Üç Bekleme Türü". Cümle ve açıklama normal cümle düzeninde.
+- **Başlık, alt başlık, düğme ve boş durum başlığı Title Case** (her sözcüğün baş harfi büyük): "Talepler Nerede Bekliyor?", "Üç Bekleme Türü", "Tümünü Otomatik Ata", "Filtreleri Temizle", "Bu Filtreye Uyan İş Yok", açılır kutu başlığı "Neden Bu Kişi?". Küçük kalanlar: `ve`, `ile`, `veya`, soru eki (`mi/mı/mu/mü`), ayrı yazılan `de/da`, `ki`, `için`, `gibi` ("Öncelik Sırası İşliyor mu?", "Satış ve Müşteri"). Sayı ve birim olduğu gibi ("Kapanışa 4 Gün ve Altı"). **Cümle ve açıklama** (alt yazı, not, toast metni, uyarı gövdesi) normal cümle düzeninde, sonunda nokta. Toast ve açılır pencere **başlığı** Title Case, gövdesi cümle.
 - **Tek cümle, tek fikir.** Açıklama bir cümleyi geçiyorsa ayrıntıyı açılır kutuya ("Bu sayılar nasıl hesaplanıyor?", `Glossary`) taşı.
 - **Sayı + birim, boşlukla:** `3,5 gün`, `%59`, `12 sa`, `26,5 adam/gün`. Ondalık ayırıcı virgül (`num()` kullan, elle yazma).
 - **Jira durum adları İngilizce kalır** ve büyük harfle yazılır (`IN PROGRESS`), altında Türkçe karşılığı: `Geliştiriliyor`. Çevirme.

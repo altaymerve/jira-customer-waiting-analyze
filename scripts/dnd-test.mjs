@@ -54,7 +54,8 @@ console.log("durum:", await ev(`Array.from(document.querySelectorAll('[role=stat
 console.log("select açma:", await ev(`(async()=>{const b=document.querySelector('button[role=combobox]');if(!b)return 'combobox yok';b.click();await new Promise(r=>setTimeout(r,400));return 'seçenek sayısı='+document.querySelectorAll('[role=option]').length})()`));
 
 // sıfırla
-console.log("sıfırla:", await ev(`(async()=>{const b=Array.from(document.querySelectorAll('button')).find(x=>x.textContent.trim()==='Sıfırla');if(!b)return 'buton yok';b.click();await new Promise(r=>setTimeout(r,200));return ${where("MDM-1226")}})()`));
+// Sıfırla artık onay penceresi açar: pencerede de Sıfırlaàa basılır.
+console.log("sıfırla:", await ev(`(async()=>{const w=(ms)=>new Promise(r=>setTimeout(r,ms));const b=Array.from(document.querySelectorAll('button')).find(x=>x.textContent.trim()==='Sıfırla');if(!b)return 'buton yok';b.click();await w(500);const d=document.querySelector('dialog[open]');if(!d)return 'pencere açılmadı';Array.from(d.querySelectorAll('button')).find(x=>x.textContent.trim()==='Sıfırla').click();await w(600);const li=Array.from(document.querySelectorAll('li[draggable]')).find(l=>l.textContent.includes('MDM-1226'));return li.closest('ul').getAttribute('aria-label')})()`));
 
 ws.close(); chrome.kill();
 process.exit(0);

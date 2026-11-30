@@ -92,7 +92,7 @@ export function PoolAssign({ groups }: { groups: Group[] }) {
           >
             {g.rows.length === 0 ? (
               <div className="px-4 pb-4 sm:px-5">
-                <EmptyState icon="check" title="Havuz boş">Atanmayı bekleyen iş yok.</EmptyState>
+                <EmptyState icon="check" title="Havuz Boş">Atanmayı bekleyen iş yok.</EmptyState>
               </div>
             ) : (
               <ul className="mx-4 mb-4 grid items-start gap-2 rounded-xl bg-surface p-2 sm:mx-5 lg:grid-cols-2">
@@ -146,7 +146,7 @@ export function PoolAssign({ groups }: { groups: Group[] }) {
                       <details className="mt-3">
                         <summary className="inline-flex min-h-9 items-center gap-1.5 text-[13px] font-medium text-primary-ink pointer-coarse:min-h-11">
                           <Icon name="chevron" size={14} className="chev t-brand" />
-                          Neden bu kişi?
+                          Neden Bu Kişi?
                         </summary>
                         <div className="mt-2 space-y-2 text-[13.5px] leading-snug text-body sm:pl-5">
                           <p>{r.reason}</p>
