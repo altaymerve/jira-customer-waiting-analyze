@@ -25,12 +25,16 @@ Bu araç, durum geçiş kayıtlarından her durumda geçen süreyi hesaplar ve d
 | Sayfa | Cevapladığı soru |
 |---|---|
 | **Genel Bakış** | İlk dönüş ve çözüm süresi nasıl değişiyor? Zaman hangi beklemede kaybediliyor (Pareto)? Öncelik sırası işliyor mu? Hangi modül en çok bekliyor? |
-| **Atama Önerisi** | Yeni bir talep, daha önce tamamlanan işlerle kıyaslanınca hangi **analiste** atanmalı? Herkes doluysa ne zaman boşalır? |
+| **Atama Önerisi** | Yeni bir talep, daha önce tamamlanan işlerle kıyaslanınca hangi **analiste** atanmalı? Herkes doluysa ne zaman boşalır? Benzer işler ne kadar sürdü, kişi ne kadar hızlı? |
+| **Otomatik Atama** | Havuzdaki işler (yeni gelen talepler, geliştirmeyi bekleyen işler) havuzdan seçilmek yerine sistem tarafından kime, hangi gerekçeyle atanıyor? |
 | **Müşteri Hatırlatmaları** | Müşteri yanıtı bekleyen hangi talep, hangi gün hatırlatma almalı (7., 10., 14. gün)? Aşamaya göre süzülür, dört ölçüte göre sıralanır. |
-| **Ekip Yükü** | Hangi analist ne kadar dolu, ne zaman boşalır? Geliştiricilerin sprint kapasitesi ne durumda? |
-| **Sprint Planı** | Geliştirmeye hazır işler kapasiteye göre kime yerleştirilebilir? |
+| **Sprint Planı** | Geliştirme akışı kanban panosunda ve iş listesinde: Backlog, hazır, geliştiriliyor, test. İşler kapasiteye göre kime yerleştirilebilir? Backlog panodan yönetilir. |
+| **Ekip** | Ekipte kim ne iş yapıyor? Unvan, görev, uzmanlık, yük, hız puanı, süreçte hangi durumu kim üstleniyor |
+| **Ekip Yükü** | Hangi analist ne kadar dolu, ne zaman boşalır? Yük nasıl dağıtılır? Geliştiricilerin sprint kapasitesi ne durumda? |
 | **Statüler** | İki Jira akışı, üç bekleme türü ve bir talebin tam yolculuğu |
 | **Talep Detayı** | Tek bir talep hangi durumda ne kadar kaldı? |
+
+**Ayrıntılı analiz:** [docs/analiz.md](docs/analiz.md): mevcut durum (havuzdan seçim), hedef durum (otomatik atama), iş kuralları, algoritmalar, varsayımlar ve açık sorular.
 
 ### Kurallar ve varsayımlar
 
@@ -136,7 +140,7 @@ düğmesi aynı 10 paleti açar.
 
 ## Testler
 
-`npm test` 61 test çalıştırır ([src/lib/lib.test.ts](src/lib/lib.test.ts)):
+`npm test` 78 test çalıştırır ([src/lib/lib.test.ts](src/lib/lib.test.ts)):
 
 - **Süre hesabı:** kağıtta elle hesaplanabilen üç küçük talep (ilk dönüş, çözüm süresi, açık talepte
   “şimdi”ye kadar sayma, 14 gün + 1 saatlik iptal), Pareto kümülatif oranı, medyan.
@@ -159,6 +163,10 @@ src/
     analytics.ts         Süre, medyan, Pareto, kırılımlar
     assign.ts            Benzerlik ve atama puanı, uygun tarih
     capacity.ts          Analist yükü, Little Yasası kapasitesi, ekip yükü özeti
+    autoassign.ts        Havuzdaki işleri otomatik atama (analist)
+    rebalance.ts         Yük dağıtma önerisi
+    durations.ts         Tamamlanan işlerin aşama süreleri
+    similarStats.ts      Benzer işlerde süre medyanları, hız puanı
     search.ts            Talep araması (Ctrl K)
     remindersView.ts     Hatırlatma listesi: aşamalar, sıralama, süzme
     sprint.ts            Sprint yerleştirmesi, sığmayan işler, kapasite özeti

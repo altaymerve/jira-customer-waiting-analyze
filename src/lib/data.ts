@@ -1,6 +1,7 @@
 import { currentStatus, isOpen } from "./analytics";
 import type { HistoryItem } from "./assign";
 import { analystLoads as countAnalystLoads, littleCapacity } from "./capacity";
+import { durationsByKey } from "./durations";
 import { ANALYSTS, DEVELOPERS, generateDataset } from "./generate";
 import { DEVELOPER_REMAINING } from "./statuses";
 import type { Ticket } from "./types";
@@ -39,6 +40,12 @@ export function developerLoads(tickets: Ticket[] = dataset.tickets): Record<stri
 
 /** Analistin açık iş sayısı (BR-02). */
 export const analystLoads = (tickets: Ticket[] = dataset.tickets) => countAnalystLoads(tickets);
+
+/** Tamamlanan işlerin aşama süreleri (saat): ilk dönüş, analiz, geliştirme, test, toplam. */
+export const durations = durationsByKey(dataset.tickets, dataset.nowMs);
+
+/** Analist havuzu: henüz kimsenin üstlenmediği açık talepler (otomatik atama bunları dağıtır). */
+export const analystPool: Ticket[] = dataset.tickets.filter((t) => !t.analyst && isOpen(t));
 
 /** Little Yasası ile sahte veriden hesaplanan analist hızı ve kapasitesi. */
 export const little = littleCapacity(dataset.tickets, dataset.nowMs, ANALYSTS.length);

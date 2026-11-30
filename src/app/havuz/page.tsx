@@ -1,0 +1,111 @@
+import { PoolAssign, type PoolRow } from "@/components/PoolAssign";
+import { Accent, BannerAlert, Mono, PageHead, Panel, StatTile } from "@/components/ui";
+import { currentStatus, segments } from "@/lib/analytics";
+import { autoAssignAnalysts } from "@/lib/autoassign";
+import {
+  ANALYST_DEFAULT_CAPACITY, analystHistory, analystLoads, analystPool, analysts, dataset, developerHistory, developerLoads,
+  developers, little,
+} from "@/lib/data";
+import { dur, num } from "@/lib/format";
+import { planSprint, sprintCandidates } from "@/lib/sprint";
+import { STATUS_INFO } from "@/lib/statuses";
+import type { Ticket } from "@/lib/types";
+
+export const metadata = { title: "Otomatik Atama · Talep Akış Analizi" };
+
+const JQL = `project = MDM
+AND assignee IS EMPTY
+AND status IN ("Waiting for Support")      # analist havuzu
+# geliştirici havuzu:
+# status IN ("Ready For Development", "Backlog") AND "Developer" IS EMPTY`;
+
+export default function PoolPage() {
+  const { nowMs } = dataset;
+  const waited = (t: Ticket) => dur(segments(t, nowMs).at(-1)!.hours);
+  const meta = (t: Ticket) => `${t.module} · ${t.customer} · ${STATUS_INFO[currentStatus(t)].tr}`;
+
+  // 1) Analist havuzu: yeni gelen, kimsenin üstlenmediği talepler
+  const { assignments } = autoAssignAnalysts(analystPool, analysts, analystHistory, analystLoads(), {
+    capacity: ANALYST_DEFAULT_CAPACITY, lambdaPerDay: little.lambdaPerAnalyst,
+  });
+  const analystRows: PoolRow[] = assignments.map((a) => ({
+    key: a.ticket.key, summary: a.ticket.summary, meta: meta(a.ticket), priority: a.ticket.priority, effort: a.ticket.effortDays,
+    waited: waited(a.ticket), auto: a.person.name, suggestion: a.person.name, score: a.score, reason: a.reason,
+    alternatives: a.alternatives.map((x) => ({
+      name: x.person.name, score: x.score, note: x.waitDays === 0 ? "şimdi uygun" : `${x.waitDays} gün sonra uygun`,
+    })),
+  }));
+
+  // 2) Geliştirici havuzu: analizi biten, geliştirmeyi bekleyen işler (sprint planı kapasiteye göre dağıtır)
+  const plan = planSprint(sprintCandidates(dataset.tickets), developers, developerHistory, developerLoads());
+  const devRows: PoolRow[] = [
+    ...plan.placed.map((p) => ({ ticket: p.ticket, person: p.pick.person.name, score: p.pick.score, reason: "", fit: p.pick.fit, ok: true })),
+    ...plan.unplaced.map((u) => ({ ticket: u.ticket, person: u.suggestion.person.name, score: u.suggestion.score, reason: "", fit: u.suggestion.fit, ok: false })),
+  ].map((x) => ({
+    key: x.ticket.key, summary: x.ticket.summary, meta: meta(x.ticket), priority: x.ticket.priority, effort: x.ticket.effortDays,
+    waited: waited(x.ticket), auto: x.ok ? x.person : null, suggestion: x.person, score: x.score,
+    reason: x.ok
+      ? `Uyum %${Math.round(x.fit * 100)}. ${x.person} bu işe kapasitesi yettiği için seçildi (sprint kapasitesi: adam/gün).`
+      : `Uyum %${Math.round(x.fit * 100)} ile en yüksek puanlı kişi ${x.person}, ama kimsenin kalan kapasitesine ${x.ticket.effortDays} adam/gün sığmıyor. Sonraki sprinte kalır.`,
+    alternatives: developers.filter((d) => d.name !== x.person).map((d) => ({
+      name: d.name, score: 0, note: `kalan ${num(Math.max(0, d.capacityDays - (plan.used[d.name] ?? 0)))} gün`,
+    })),
+  }));
+
+  const total = analystRows.length + devRows.length;
+  const auto = analystRows.length + devRows.filter((r) => r.auto).length;
+
+  return (
+    <>
+      <PageHead
+        eyebrow="Otomatik Atama"
+        title={<>İşler Havuzdan <Accent>Kendiliğinden</Accent> Dağılsın</>}
+        lede="Bugün Jira'da işler havuzdan kişilerce seçiliyor: en çok boşta kalan ya da en hızlı davranan alıyor, işe en uygun kişi değil. Burada her işi, benzer geçmiş işlere, kişinin yüküne ve kapasitesine bakarak sistem seçer ve nedenini yazar."
+      />
+
+      <div className="mb-5 grid gap-4 sm:grid-cols-3">
+        <StatTile i={1} label="Havuzdaki İş" value={total} foot={`${analystRows.length} analist havuzunda, ${devRows.length} geliştirici havuzunda`} />
+        <StatTile i={2} label="Otomatik Atanabilen" value={auto} foot="Kapasiteye sığan, kişisi seçilen işler" />
+        <StatTile
+          i={3} label="Kapasiteye Sığmayan" value={devRows.length - devRows.filter((r) => r.auto).length}
+          delta={plan.diff > 0 ? `${num(plan.diff)} gün fazla` : undefined} tone="serious" foot="Sonraki sprinte kalır, kimseye atanmaz"
+        />
+      </div>
+
+      {plan.diff > 0 && (
+        <BannerAlert tone="warn" title="Geliştirici Havuzu Kapasiteyi Aşıyor" className="mb-5" i={4}>
+          Geliştirmeyi bekleyen işler boş kapasiteden {num(plan.diff)} adam/gün fazla. Otomatik atama yalnızca kapasiteye sığanları atar;
+          sığmayanlar için en uygun kişi önerilir.
+        </BannerAlert>
+      )}
+
+      <PoolAssign
+        groups={[
+          {
+            id: "analist", title: "Analist Havuzu",
+            note: "Yeni gelen, henüz kimsenin üstlenmediği talepler. Seçim: önce şimdi iş alabilenler arasında en uygunu; herkes doluysa en erken boşalan.",
+            people: analysts.map((a) => a.name), rows: analystRows,
+          },
+          {
+            id: "gelistirici", title: "Geliştirici Havuzu",
+            note: "Analizi biten, geliştirmeyi bekleyen işler. Seçim: önce öncelik, sonra benzer işleri yapmış, kapasitesi yeten geliştirici.",
+            people: developers.map((d) => d.name), rows: devRows,
+          },
+        ]}
+      />
+
+      <Panel i={8} className="mt-5" title="Gerçek Jira'da Nasıl Çalışır?" note="Uygulama Jira'ya bağlı değil; kural mantığı hazır, gönderimi Jira Automation yapar.">
+        <div className="grid gap-5 lg:grid-cols-2">
+          <ol className="list-decimal space-y-2 pl-5 text-[14px] leading-relaxed text-body">
+            <li>Kural tetikleyicisi: talep açıldığında ya da <Mono>Ready For Development</Mono> durumuna geçtiğinde.</li>
+            <li>Koşul: işin atanan kişisi boş (havuzda).</li>
+            <li>Bu uygulamanın seçimi (puan, yük, kapasite) bir web isteği (<Mono>Send web request</Mono>) ile alınır.</li>
+            <li>Eylem: dönen kişi <Mono>Assign issue</Mono> ile atanır ve nedeni yorum olarak eklenir.</li>
+            <li>Herkes doluysa iş atanmaz; <Mono>Sonraki Sprint</Mono> etiketi eklenir ve ekip lideri bilgilendirilir.</li>
+          </ol>
+          <pre className="panel-sunken overflow-x-auto p-4 font-mono text-[12.5px] leading-relaxed text-strong">{JQL}</pre>
+        </div>
+      </Panel>
+    </>
+  );
+}

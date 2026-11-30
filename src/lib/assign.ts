@@ -154,6 +154,13 @@ export function scoreBreakdown(
   return { total, fit, availability: total - fit };
 }
 
+/** Bir talebi benzerlik/atama sorgusuna çevirir. */
+export const toQuery = (t: {
+  summary: string; module: ModuleName; priority: Priority; customer: Customer; effortDays: number; tags: string[];
+}): Query => ({
+  summary: t.summary, module: t.module, priority: t.priority, customer: t.customer, effortDays: t.effortDays, tags: t.tags,
+});
+
 /**
  * Analistin yeni bir iş alabilmesine kadar tahmini gün sayısı (tam gün, yukarı yuvarlanır).
  * Yeni iş için yer: yük + 1 ≤ kapasite. Fazlalık, analistin günlük kapanış hızıyla (λ) erir.

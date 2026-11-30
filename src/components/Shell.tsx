@@ -9,8 +9,10 @@ import { BrandMark, Icon, type IconName } from "./Icon";
 export const LINKS: { href: string; label: string; icon: IconName }[] = [
   { href: "/", label: "Genel Bakış", icon: "overview" },
   { href: "/atama", label: "Atama Önerisi", icon: "assign" },
+  { href: "/havuz", label: "Otomatik Atama", icon: "pool" },
   { href: "/hatirlatmalar", label: "Müşteri Hatırlatmaları", icon: "bell" },
   { href: "/sprint", label: "Sprint Planı", icon: "sprint" },
+  { href: "/kadro", label: "Ekip", icon: "team" },
   { href: "/ekip", label: "Ekip Yükü", icon: "gauge" },
   { href: "/statuler", label: "Statüler", icon: "status" },
 ];

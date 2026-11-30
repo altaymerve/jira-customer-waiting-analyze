@@ -1,62 +1,62 @@
-import Link from "next/link";
-import { Accent, Avatar, BannerAlert, Badge, EmptyState, PageHead, Panel, TickMeter } from "@/components/ui";
-import { currentStatus } from "@/lib/analytics";
+import { SprintBoard, LANE_NONE, type BoardCard, type BoardLane, type ColId } from "@/components/SprintBoard";
+import { Accent, BannerAlert, PageHead, Panel } from "@/components/ui";
+import { currentStatus, isOpen, segments } from "@/lib/analytics";
 import { dataset, developerHistory, developerLoads, developers } from "@/lib/data";
-import { fmtDate, num } from "@/lib/format";
+import { dur, num } from "@/lib/format";
 import { planSprint, sprintCandidates } from "@/lib/sprint";
 import { STATUS_INFO } from "@/lib/statuses";
-import type { Priority, Ticket } from "@/lib/types";
+import type { StatusName } from "@/lib/types";
 
 export const metadata = { title: "Sprint Planı · Talep Akış Analizi" };
 
-const PRIO_COLOR: Record<Priority, string> = {
-  Highest: "var(--st-critical)",
-  High: "var(--st-serious)",
-  Medium: "var(--text-muted)",
-  Low: "var(--text-muted)",
-  Lowest: "var(--text-muted)",
-};
-
 const gün = (x: number) => `${num(x, 2)} gün`;
 
-function Meta({ t }: { t: Ticket }) {
-  return (
-    <p className="mt-1.5 text-[12px] leading-snug text-muted">
-      {t.module} · {t.customer} · {fmtDate(t.created)}’de açıldı · {STATUS_INFO[currentStatus(t)].tr}
-      {t.scoped && " · kapsamlı iş, ücret teklifi gerekir"}
-    </p>
-  );
-}
-
-function KeyRow({ t }: { t: Ticket }) {
-  return (
-    <div className="flex items-center justify-between gap-2">
-      <Link href={`/talep/${t.key}`} className="font-mono text-[12.5px] text-primary-ink underline-offset-2 hover:underline">{t.key}</Link>
-      <span className="inline-flex items-center gap-1.5 text-[11.5px] text-body">
-        <span aria-hidden className="size-1.5 rounded-full" style={{ background: PRIO_COLOR[t.priority] }} />
-        {t.priority}
-      </span>
-    </div>
-  );
-}
+/** Panodaki geliştirme akışı: durum → sütun. Analiz durumları ve Done/Cancelled panoda yoktur. */
+const COLUMN_OF: Partial<Record<StatusName, ColId>> = {
+  Backlog: "backlog",
+  "Ready For Development": "hazir",
+  "In Development": "gelistirme",
+  "Ready For Test": "teste-hazir",
+  "In Test": "testte",
+  "Customer Test": "musteri",
+  "Waiting For Prod": "musteri",
+};
 
 export default function SprintPage() {
   // BR-07: Sprint Planı yalnızca geliştiricilere öneri yapar.
-  const { tickets } = dataset;
-  const people = developers;
-  const plan = planSprint(sprintCandidates(tickets), people, developerHistory, developerLoads());
-  const { placed, unplaced, loads, used } = plan;
-  const candidates = placed.length + unplaced.length;
+  const { tickets, nowMs } = dataset;
+  const plan = planSprint(sprintCandidates(tickets), developers, developerHistory, developerLoads());
+  const { placed, unplaced } = plan;
   const over = plan.diff > 0;
   const smallestUnplaced = unplaced.length ? Math.min(...unplaced.map((u) => u.ticket.effortDays)) : 0;
   const signed = `${plan.diff > 0 ? "+" : plan.diff < 0 ? "−" : ""}${gün(Math.abs(plan.diff))}`;
+
+  const cards: BoardCard[] = tickets
+    .filter((t) => isOpen(t) && COLUMN_OF[currentStatus(t)])
+    .map((t) => {
+      const st = currentStatus(t);
+      const column = COLUMN_OF[st]!;
+      const pl = placed.find((p) => p.ticket.key === t.key);
+      const un = unplaced.find((u) => u.ticket.key === t.key);
+      const hours = segments(t, nowMs).at(-1)!.hours;
+      return {
+        key: t.key, summary: t.summary, module: t.module, customer: t.customer, priority: t.priority, effort: t.effortDays,
+        column, lane: pl ? pl.pick.person.name : un ? LANE_NONE : (t.developer ?? LANE_NONE),
+        statusTr: STATUS_INFO[st].tr, analyst: t.analyst, waitedLabel: dur(hours), waitedHours: hours,
+        suggestion: un ? un.suggestion.person.name : null, movable: column === "backlog" || column === "hazir",
+      };
+    });
+  const lanes: BoardLane[] = developers.map((d) => ({
+    name: d.name, modules: d.modules.join(" · "), capacity: d.capacityDays, load: plan.loads[d.name] ?? 0,
+  }));
+  const count = (c: ColId) => cards.filter((x) => x.column === c).length;
 
   return (
     <>
       <PageHead
         eyebrow="Sprint Planı"
-        title={<>Sprint Planı <Accent>Taslağı</Accent></>}
-        lede={`Geliştirmeye hazır ${candidates} iş, yalnızca ${people.length} geliştiriciye önerilir. Her iş için kapasiteye sığan en yüksek puanlı kişi seçilir; kimsenin kapasitesine sığmayan iş kimseye atanmaz, “Sığmayan İşler” bölümünde önerilen kişiyle listelenir (${unplaced.length} iş). Toplantıda tartışmak için bir başlangıç, karar değil.`}
+        title={<>Sprint <Accent>Panosu</Accent></>}
+        lede={`Geliştirme akışındaki ${cards.length} iş tek panoda: ${count("backlog")} Backlog, ${count("hazir")} geliştirmeye hazır, ${count("gelistirme")} geliştiriliyor. Backlog ve hazır işler ${developers.length} geliştiriciye kapasiteye göre dağıtılır; kimsenin kapasitesine sığmayan ${unplaced.length} iş kimseye atanmaz, “${LANE_NONE}” şeridinde önerilen kişiyle durur. Kartları buradan yönetebilirsin. Toplantıda tartışmak için bir başlangıç, karar değil.`}
       />
 
       <section className="panel rise mb-5 p-5 sm:p-6" style={{ ["--i" as string]: 1 }} aria-label="Kapasite özeti">
@@ -86,100 +86,14 @@ export default function SprintPage() {
         )}
       </section>
 
-      <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {people.map((p, k) => {
-          const now = loads[p.name] ?? 0;
-          const after = used[p.name] ?? 0;
-          const full = after > p.capacityDays;
-          const mine = placed.filter((x) => x.pick.person.id === p.id);
-          return (
-            <section key={p.id} className="panel rise flex flex-col" style={{ ["--i" as string]: k + 2 }} aria-label={`${p.name} sütunu`}>
-              <header className="border-b border-line p-4">
-                <div className="flex items-center gap-3">
-                  <Avatar name={p.name} />
-                  <div className="min-w-0 flex-1">
-                    <h2 className="text-[15px] font-semibold">{p.name}</h2>
-                    <p className="truncate text-[12px] text-muted">{p.modules.join(" · ")}</p>
-                  </div>
-                  <span className="text-right text-[13px] text-body">
-                    <span className="font-semibold text-strong">{num(after)}</span> / {p.capacityDays}
-                  </span>
-                </div>
-                <div className="mt-3">
-                  <TickMeter
-                    capacity={p.capacityDays}
-                    base={now}
-                    added={Math.max(0, after - now)}
-                    label={`${p.name} kapasitesi`}
-                    valueText={`${num(after)} / ${p.capacityDays} adam/gün dolu, mevcut yük ${num(now)}`}
-                  />
-                </div>
-                <div className="mt-2 flex items-center justify-between text-[11.5px] text-muted">
-                  <span>Mevcut yük {num(now)} gün</span>
-                  {full && <Badge tone="critical">Kapasiteyi Aşıyor</Badge>}
-                </div>
-              </header>
+      <SprintBoard cards={cards} lanes={lanes} />
 
-              <ul className="flex flex-1 flex-col gap-2.5 p-3">
-                {mine.length === 0 && (
-                  <li>
-                    <EmptyState icon="sprint" title="Bu sprint için iş önerilmedi">
-                      Kalan kapasiteye sığan iş yok ya da bu kişiden daha uygun biri bulundu.
-                    </EmptyState>
-                  </li>
-                )}
-                {mine.map(({ ticket: t, pick }) => (
-                  <li key={t.key} className="rounded-md border border-line bg-page p-3.5">
-                    <KeyRow t={t} />
-                    <p className="mt-1.5 text-[14px] font-medium leading-snug text-strong">{t.summary}</p>
-                    <Meta t={t} />
-                    <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                      <Badge tone="primary">{num(t.effortDays)} adam/gün</Badge>
-                      <span className="text-[12px] tabular-nums text-muted">Puan {num(pick.score, 0)}</span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          );
-        })}
-      </div>
-
-      {unplaced.length > 0 && (
-        <Panel
-          i={9}
-          className="mt-5"
-          title="Sığmayan İşler (sonraki sprint)"
-          note="Hiç kimsenin kalan kapasitesine sığmadığı için kimseye atanmadı. Önerilen kişi, işin sırası geldiğinde en yüksek puanı alan kişidir; yüklenmesi için kapasite açılması gerekir."
-        >
-          <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {unplaced.map(({ ticket: t, suggestion }) => (
-              <li key={t.key} className="rounded-md border border-line bg-page p-3.5">
-                <KeyRow t={t} />
-                <p className="mt-1.5 text-[14px] font-medium leading-snug text-strong">{t.summary}</p>
-                <Meta t={t} />
-                <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                  <Badge tone="primary">{num(t.effortDays)} adam/gün</Badge>
-                  <Badge tone="serious">Sonraki Sprint</Badge>
-                </div>
-                <p className="mt-2.5 flex items-center gap-2 border-t border-line pt-2.5 text-[13px] text-body">
-                  <Avatar name={suggestion.person.name} size={24} />
-                  <span>
-                    Öneri: <span className="font-medium text-strong">{suggestion.person.name}</span>
-                    <span className="tabular-nums text-muted"> · Puan {num(suggestion.score, 0)}</span>
-                  </span>
-                </p>
-              </li>
-            ))}
-          </ul>
-        </Panel>
-      )}
-
-      <Panel i={10} className="mt-5">
+      <Panel i={9} className="mt-5">
         <p className="text-[13px] leading-relaxed text-muted">
-          Kapasite çubuğu: her çentik 1 adam/gün. Koyu parça mevcut açık iş yükü (devam eden işlerin kalan eforu), renkli parça
-          bu taslakla eklenenler; kapasiteyi aşan çentikler kırmızıdır. Sığmayan işler çubuğa eklenmez. Sprint başına adam/gün
-          kapasite bir varsayımdır.
+          Kapasite çubuğu: her çentik 1 adam/gün. Koyu parça mevcut açık iş yükü (devam eden işlerin kalan eforu), renkli parça Backlog ve
+          geliştirmeye hazır işlerden bu taslakla eklenenler; kapasiteyi aşan çentikler kırmızıdır. Sığmayan işler çubuğa eklenmez. Karttaki
+          “Yönet” ile durum ve geliştirici değiştirilir, çubuk anında güncellenir; değişiklikler Jira’ya yazılmaz ve yenileyince sıfırlanır.
+          Sprint başına adam/gün kapasite bir varsayımdır.
         </p>
       </Panel>
     </>

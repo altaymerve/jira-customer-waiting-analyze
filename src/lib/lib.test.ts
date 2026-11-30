@@ -7,17 +7,21 @@ import {
   SCORE_FORMULA, availableAt, daysUntilAvailable, detectTags, rankAssignees, scoreBreakdown, similarity,
   type HistoryItem, type Query,
 } from "./assign";
-import { analystOverview, littleCapacity } from "./capacity";
+import { autoAssignAnalysts } from "./autoassign";
+import { analystOverview, littleCapacity, openAnalystTickets } from "./capacity";
+import { ticketDurations } from "./durations";
 import {
-  ANALYST_DEFAULT_CAPACITY, analystHistory, analystLoads, analysts, dataset, developerHistory, developerLoads,
-  developers, little,
+  ANALYST_DEFAULT_CAPACITY, analystHistory, analystLoads, analystPool, analysts, dataset, developerHistory, developerLoads,
+  developers, durations as durationMap, little,
 } from "./data";
 import { ANALYSTS, DAY, DEVELOPERS, HOUR, NOW_MS, PEOPLE, generateDataset } from "./generate";
 import { availabilityText, sentenceCase } from "./format";
 import { PALETTES } from "./palettes";
 import { mailDraft, reminderFor } from "./reminders";
+import { rebalanceAnalysts } from "./rebalance";
 import { filterRows, sortRows, type ReminderRow } from "./remindersView";
 import { searchTickets, type PaletteTicket } from "./search";
+import { similarJobStats, speedScore } from "./similarStats";
 import { planSprint, sprintCandidates } from "./sprint";
 import type { StatusName, Ticket } from "./types";
 
@@ -237,11 +241,13 @@ describe("roller (BR-01, BR-07)", () => {
     expect(analystHistory.every((x) => an.has(x.assignee))).toBe(true);
     expect(developerHistory.every((x) => dv.has(x.assignee))).toBe(true);
   });
-  it("sahte veri: her talebin analisti vardır; geliştirici yalnızca geliştirmeye ulaşanlarda ve yalnızca geliştirici", () => {
+  it("sahte veri: analist yalnızca havuzdaki (Waiting for Support) talepte boştur; geliştirici yalnızca geliştirmeye ulaşanlarda ve yalnızca geliştirici", () => {
     const an = new Set(ANALYSTS.map((p) => p.name));
     const dv = new Set(DEVELOPERS.map((p) => p.name));
     for (const t of dataset.tickets) {
-      expect(t.analyst && an.has(t.analyst)).toBe(true);
+      const inPool = t.transitions.at(-1)!.to === "Waiting for Support";
+      if (inPool) expect(t.analyst).toBeNull();
+      else expect(t.analyst && an.has(t.analyst)).toBe(true);
       const reached = t.transitions.some((x) => x.to === "In Development");
       expect(t.developer !== null).toBe(reached);
       if (t.developer) expect(dv.has(t.developer)).toBe(true);
@@ -545,6 +551,179 @@ describe("takip listesi: sıralama ve süzme", () => {
     expect(keys(filterRows(rows, "d7"))).toEqual(["MDM-3", "MDM-4"]);
     expect(keys(filterRows(rows, "kapanis"))).toEqual([]);
     expect(filterRows(rows, "hepsi")).toHaveLength(4);
+  });
+});
+
+describe("otomatik atama (havuz)", () => {
+  const q = { module: "Entegrasyonlar" as const, tags: ["EPİAŞ", "API"], summary: "EPİAŞ servis gecikmesi" };
+  const hi = (key: string, assignee: string, over: Partial<HistoryItem> = {}): HistoryItem => ({
+    key, summary: q.summary, module: q.module, priority: "High", customer: "EDAŞ-A", effortDays: 3, tags: q.tags, assignee, ...over,
+  });
+  const pool = (key: string, over: Partial<Ticket> = {}) =>
+    make(key, NOW_MS - 5 * HOUR, [["Waiting for Support", 99999]], { summary: q.summary, module: q.module, tags: q.tags, ...over });
+  const opt = { capacity: 1.5, lambdaPerDay: 0.3 };
+  const hist = [hi("H1", "Deniz A."), hi("H2", "Deniz A."), hi("H3", "Deniz A.")];
+
+  it("sahte veride havuz var: yalnızca Waiting for Support'taki, analisti boş açık talepler", () => {
+    expect(analystPool.length).toBeGreaterThanOrEqual(1);
+    for (const t of analystPool) {
+      expect(t.analyst).toBeNull();
+      expect(t.transitions.at(-1)!.to).toBe("Waiting for Support");
+    }
+  });
+  it("yer varsa en uyumlu kişi seçilir; atandıktan sonra yükü artar ve sıradaki iş başkasına gider (yük dağılır)", () => {
+    const r = autoAssignAnalysts([pool("P1"), pool("P2")], ANALYSTS, hist, {}, opt);
+    expect(r.assignments[0].person.name).toBe("Deniz A."); // en uyumlu, boş
+    expect(r.assignments[0].allFull).toBe(false);
+    // Deniz'in yükü 1: yük + 1 > 1,5 → artık yeni iş alamaz; boş olan başkası seçilir
+    expect(r.assignments[1].person.name).not.toBe("Deniz A.");
+    expect(r.loadsAfter["Deniz A."]).toBe(1);
+  });
+  it("herkes doluysa en uyumluya değil, en erken boşalana atanır", () => {
+    const loads = { "Ayşe K.": 3, "Cem D.": 3, "Deniz A.": 5, "Elif S.": 3 }; // Deniz en uyumlu ama en dolu
+    const r = autoAssignAnalysts([pool("P1")], ANALYSTS, hist, loads, opt);
+    expect(r.assignments[0].allFull).toBe(true);
+    expect(r.assignments[0].person.name).not.toBe("Deniz A.");
+    expect(r.assignments[0].reason).toContain("Herkes doluydu");
+    expect(r.assignments[0].waitDays).toBeGreaterThan(0);
+  });
+  it("sıra: önce öncelik, sonra eski olan", () => {
+    const low = pool("L", { priority: "Low", created: NOW_MS - 50 * HOUR });
+    const top = pool("T", { priority: "Highest", created: NOW_MS - 2 * HOUR });
+    const old = pool("O", { priority: "Highest", created: NOW_MS - 20 * HOUR });
+    const r = autoAssignAnalysts([low, top, old], ANALYSTS, hist, {}, opt);
+    expect(r.assignments.map((a) => a.ticket.key)).toEqual(["O", "T", "L"]);
+  });
+  it("girdi yükü değişmez; sonuç yükü = eski yük + atanan iş sayısı; gerekçe benzer işleri içerir", () => {
+    const loads = { "Ayşe K.": 1 };
+    const r = autoAssignAnalysts([pool("P1"), pool("P2"), pool("P3")], ANALYSTS, hist, loads, opt);
+    expect(loads).toEqual({ "Ayşe K.": 1 });
+    expect(Object.values(r.loadsAfter).reduce((a, b) => a + b, 0)).toBe(1 + 3);
+    expect(r.assignments[0].reason).toMatch(/H[123] %\d+/);
+  });
+  it("gerçek veri: havuzdaki her talep için bir analist seçilir", () => {
+    const r = autoAssignAnalysts(analystPool, analysts, analystHistory, analystLoads(), {
+      capacity: ANALYST_DEFAULT_CAPACITY, lambdaPerDay: little.lambdaPerAnalyst,
+    });
+    expect(r.assignments).toHaveLength(analystPool.length);
+    const an = new Set(ANALYSTS.map((x) => x.name));
+    expect(r.assignments.every((a) => an.has(a.person.name))).toBe(true);
+  });
+});
+
+describe("yükü dağıt (analist yeniden dağıtımı)", () => {
+  const q = { summary: "Pano filtre", module: "Dashboard" as const, tags: ["grafik"] };
+  const job = (key: string, analyst: string, over: Partial<Ticket> = {}) =>
+    make(key, NOW_MS - 10 * HOUR, [["Waiting for Support", 1], ["In Analyze", 99999]], { analyst, summary: q.summary, module: q.module, tags: q.tags, ...over });
+  const hi = (key: string, assignee: string, over: Partial<HistoryItem> = {}): HistoryItem => ({
+    key, summary: q.summary, module: q.module, priority: "Medium", customer: "EDAŞ-A", effortDays: 2, tags: q.tags, assignee, ...over,
+  });
+  const byOwner = (ts: Ticket[]) => openAnalystTickets(ts);
+
+  it("fark 2 işin altına inene kadar taşır; toplam iş değişmez; her iş en çok bir kez taşınır", () => {
+    const ts = ["A", "B", "C", "D", "E"].map((k) => job(k, "Deniz A."));
+    const r = rebalanceAnalysts(byOwner(ts), ANALYSTS, []);
+    expect(Object.values(r.after).reduce((a, b) => a + b, 0)).toBe(5);
+    expect(r.spreadBefore).toBe(5);
+    expect(r.spreadAfter).toBeLessThanOrEqual(1);
+    expect(new Set(r.moves.map((m) => m.ticket.key)).size).toBe(r.moves.length);
+    expect(r.moves.every((m) => m.from === "Deniz A.")).toBe(true);
+  });
+  it("zaten dengeliyse taşıma önermez", () => {
+    const ts = [job("A", "Ayşe K."), job("B", "Cem D."), job("C", "Deniz A."), job("D", "Elif S."), job("E", "Elif S.")];
+    const r = rebalanceAnalysts(byOwner(ts), ANALYSTS, []);
+    expect(r.moves).toEqual([]);
+    expect(r.spreadAfter).toBe(r.spreadBefore);
+  });
+  it("yeni sahibiyle en uyumlu işi taşır", () => {
+    const dash = job("DASH", "Deniz A.");
+    const ent = job("ENT", "Deniz A.", { module: "Entegrasyonlar", summary: "EPİAŞ servis gecikmesi", tags: ["EPİAŞ", "API"] });
+    const ts = [dash, ent, job("X", "Ayşe K."), job("Y", "Elif S.")];
+    const history = [hi("H1", "Cem D."), hi("H2", "Cem D."), hi("H3", "Cem D.")]; // Cem Dashboard işlerini yapmış
+    const r = rebalanceAnalysts(byOwner(ts), ANALYSTS, history);
+    expect(r.moves).toHaveLength(1);
+    expect(r.moves[0]).toMatchObject({ from: "Deniz A.", to: "Cem D." });
+    expect(r.moves[0].ticket.key).toBe("DASH");
+    expect(r.moves[0].fitTo).toBeGreaterThan(0.5);
+  });
+  it("taşıma sayısı sınırı ve girdinin değişmemesi", () => {
+    const ts = ["A", "B", "C", "D", "E", "F"].map((k) => job(k, "Deniz A."));
+    const owners = byOwner(ts);
+    const before = owners["Deniz A."].length;
+    const r = rebalanceAnalysts(owners, ANALYSTS, [], { maxMoves: 2 });
+    expect(r.moves).toHaveLength(2);
+    expect(owners["Deniz A."]).toHaveLength(before);
+  });
+  it("gerçek veri: fark azalır, toplam açık iş korunur", () => {
+    const owners = openAnalystTickets(dataset.tickets);
+    const r = rebalanceAnalysts(owners, analysts, analystHistory);
+    expect(r.spreadAfter).toBeLessThanOrEqual(r.spreadBefore);
+    const sum = (c: Record<string, number>) => Object.values(c).reduce((a, b) => a + b, 0);
+    expect(sum(r.after)).toBe(sum(r.before));
+  });
+});
+
+describe("benzer işlerde süre ve hız puanı", () => {
+  it("aşama süreleri elle hesaplananla eşleşir", () => {
+    const t = make("D", NOW_MS - 30 * DAY, [
+      ["Waiting for Support", 10], ["In Analyze", 6], ["Waiting for Customer", 20], ["In Analyze", 4], ["Ready For Development", 5],
+      ["In Development", 30], ["Ready For Test", 8], ["In Test", 12], ["In Development", 10], ["Ready For Test", 2], ["In Test", 3],
+      ["Customer Test", 20], ["Done", 0],
+    ]);
+    const d = ticketDurations(t, NOW_MS)!;
+    expect(d.firstResponseH).toBeCloseTo(10);
+    expect(d.analysisH).toBeCloseTo(10); // 6 + 4
+    expect(d.devH).toBeCloseTo(40); // 30 + 10 (geri dönüş dâhil)
+    expect(d.testH).toBeCloseTo(25); // 8 + 12 + 2 + 3
+    expect(d.totalH).toBeCloseTo(130);
+  });
+  it("tamamlanmamış ve iptal talepte süre yoktur", () => {
+    expect(ticketDurations(make("O", NOW_MS - DAY, [["Waiting for Support", 99999]]), NOW_MS)).toBeNull();
+    expect(ticketDurations(make("C", NOW_MS - DAY, [["Waiting for Support", 1], ["Cancelled", 0]]), NOW_MS)).toBeNull();
+  });
+  it("benzer işler: en benzer k iş seçilir, aşama başına medyan alınır", () => {
+    const q: Query = { summary: "EPİAŞ servis", module: "Entegrasyonlar", priority: "High", customer: "EDAŞ-A", effortDays: 3, tags: ["EPİAŞ"] };
+    const hi = (key: string, over: Partial<HistoryItem> = {}): HistoryItem => ({
+      key, summary: "EPİAŞ servis", module: "Entegrasyonlar", priority: "High", customer: "EDAŞ-A", effortDays: 3, tags: ["EPİAŞ"], assignee: "x", ...over,
+    });
+    const dd = (analysisH: number) => ({ firstResponseH: 1, analysisH, devH: 1, testH: 1, totalH: 1 });
+    const history = [hi("A"), hi("B"), hi("C", { module: "Dashboard", tags: ["grafik"], summary: "Pano", customer: "EDAŞ-B", effortDays: 20 })];
+    const st = similarJobStats(q, history, { A: dd(10), B: dd(20), C: dd(100) }, 2);
+    expect(st.jobs.map((j) => j.item.key)).toEqual(["A", "B"]); // C benzemiyor
+    expect(st.medians.analysisH).toBeCloseTo(15);
+    expect(similarJobStats(q, [], {}, 5).medians.analysisH).toBeNull();
+    expect(similarJobStats(q, history, {}, 5).jobs).toEqual([]); // süresi bilinmeyen iş sayılmaz
+  });
+  it("hız puanı: aynı hız 50, iki kat hızlı 66,7, yarı hızlı 33,3; veri yoksa null", () => {
+    expect(speedScore([10], [10])).toBeCloseTo(50);
+    expect(speedScore([5], [10])).toBeCloseTo(66.67, 1);
+    expect(speedScore([20], [10])).toBeCloseTo(33.33, 1);
+    expect(speedScore([], [10])).toBeNull();
+    expect(speedScore([10], [])).toBeNull();
+    expect(speedScore([0], [10])).toBeNull();
+    const s = speedScore([3, 5, 100], [10]); // medyan 5
+    expect(s).toBeGreaterThan(50);
+    expect(s).toBeLessThanOrEqual(100);
+  });
+  it("gerçek veri: her Done talebin süresi var ve tutarlı", () => {
+    const done = dataset.tickets.filter((t) => t.transitions.at(-1)!.to === "Done");
+    expect(Object.keys(durationMap)).toHaveLength(done.length);
+    for (const d of Object.values(durationMap)) {
+      expect(d.totalH).toBeGreaterThan(0);
+      expect(d.devH + d.testH + d.analysisH + d.firstResponseH).toBeLessThanOrEqual(d.totalH + 1e-6);
+    }
+  });
+});
+
+describe("ekip kadrosu", () => {
+  it("herkesin unvanı ve görev tanımı var; aynı roldekilerin görev tanımı aynı", () => {
+    for (const p of PEOPLE) {
+      expect(p.title.length).toBeGreaterThan(3);
+      expect(p.duty.length).toBeGreaterThan(20);
+    }
+    expect(new Set(ANALYSTS.map((p) => p.duty)).size).toBe(1);
+    expect(new Set(DEVELOPERS.map((p) => p.duty)).size).toBe(1);
+    expect(ANALYSTS[0].duty).not.toBe(DEVELOPERS[0].duty);
   });
 });
 

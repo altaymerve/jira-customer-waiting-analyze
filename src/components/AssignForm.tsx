@@ -6,7 +6,9 @@ import {
   SCORE_FORMULA, WEIGHTS, daysUntilAvailable, detectTags, estimateEffort, rankAssignees, scoreBreakdown,
   type HistoryItem, type Query,
 } from "@/lib/assign";
-import { availabilityText, num, pct, sentenceCase } from "@/lib/format";
+import type { Durations } from "@/lib/durations";
+import { availabilityText, dur, num, pct, sentenceCase } from "@/lib/format";
+import { METRICS, similarJobStats, speedScore } from "@/lib/similarStats";
 import { CUSTOMERS, MODULES, PRIORITIES, type Customer, type ModuleName, type Person, type Priority } from "@/lib/types";
 import { Icon } from "./Icon";
 import { Avatar, BannerAlert, Badge, EmptyState, Panel, Ring, Segmented, TickMeter } from "./ui";
@@ -20,8 +22,10 @@ const PART_LABEL: Record<keyof typeof WEIGHTS, string> = {
 };
 
 export function AssignForm({
-  history, people, loads, defaultCapacity, lambdaPerDay, medianDays, nowMs,
+  history, people, loads, defaultCapacity, lambdaPerDay, medianDays, nowMs, durations,
 }: {
+  /** Tamamlanan işlerin aşama süreleri (talep no → saat) */
+  durations: Record<string, Durations>;
   history: HistoryItem[];
   /** Yalnızca analistler (BR-07) */
   people: Person[];
@@ -55,6 +59,13 @@ export function AssignForm({
 
   const ranked = useMemo(() => rankAssignees(q, history, people, loads, fitW, capacity), [summary, module, priority, customer, effort, off, fitW, capacity]); // eslint-disable-line react-hooks/exhaustive-deps
   const estimate = useMemo(() => estimateEffort(q, history), [summary, module, customer, off]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Benzer 5 tamamlanmış işte aşama süreleri; kişi başına hız puanı bunlarla kıyaslanır.
+  const similar = useMemo(() => similarJobStats(q, history, durations, 5), [summary, module, priority, customer, effort, off]); // eslint-disable-line react-hooks/exhaustive-deps
+  const speedOf = (r: { matches: { item: { key: string } }[] }) =>
+    speedScore(
+      r.matches.map((m) => durations[m.item.key]?.analysisH).filter((x): x is number => Number.isFinite(x)),
+      similar.jobs.map((j) => j.durations.analysisH),
+    );
   const best = ranked[0];
   const bd = (r: { score: number; fit: number }) => scoreBreakdown(r, fitW);
   const bestParts = bd(best);
@@ -217,6 +228,37 @@ export function AssignForm({
           </div>
         </div>
 
+        <Panel
+          i={3}
+          title="Benzer İşler Ne Kadar Sürdü?"
+          note={`Bu talebe en çok benzeyen ${similar.jobs.length} tamamlanmış işin medyan süreleri (takvim saati). Geçmiş iş yoksa kutular boş kalır.`}
+        >
+          {similar.jobs.length === 0 ? (
+            <EmptyState title="Benzer tamamlanmış iş bulunamadı">Süre tahmini için geçmiş gerekir.</EmptyState>
+          ) : (
+            <>
+              <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                {METRICS.map((m) => (
+                  <div key={m.id} className="rounded-md bg-sunken px-3 py-2.5">
+                    <dt className="text-[12px] text-muted">{m.label}</dt>
+                    <dd className="mt-0.5 text-[16px] font-semibold text-strong">{similar.medians[m.id] === null ? "—" : dur(similar.medians[m.id]!)}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="mt-3 text-[12.5px] leading-snug text-muted">
+                Dayandığı işler:{" "}
+                {similar.jobs.map((j, i) => (
+                  <span key={j.item.key}>
+                    {i > 0 && ", "}
+                    <Link href={`/talep/${j.item.key}`} className="font-mono text-primary-ink underline-offset-2 hover:underline">{j.item.key}</Link> {pct(j.total)}
+                  </span>
+                ))}
+                . Hız puanı: kişinin kendi benzer işlerindeki analiz süresinin bu medyanla kıyası (50 = aynı hız, yüksek = daha hızlı).
+              </p>
+            </>
+          )}
+        </Panel>
+
         <Panel i={3} title="Tüm Adaylar" note="Kişiye tıklayınca en benzer geçmiş işleri görürsün." padded={false}>
           <p className="px-5 pb-1 text-[13px] text-body sm:px-6">
             Puan = %{fitPct} uyum + %{availPct} müsaitlik
@@ -239,6 +281,7 @@ export function AssignForm({
                     <span className="col-span-3 col-start-2 text-[12.5px] text-muted">
                       {bd(r).total} puan = Uyum katkısı {bd(r).fit} + Müsaitlik katkısı {bd(r).availability}
                       {" · "}{when(r)}
+                      {" · "}Hız puanı {(() => { const sp = speedOf(r); return sp === null ? "—" : Math.round(sp); })()}
                     </span>
                     <span className="col-span-3 col-start-2 grid grid-cols-2 gap-x-5">
                       <Meter name="Benzer İşlerle Uyum" value={r.fit} text={pct(r.fit)} />

@@ -6,7 +6,8 @@ import {
   firstResponseByPriority, firstResponseHours, isOpen, monthKey, monthLabel, monthlyMedian,
   resolutionDays, resolvedAt, statusStats, waitByGroup, waitByModule, waitPareto,
 } from "@/lib/analytics";
-import { dataset } from "@/lib/data";
+import Link from "next/link";
+import { analystLoads, analystPool, analysts, dataset, developerLoads, developers } from "@/lib/data";
 import { dur, num, pct } from "@/lib/format";
 import { allReminders } from "@/lib/reminders";
 import { STATUS_INFO } from "@/lib/statuses";
@@ -47,6 +48,13 @@ export default function Overview() {
   const medium = byPrio.find((p) => p.priority === "Medium")?.median ?? 0;
   const inverted = highest >= medium * 0.9;
   const worstModule = [...byModule].sort((a, b) => (b.median ?? 0) - (a.median ?? 0))[0];
+
+  // İşler kişilere nasıl dağılıyor? (analist: açık iş sayısı, geliştirici: adam/gün)
+  const aLoads = analystLoads();
+  const dLoads = developerLoads();
+  const aRows = analysts.map((a) => ({ name: a.name, v: aLoads[a.name] ?? 0 })).sort((x, y) => y.v - x.v);
+  const aSpread = aRows[0].v - aRows[aRows.length - 1].v;
+  const dRows = developers.map((d) => ({ name: d.name, v: dLoads[d.name] ?? 0, cap: d.capacityDays })).sort((x, y) => y.v - x.v);
 
   return (
     <>
@@ -152,6 +160,43 @@ export default function Overview() {
           </Panel>
           </div>
         </div>
+
+        <Panel
+          i={12}
+          title="İşler Kişilere Nasıl Dağılıyor?"
+          note="Analist: açık iş sayısı (müşteri yanıtı bekleyenler dâhil). Geliştirici: açık işlerin kalan eforu (adam/gün). Havuzdaki işler kimseye ait değildir."
+        >
+          <div className="grid gap-8 lg:grid-cols-2">
+            <div>
+              <h3 className="mb-3 text-[14px] font-semibold text-strong">Analistler</h3>
+              <BarList
+                rows={[
+                  ...aRows.map((r) => ({ label: r.name, value: r.v, text: `${r.v} iş`, color: "var(--primary)" })),
+                  { label: "Havuz (atanmamış)", hint: "otomatik atama bekliyor", value: analystPool.length, text: `${analystPool.length} iş`, color: "var(--s-gray)" },
+                ]}
+              />
+              <p className="mt-4 text-[13px] text-body">
+                En yüklü ile en az yüklü analist arasında <span className="font-semibold text-strong">{aSpread} işlik</span> fark var.{" "}
+                <Link href="/ekip" className="font-medium text-primary-ink underline underline-offset-2">Yükü dağıtma önerisi</Link>
+                {" · "}
+                <Link href="/havuz" className="font-medium text-primary-ink underline underline-offset-2">Otomatik atama</Link>
+              </p>
+            </div>
+            <div>
+              <h3 className="mb-3 text-[14px] font-semibold text-strong">Geliştiriciler</h3>
+              <BarList
+                rows={dRows.map((r) => ({
+                  label: r.name, hint: `kapasite ${r.cap} gün`, value: r.v, text: `${num(r.v)} gün`, color: "var(--primary)",
+                }))}
+                max={Math.max(...dRows.map((r) => r.cap))}
+              />
+              <p className="mt-4 text-[13px] text-body">
+                Açık iş kapasiteyi doldurmuş durumda; geliştirmeyi bekleyen işler için{" "}
+                <Link href="/sprint" className="font-medium text-primary-ink underline underline-offset-2">Sprint panosuna</Link> bak.
+              </p>
+            </div>
+          </div>
+        </Panel>
       </div>
     </>
   );

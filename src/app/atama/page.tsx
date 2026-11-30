@@ -1,6 +1,6 @@
 import { AssignForm } from "@/components/AssignForm";
 import { Accent, PageHead } from "@/components/ui";
-import { ANALYST_DEFAULT_CAPACITY, analystHistory, analystLoads, analysts, dataset, little } from "@/lib/data";
+import { ANALYST_DEFAULT_CAPACITY, analystHistory, analystLoads, analysts, dataset, durations, little } from "@/lib/data";
 
 export const metadata = { title: "Atama Önerisi · Talep Akış Analizi" };
 
@@ -20,6 +20,7 @@ export default function AssignPage() {
         lambdaPerDay={little.lambdaPerAnalyst}
         medianDays={little.medianDays}
         nowMs={dataset.nowMs}
+        durations={durations}
       />
     </>
   );

@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
-import { Accent, Avatar, BannerAlert, Badge, GroupMark, PageHead, Panel, StatTile, TickMeter } from "@/components/ui";
-import { analystOverview } from "@/lib/capacity";
-import { ANALYST_DEFAULT_CAPACITY, analysts, dataset, developerHistory, developerLoads, developers, little } from "@/lib/data";
-import { availabilityText, dur, fmtDate, num, sentenceCase } from "@/lib/format";
+import { Accent, Avatar, BannerAlert, Badge, EmptyState, GroupMark, PageHead, Panel, StatTile, TickMeter } from "@/components/ui";
+import { analystOverview, openAnalystTickets } from "@/lib/capacity";
+import { ANALYST_DEFAULT_CAPACITY, analystHistory, analysts, dataset, developerHistory, developerLoads, developers, little } from "@/lib/data";
+import { availabilityText, dur, fmtDate, num, pct, sentenceCase } from "@/lib/format";
+import { rebalanceAnalysts } from "@/lib/rebalance";
 import { planSprint, sprintCandidates } from "@/lib/sprint";
 import { STATUS_INFO } from "@/lib/statuses";
 
@@ -21,6 +22,8 @@ export default function TeamPage() {
   const earliest = rows[0];
 
   const plan = planSprint(sprintCandidates(tickets), developers, developerHistory, developerLoads());
+  // Yük dağıtımı: en yüklüden en az yüklüye, yeni sahibiyle en uyumlu işi taşıyan öneriler
+  const rb = rebalanceAnalysts(openAnalystTickets(tickets), analysts, analystHistory);
   const devCap = developers.reduce((s, d) => s + d.capacityDays, 0);
   const devLoad = developers.reduce((s, d) => s + (plan.loads[d.name] ?? 0), 0);
 
@@ -135,6 +138,48 @@ export default function TeamPage() {
             );
           })}
         </ul>
+      </Panel>
+
+      <Panel
+        i={7}
+        className="mt-5"
+        title="Yükü Dağıt"
+        note="Önerilen iş taşımaları: en yüklü analistten en az yüklüye, yeni sahibiyle en uyumlu iş seçilir; fark 2 işin altına inene kadar sürer. Uygulanmaz, ekip liderinin kararıdır."
+      >
+        {rb.moves.length === 0 ? (
+          <EmptyState icon="check" title="Yük zaten dengeli">En yüklü ve en az yüklü analist arasındaki fark 2 işten az.</EmptyState>
+        ) : (
+          <>
+            <div className="mb-4 grid gap-3 sm:grid-cols-2">
+              {[{ t: "Şimdi", c: rb.before, s: rb.spreadBefore }, { t: "Öneriler uygulanırsa", c: rb.after, s: rb.spreadAfter }].map((x) => (
+                <div key={x.t} className="rounded-md bg-sunken px-4 py-3">
+                  <div className="flex items-baseline justify-between text-[12.5px] text-muted">
+                    <span>{x.t}</span>
+                    <span>en yüklü − en az yüklü: <span className="font-semibold text-strong">{x.s}</span> iş</span>
+                  </div>
+                  <p className="mt-1 text-[14px] text-strong">
+                    {Object.entries(x.c).sort((a, b) => b[1] - a[1]).map(([n, v]) => `${n} ${v}`).join(" · ")}
+                  </p>
+                </div>
+              ))}
+            </div>
+            <ul className="divide-y divide-line">
+              {rb.moves.map((m) => (
+                <li key={m.ticket.key} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-3">
+                  <span className="min-w-0">
+                    <Link href={`/talep/${m.ticket.key}`} className="font-mono text-[12.5px] text-primary-ink underline-offset-2 hover:underline">{m.ticket.key}</Link>
+                    <span className="ml-2 text-[14px] text-strong">{m.ticket.summary}</span>
+                    <span className="mt-0.5 block text-[12.5px] text-muted">{m.ticket.module} · {m.ticket.customer} · {m.ticket.priority}</span>
+                  </span>
+                  <span className="text-right text-[13px] text-body">
+                    <span className="block font-medium text-strong">{m.from} → {m.to}</span>
+                    <span className="block text-[12px] text-muted">uyum {pct(m.fitFrom)} → {pct(m.fitTo)}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </Panel>
 
       <Panel

@@ -29,18 +29,23 @@ const QUEUE_FACTOR: Record<string, number> = {
 };
 const PRIO_MULT: Record<Priority, number> = { Highest: 0.55, High: 0.75, Medium: 1, Low: 1.4, Lowest: 1.9 };
 
+const ANALYST_DUTY =
+  "Gelen talebi analiz eder, müşteriden bilgi ve efor onayı alır, kapsamı ve eforu çıkarır; testi ve müşteri kabulünü takip eder.";
+const DEVELOPER_DUTY =
+  "Analizi biten işi geliştirir, kod incelemesine ve teste hazırlar; test geri bildirimlerine göre düzeltir.";
+
 /**
- * BR-01: dört analist, iki geliştirici.
+ * BR-01: dört analist, iki geliştirici. Unvanlar yer tutucudur (gerçek kadro bilinmiyor).
  * Geliştirici kapasitesi (adam/gün, sprint başına) bir varsayımdır: Burak 20, Fatih 14. Dashboard modülünü
  * hiçbir geliştirici yapmıyordu; Burak'a verildi. Analistin kapasitesi gün değil açık iş sayısıdır (sayfadan ayarlanır).
  */
 export const PEOPLE: Person[] = [
-  { id: "p1", name: "Ayşe K.", role: "Analist", modules: ["Dashboard", "Portal Yönetimi"], capacityDays: 0 },
-  { id: "p2", name: "Burak T.", role: "Geliştirici", modules: ["Entegrasyonlar", "Dashboard"], capacityDays: 20 },
-  { id: "p3", name: "Cem D.", role: "Analist", modules: ["Haberleşme Ünitesi Yönetimi"], capacityDays: 0 },
-  { id: "p4", name: "Deniz A.", role: "Analist", modules: ["Entegrasyonlar", "Portal Yönetimi"], capacityDays: 0 },
-  { id: "p5", name: "Elif S.", role: "Analist", modules: ["Dashboard", "Haberleşme Ünitesi Yönetimi"], capacityDays: 0 },
-  { id: "p6", name: "Fatih M.", role: "Geliştirici", modules: ["Portal Yönetimi", "Haberleşme Ünitesi Yönetimi"], capacityDays: 14 },
+  { id: "p1", name: "Ayşe K.", role: "Analist", title: "Kıdemli İş Analisti", duty: ANALYST_DUTY, modules: ["Dashboard", "Portal Yönetimi"], capacityDays: 0 },
+  { id: "p2", name: "Burak T.", role: "Geliştirici", title: "Kıdemli Yazılım Geliştirici", duty: DEVELOPER_DUTY, modules: ["Entegrasyonlar", "Dashboard"], capacityDays: 20 },
+  { id: "p3", name: "Cem D.", role: "Analist", title: "İş Analisti", duty: ANALYST_DUTY, modules: ["Haberleşme Ünitesi Yönetimi"], capacityDays: 0 },
+  { id: "p4", name: "Deniz A.", role: "Analist", title: "Kıdemli İş Analisti", duty: ANALYST_DUTY, modules: ["Entegrasyonlar", "Portal Yönetimi"], capacityDays: 0 },
+  { id: "p5", name: "Elif S.", role: "Analist", title: "İş Analisti", duty: ANALYST_DUTY, modules: ["Dashboard", "Haberleşme Ünitesi Yönetimi"], capacityDays: 0 },
+  { id: "p6", name: "Fatih M.", role: "Geliştirici", title: "Yazılım Geliştirici", duty: DEVELOPER_DUTY, modules: ["Portal Yönetimi", "Haberleşme Ünitesi Yönetimi"], capacityDays: 14 },
 ];
 export const ANALYSTS = PEOPLE.filter((p) => p.role === "Analist");
 export const DEVELOPERS = PEOPLE.filter((p) => p.role === "Geliştirici");
@@ -289,14 +294,17 @@ export function generateDataset(seed = 20261117): Dataset {
 
   raws.sort((a, b) => a.t.created - b.t.created);
   const edgeCases: EdgeCase[] = [];
-  // Analist: her talebin analisti vardır. Ana rastgele akıştan AYRI bir akışla atanır; böylece diğer veriler değişmez.
+  // Analist: ana rastgele akıştan AYRI bir akışla atanır; böylece diğer veriler değişmez. Henüz kimsenin üstlenmediği
+  // (Waiting for Support) talep analist havuzundadır: analist boş kalır, otomatik atama onu doldurur.
   const ar = new Rng(seed + 7919);
   const tickets = raws.map((raw, i) => {
     const key = `MDM-${1001 + i}`;
     if (raw.edgeNote) edgeCases.push({ key, note: raw.edgeNote });
     const experts = ANALYSTS.filter((p) => p.modules.includes(raw.t.module));
     const pool = ar.chance(0.75) && experts.length ? experts : ANALYSTS;
-    return { key, ...raw.t, analyst: ar.pick(pool).name };
+    const picked = ar.pick(pool).name; // akış her talepte aynı sayıda sayı tüketsin
+    const inPool = raw.t.transitions[raw.t.transitions.length - 1].to === "Waiting for Support";
+    return { key, ...raw.t, analyst: inPool ? null : picked };
   });
 
   return { nowMs: NOW_MS, tickets, people: PEOPLE, edgeCases };

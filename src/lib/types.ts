@@ -48,7 +48,10 @@ export interface Ticket {
   tags: string[];
   /** epoch ms */
   created: number;
-  /** Talebi analiz eden analist (BR-01). Her talepte vardır. */
+  /**
+   * Talebi analiz eden analist (BR-01). Analist havuzundaki talepte (henüz kimse üstlenmemiş, durum
+   * "Waiting for Support") boştur; otomatik atama bu alanı doldurur.
+   */
   analyst: string | null;
   /** Geliştirmeyi yapan geliştirici (BR-01). Yalnızca "In Development"a ulaşmış taleplerde vardır. */
   developer: string | null;
@@ -62,6 +65,10 @@ export interface Person {
   id: string;
   name: string;
   role: Role;
+  /** Unvan. Sahte veride YER TUTUCUDUR; gerçek kadroyla değiştirilmelidir. */
+  title: string;
+  /** Kısa görev tanımı: bu kişi ne iş yapar? */
+  duty: string;
   modules: ModuleName[];
   /**
    * Geliştirici: sprint başına adam/gün kapasite.
