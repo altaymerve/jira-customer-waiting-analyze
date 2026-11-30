@@ -44,7 +44,7 @@ export const CUSTOMER_STATUSES: StatusName[] = [
 export const GROUPS: Group[] = ["Destek", "Müşteri", "Satış", "Ekip"];
 
 /**
- * BR-02: analistin yükü (açık iş SAYISI) bu durumlardaki işlerden oluşur. Müşteri yanıtı bekleyen iş de dâhildir,
+ * BR-02: analistin yükü (açık iş SAYISI) bu durumlardaki işlerden oluşur. Müşteri yanıtı bekleyen iş de dahildir,
  * çünkü analist yanıt gelmeden işi kapatamaz.
  *
  * Kullanıcının verdiği ad → sahte verideki durum:
@@ -68,7 +68,7 @@ export const ANALYST_STATUSES: StatusName[] = [
 ];
 
 /**
- * BR-03: geliştiricinin yükü (iş günü) bu durumlardaki işlerden oluşur. Değer, efor × kalan iş oranıdır.
+ * BR-03: geliştiricinin yükü (adam/gün) bu durumlardaki işlerden oluşur. Değer, efor × kalan iş oranıdır.
  *   In Progress → In Development   (eşdeğer)        kalan oran 0,3
  *   Code Review → Ready For Test   (karşılığı yok; en yakını, onaylandı)  kalan oran 0,1
  * "Waiting for developers" = Ready For Development / Backlog, yani Sprint Planı'nın aday havuzu. Yüke SAYILMAZ:

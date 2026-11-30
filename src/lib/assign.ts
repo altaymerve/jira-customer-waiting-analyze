@@ -92,7 +92,7 @@ export interface Ranked {
   fit: number;
   /** müsaitlik, 0–1 */
   availability: number;
-  /** Kişinin mevcut yükü: geliştirici için iş günü, analist için açık iş sayısı */
+  /** Kişinin mevcut yükü: geliştirici için adam/gün, analist için açık iş sayısı */
   load: number;
   /** Yükün karşılaştırıldığı kapasite (aynı birimde) */
   capacity: number;
@@ -112,7 +112,7 @@ export const SCORE_FORMULA = { fit: 0.4, availability: 0.6 } as const;
  * az deneyimliyse hafifçe düşürülür; üzerine mevcut yük/kapasite (müsaitlik) eklenir.
  * `fitWeight` uyumun ağırlığıdır (0–1); müsaitlik ağırlığı `1 − fitWeight` olur.
  * `capacity` verilirse herkes için bu kapasite kullanılır (analist: açık iş sayısı); verilmezse `person.capacityDays`
- * (geliştirici: iş günü). Kapasite 0 veya daha azsa müsaitlik 0 sayılır.
+ * (geliştirici: adam/gün). Kapasite 0 veya daha azsa müsaitlik 0 sayılır.
  */
 export function rankAssignees(
   q: Query,
@@ -177,7 +177,7 @@ export function daysUntilAvailable(load: number, capacity: number, lambdaPerDay:
 /** `nowMs`'den `days` gün sonrası (epoch ms). */
 export const availableAt = (nowMs: number, days: number) => nowMs + days * 86_400_000;
 
-/** En benzer 5 geçmiş işin efor ortancası (iş günü). */
+/** En benzer 5 geçmiş işin efor tipiksı (adam/gün). */
 export function estimateEffort(q: Query, history: HistoryItem[]): number | null {
   const top = history
     .map((h) => ({ h, s: similarity({ ...q, effortDays: 0 }, h).total }))

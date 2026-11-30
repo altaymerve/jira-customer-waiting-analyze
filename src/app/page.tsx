@@ -1,4 +1,4 @@
-import { AreaChart } from "@/components/AreaChart";
+import { AreaChart } from "@/components/ds/area-chart";
 import {
   Accent, BarList, GROUP_LEGEND, Glossary, Legend, PageHead, Panel, ShareBar, StatTile, TickMeter, groupColor,
 } from "@/components/ui";
@@ -29,6 +29,11 @@ export default function Overview() {
     const at = resolvedAt(t);
     return d === null || at === null ? null : { month: monthKey(at), value: d };
   });
+  /** Verisi olmayan ay (boş) grafikte 0 gibi görünüp yanıltmasın: önceki ayın değeri taşınır. */
+  const carry = (pts: typeof fr) => {
+    let last = 0;
+    return pts.map((p) => (last = p.value ?? last));
+  };
   const val = (pts: typeof fr, m: string) => pts.find((p) => p.month === m)?.value ?? 0;
   const frJun = val(fr, "2026-06"), frOct = val(fr, "2026-10");
   const resJul = val(res, "2026-07"), resOct = val(res, "2026-10");
@@ -49,7 +54,7 @@ export default function Overview() {
   const inverted = highest >= medium * 0.9;
   const worstModule = [...byModule].sort((a, b) => (b.median ?? 0) - (a.median ?? 0))[0];
 
-  // İşler kişilere nasıl dağılıyor? (analist: açık iş sayısı, geliştirici: iş günü)
+  // İşler kişilere nasıl dağılıyor? (analist: açık iş sayısı, geliştirici: adam/gün)
   const aLoads = analystLoads();
   const dLoads = developerLoads();
   const aRows = analysts.map((a) => ({ name: a.name, v: aLoads[a.name] ?? 0 })).sort((x, y) => y.v - x.v);
@@ -76,12 +81,12 @@ export default function Overview() {
         }
       />
 
-      <Glossary className="-mt-3 mb-4" items={["ilkDonus", "cozum", "bekleme", "ortanca"]} />
+      <Glossary className="-mt-3 mb-4" items={["ilkDonus", "cozum", "bekleme", "tipik"]} />
 
       <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatTile i={1} label="İlk Dönüş (Ekim, Ortanca)" value={hr(frOct)} delta={`${num(frOct / frJun)}× arttı`} tone="critical"
+        <StatTile i={1} label="İlk Dönüş (Ekim, Tipik)" value={hr(frOct)} delta={`${num(frOct / frJun)}× arttı`} tone="critical"
           spark={fr.map((p) => p.value)} foot={`Haziran: ${hr(frJun)}`} />
-        <StatTile i={2} label="Çözüm Süresi (Ekim, Ortanca)" value={dur(resOct * 24)} delta={`${num(resOct / resJul)}× arttı`} tone="serious"
+        <StatTile i={2} label="Çözüm Süresi (Ekim, Tipik)" value={dur(resOct * 24)} delta={`${num(resOct / resJul)}× arttı`} tone="serious"
           spark={res.map((p) => p.value)} sparkColor="var(--s-orange)" foot={`Temmuz: ${dur(resJul * 24)}`} />
         <StatTile i={3} label="Açık Talep" value={open.length} foot={`${reminders.length} tanesi müşteri yanıtı bekliyor`} />
         <StatTile i={4} label="Kapanışa 4 Gün ve Altı" value={closing} delta={closing ? "Takip Et" : undefined} tone="warn"
@@ -102,13 +107,17 @@ export default function Overview() {
         </Panel>
 
         <div className="grid gap-5 lg:grid-cols-2">
-          <Panel i={6} title="İlk Dönüş Süresi" note="Aylık ortanca, saat. Kasım devam ediyor (kesikli); açık taleplerde geçen süre alt sınırdır.">
-            <AreaChart id="fr" points={fr.map((p) => ({ label: monthLabel(p.month), value: p.value, n: p.n }))}
-              format={hr} partialLast ariaLabel="Aylık ortanca ilk dönüş süresi (saat)" />
+          <Panel i={6} title="İlk Dönüş Süresi" note="Aylık tipik, saat. Kasım devam ediyor (kesikli); açık taleplerde geçen süre alt sınırdır.">
+            <AreaChart
+              title="Aylık Tipik İlk Dönüş Süresi" unit="sa" valueFormat={{ maximumFractionDigits: 1 }} partialLast
+              labels={fr.map((p) => monthLabel(p.month))} series={[{ label: "İlk dönüş", values: carry(fr), series: 1 }]}
+            />
           </Panel>
-          <Panel i={7} title="Çözüm Süresi" note="Talebin çözüldüğü aya göre ortanca, gün.">
-            <AreaChart id="res" points={res.map((p) => ({ label: monthLabel(p.month), value: p.value, n: p.n }))}
-              format={(v) => `${num(v)} gün`} color="var(--s-orange)" partialLast ariaLabel="Aylık ortanca çözüm süresi (gün)" />
+          <Panel i={7} title="Çözüm Süresi" note="Talebin çözüldüğü aya göre tipik süre, gün.">
+            <AreaChart
+              title="Aylık Tipik Çözüm Süresi" unit="gün" valueFormat={{ maximumFractionDigits: 1 }} partialLast
+              labels={res.map((p) => monthLabel(p.month))} series={[{ label: "Çözüm", values: carry(res), series: 3 }]}
+            />
           </Panel>
         </div>
 
@@ -127,7 +136,7 @@ export default function Overview() {
               }))}
             />
           </Panel>
-          <Panel className="h-full" i={10} title="Öncelik Sırası İşliyor mu?" note="Dönüşler Highest → Lowest sırasıyla yapılmalı. Önceliğe göre ortanca ilk dönüş:">
+          <Panel className="h-full" i={10} title="Öncelik Sırası İşliyor mu?" note="Dönüşler Highest → Lowest sırasıyla yapılmalı. Önceliğe göre tipik ilk dönüş:">
             <BarList
               rows={byPrio.map((p) => ({
                 label: p.priority, hint: `${p.n} talep`, value: p.median ?? 0, color: "var(--primary)", text: dur(p.median),
@@ -135,7 +144,7 @@ export default function Overview() {
             />
             <p className="mt-5 border-t border-line pt-4 text-[13.5px] text-body">
               {inverted
-                ? `Highest taleplerin ortanca dönüşü (${dur(highest)}), Medium’unkinden (${dur(medium)}) belirgin biçimde kısa değil: öncelik sırası pratikte işlemiyor.`
+                ? `Highest taleplerin tipik dönüşü (${dur(highest)}), Medium’unkinden (${dur(medium)}) belirgin biçimde kısa değil: öncelik sırası pratikte işlemiyor.`
                 : `Highest talepler (${dur(highest)}) Medium’dan (${dur(medium)}) daha hızlı karşılanıyor; öncelik sırası genel olarak korunuyor. Tek tek taleplerde istisna çıkabilir (Statüler sayfasındaki uç durumlara bak).`}
             </p>
           </Panel>
@@ -150,7 +159,7 @@ export default function Overview() {
         </Panel>
 
         <div className="grid gap-5 lg:grid-cols-2">
-          <Panel className="h-full" i={11} title="Hangi Modülün Talepleri En Çok Bekliyor?" note="Bir talebin toplam bekleme süresinin (Destek + Müşteri + Satış) ortancası.">
+          <Panel className="h-full" i={11} title="Hangi Modülün Talepleri En Çok Bekliyor?" note="Bir talebin toplam bekleme süresinin (Destek + Müşteri + Satış) tipiksı.">
             <BarList
               rows={byModule.map((m) => ({
                 label: m.module, hint: `${m.n} talep`, value: m.median ?? 0, color: "var(--primary)", text: dur(m.median),
@@ -166,7 +175,7 @@ export default function Overview() {
             className="h-full"
             i={12}
             title="İşler Kişilere Nasıl Dağılıyor?"
-            note="Analist: üzerindeki iş sayısı. Geliştirici: devam eden işlerin kalan iş günü. Havuzdaki işler henüz kimsenin değildir."
+            note="Analist: üzerindeki iş sayısı. Geliştirici: devam eden işlerin kalan adam/gün. Havuzdaki işler henüz kimsenin değildir."
           >
             <h3 className="mb-3 text-[14px] font-semibold text-strong">Analistler</h3>
             <BarList
@@ -189,7 +198,7 @@ export default function Overview() {
                     <span className="text-strong">{r.name}</span>
                     <span className="text-body"><span className="font-semibold text-strong">{num(r.v)}</span> / {r.cap} gün</span>
                   </div>
-                  <TickMeter capacity={r.cap} base={r.v} label={`${r.name} üzerindeki iş`} valueText={`${num(r.v)} / ${r.cap} iş günü`} />
+                  <TickMeter capacity={r.cap} base={r.v} label={`${r.name} üzerindeki iş`} valueText={`${num(r.v)} / ${r.cap} adam/gün`} />
                 </li>
               ))}
             </ul>

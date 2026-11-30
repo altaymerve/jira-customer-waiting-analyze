@@ -9,13 +9,13 @@ import { STATUS_INFO } from "@/lib/statuses";
 import { loadSentence, ratioOf, type TeamMember } from "@/lib/teamView";
 import { MODULES, type Person, type StatusName } from "@/lib/types";
 
-export const metadata = { title: "Ekip · Talep Akış Analizi" };
+export const metadata = { title: "Ekip" };
 
 /** Süreçte hangi durumu kim üstleniyor (README ve analiz dokümanıyla aynı eşleştirme). */
 const FLOW: { status: StatusName; owner: "Analist" | "Geliştirici" | "Müşteri" | "Destek / Havuz"; note: string }[] = [
   { status: "Waiting for Support", owner: "Destek / Havuz", note: "Analist havuzunda; otomatik atama bir analist seçer." },
   { status: "In Analyze", owner: "Analist", note: "İhtiyaç netleşir, işin süresi çıkarılır." },
-  { status: "Waiting for Customer", owner: "Müşteri", note: "Bilgi bekleniyor; analist işi kapatamaz, yüküne dâhil." },
+  { status: "Waiting for Customer", owner: "Müşteri", note: "Bilgi bekleniyor; analist işi kapatamaz, yüküne dahil." },
   { status: "Customer Signature", owner: "Müşteri", note: "Süre ve ücret onayı; analist takip eder." },
   { status: "Ready For Development", owner: "Destek / Havuz", note: "Geliştirici havuzunda; otomatik atama / sprint planı." },
   { status: "In Development", owner: "Geliştirici", note: "Geliştirme (Jira: In Progress)." },
@@ -29,7 +29,7 @@ function hoursOf(history: HistoryItem[], name: string, metric: Metric): number[]
   return history.filter((h) => h.assignee === name).map((h) => durations[h.key]?.[metric]).filter((x): x is number => Number.isFinite(x));
 }
 
-/** Bir kişiyi kart verisine çevirir: yük, kapasite, tamamlanan iş, ortanca süre ve hız puanı. */
+/** Bir kişiyi kart verisine çevirir: yük, kapasite, tamamlanan iş, tipik süre ve hız puanı. */
 function member(p: Person, kind: "analist" | "gelistirici"): TeamMember {
   const history = kind === "analist" ? analystHistory : developerHistory;
   const metric: Metric = kind === "analist" ? "analysisH" : "devH";
@@ -39,10 +39,10 @@ function member(p: Person, kind: "analist" | "gelistirici"): TeamMember {
     id: p.id, name: p.name, title: p.title, role: p.role, duty: p.duty, modules: p.modules,
     load: kind === "analist" ? (analystLoads()[p.name] ?? 0) : (developerLoads()[p.name] ?? 0),
     capacity: kind === "analist" ? ANALYST_DEFAULT_CAPACITY : p.capacityDays,
-    unit: kind === "analist" ? "iş" : "iş günü",
+    unit: kind === "analist" ? "iş" : "adam/gün",
     done: history.filter((h) => h.assignee === p.name).length,
     medianHours: mine.length ? median(mine) : null,
-    medianLabel: kind === "analist" ? "Ortanca analiz süresi" : "Ortanca geliştirme süresi",
+    medianLabel: kind === "analist" ? "Tipik analiz süresi" : "Tipik geliştirme süresi",
     speed: speedScore(mine, team),
   };
 }
@@ -60,10 +60,10 @@ export default function TeamRosterPage() {
       <PageHead
         eyebrow="Ekip"
         title={<>Ekipte Kim Ne <Accent>Yapıyor?</Accent></>}
-        lede="Kim ne iş yapıyor, kim ne kadar dolu: ara, süz, sırala."
+        lede="Kim ne iş yapıyor, kim ne kadar dolu: ara, filtrele, sırala."
       />
 
-      <Glossary className="-mt-4 mb-5" items={["uzerinde", "kapasite", "isGunu", "doluluk", "hiz", "ortanca"]} />
+      <Glossary className="-mt-4 mb-5" items={["uzerinde", "kapasite", "isGunu", "doluluk", "hiz", "tipik"]} />
 
       <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile
@@ -101,7 +101,7 @@ export default function TeamRosterPage() {
           })}
         </ul>
         <p className="mt-4 text-[12.5px] text-muted">
-          Unvanlar sahte veride yer tutucudur; gerçek kadroyla değiştirilmelidir. Hız puanı: kişinin işlerindeki ortanca süre, ekibin ortancasıyla
+          Unvanlar sahte veride yer tutucudur; gerçek kadroyla değiştirilmelidir. Hız puanı: kişinin işlerindeki tipik süre, ekibin tipiksıyla
           kıyaslanır (50 = ekiple aynı, yüksek = daha hızlı). Sahte veride süreler rastgele üretildiği için kişiler arası fark gerçek beceri
           göstermez.
         </p>

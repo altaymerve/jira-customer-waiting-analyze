@@ -9,9 +9,7 @@ import {
 import { CopyButton } from "./CopyButton";
 import { Icon } from "./Icon";
 import { Badge, EmptyState, FilterChip, Mono, Panel, Ring } from "./ui";
-
-const select =
-  "min-h-10 rounded-md border border-line-strong bg-surface px-3 text-[13.5px] text-strong pointer-coarse:min-h-11";
+import { SelectField } from "./ds/select";
 
 function Steps({ r, reminderDays, closeAfter }: { r: ReminderRow; reminderDays: number[]; closeAfter: number }) {
   return (
@@ -56,15 +54,10 @@ export function ReminderList({
       note="Satıra tıklayınca hatırlatma taslağı açılır. Aşamaya göre süzebilir, dört ölçüte göre sıralayabilirsin."
       padded={false}
       aside={
-        <label className="flex shrink-0 items-center gap-2 text-[12.5px] text-muted">
-          <span className="hidden sm:inline">Sırala</span>
-          <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className={select} aria-label="Sıralama ölçütü">
-            {SORTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-          </select>
-        </label>
+        <SelectField compact hideLabel label="Sıralama ölçütü" className="w-52 shrink-0" value={sort} onChange={(v) => setSort(v as SortKey)} options={SORTS.map((s) => ({ value: s.id, label: s.label }))} />
       }
     >
-      <div className="flex flex-wrap items-center gap-2 px-4 pb-3 sm:px-5" role="group" aria-label="Aşamaya göre süz">
+      <div className="flex flex-wrap items-center gap-2 px-4 pb-3 sm:px-5" role="group" aria-label="Aşamaya göre filtrele">
         {chip("hepsi", "Tümü", rows.length)}
         {STAGE_ORDER.map((s) => chip(s, STAGE[s].text, count(s)))}
       </div>

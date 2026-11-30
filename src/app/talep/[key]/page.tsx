@@ -59,7 +59,7 @@ export default async function TicketPage({ params }: { params: Promise<{ key: st
         <StatTile i={1} label="İlk Dönüş" value={fr === null ? "Yok" : `${Math.round(fr)} sa`} foot="Destek ekibi işi ilk ele alana kadar" />
         <StatTile i={2} label="Çözüm Süresi" value={res === null ? "Açık" : dur(res * 24)} foot={res === null ? `Şu an: ${STATUS_INFO[status].tr}` : "Açılıştan tamamlanmaya kadar"} />
         <StatTile i={3} label="Toplam Bekleme" value={dur(waitHours)} foot={`Sürenin ${pct(totalHours ? waitHours / totalHours : 0)}’i beklemede geçti`} />
-        <StatTile i={4} label="Tahmini İş Süresi" value={`${num(ticket.effortDays)} gün`} foot="Tahmini iş günü" />
+        <StatTile i={4} label="Tahmini İş Süresi" value={`${num(ticket.effortDays)} gün`} foot="Tahmini adam/gün" />
       </div>
 
       {edge && (

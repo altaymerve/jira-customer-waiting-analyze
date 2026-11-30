@@ -7,7 +7,7 @@ import { dur } from "@/lib/format";
 import { ALL_STATUSES, CUSTOMER_DESK, DEV_BOARD, STATUS_INFO } from "@/lib/statuses";
 import type { StatusName } from "@/lib/types";
 
-export const metadata = { title: "Statüler · Talep Akış Analizi" };
+export const metadata = { title: "Statüler" };
 
 /** Her durumu kimin yürüttüğü / takip ettiği (README ve docs/analiz.md ile aynı eşleştirme). */
 const OWNER: Partial<Record<StatusName, string>> = {
@@ -54,8 +54,8 @@ const PRACTICES = [
   "Bekleme statüleri çalışma statülerinden ayrı kalsın; yoksa bekleme süresi ölçülemez ve ekibin hızı müşterinin yavaşlığıyla karışır.",
   "Statüye girerken zaman damgası otomatik tutulur; el ile geçiş yoksa süre analizi güvenilir olur. Bu araç tam olarak bu geçiş kayıtlarını kullanır.",
   "Müşteri statülerinden çıkış kuralı (14 gün, hatırlatma günleri) bir yerde yazılı olsun ve otomasyonla uygulansın.",
-  "“Ek geliştirme mi?” kararı için yazılı bir büyüklük eşiği (kaç iş günü) belirlensin; bugün her seferinde tahminle karar veriliyor.",
-  "Sprint toplantısına giren her iş: bir cümlelik özet, modül, müşteri ve tahmini iş süresi (iş günü) ile gelsin.",
+  "“Ek geliştirme mi?” kararı için yazılı bir büyüklük eşiği (kaç adam/gün) belirlensin; bugün her seferinde tahminle karar veriliyor.",
+  "Sprint toplantısına giren her iş: bir cümlelik özet, modül, müşteri ve tahmini iş süresi (adam/gün) ile gelsin.",
 ];
 
 function Flow({ items, caption }: { items: { name: string; desc: string }[]; caption: string }) {
@@ -78,7 +78,7 @@ function Flow({ items, caption }: { items: { name: string; desc: string }[]; cap
 }
 
 export default function StatusPage() {
-  // Tipik kalış: bu durumda bir ziyaretin ortanca süresi (gerçek geçiş kayıtlarından)
+  // Tipik kalış: bu durumda bir ziyaretin tipik süresi (gerçek geçiş kayıtlarından)
   const median = new Map(statusStats(dataset.tickets, dataset.nowMs).map((r) => [r.status, r.medianHours]));
   const phases: JourneyPhase[] = PHASES.map((ph) => ({
     title: ph.title,

@@ -9,11 +9,11 @@ export interface Unplaced { ticket: Ticket; suggestion: Ranked }
 export interface SprintPlan {
   placed: Placed[];
   unplaced: Unplaced[];
-  /** Kişinin plan öncesi açık iş yükü (iş günü) */
+  /** Kişinin plan öncesi açık iş yükü (adam/gün) */
   loads: Record<string, number>;
   /** Kişinin plan sonrası toplam yükü: mevcut yük + yerleşen işler. Sığmayan iş yük eklemez. */
   used: Record<string, number>;
-  /** Tüm adayların toplam eforu (sığmayanlar dâhil) */
+  /** Tüm adayların toplam eforu (sığmayanlar dahil) */
   plannedEffort: number;
   placedEffort: number;
   unplacedEffort: number;

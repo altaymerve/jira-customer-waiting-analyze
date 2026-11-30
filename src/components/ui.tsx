@@ -243,9 +243,9 @@ export function StatTile({
 }
 
 /**
- * Çentikli ölçer (dev-starter meter, ticks): her çentik 1 birimdir (1 iş günü ya da 1 iş).
- * Koyu parça mevcut yük, renkli parça bu taslakla eklenenler. Kapasiteyi aşan çentikler kritik renkle çıkar,
- * böylece "kaç birim fazla" tek bakışta sayılır. 40'tan fazla çentik çizilmez (okunmaz hale gelir).
+ * Kutucuklu ölçer (dev-starter meter, ticks): her kutucuk 1 birimdir (1 adam/gün ya da 1 iş).
+ * Koyu parça mevcut yük, renkli parça bu taslakla eklenenler. Kapasiteyi aşan kutucuklar kritik renkle çıkar,
+ * böylece "kaç birim fazla" tek bakışta sayılır. 40'tan fazla kutucuk çizilmez (okunmaz hale gelir).
  */
 export function TickMeter({
   capacity, base, added = 0, label, valueText,
@@ -264,7 +264,7 @@ export function TickMeter({
       className="flex h-2.5 gap-[2px]"
     >
       {Array.from({ length: cells }, (_, k) => {
-        const beyond = k >= capacity - 1e-9; // kapasitenin dışındaki çentik
+        const beyond = k >= capacity - 1e-9; // kapasitenin dışındaki kutucuk
         return (
           <span key={k} className="relative flex-1 overflow-hidden rounded-[2px] bg-sunken">
             <span
@@ -442,7 +442,7 @@ export function EmptyState({
 }
 
 /**
- * Süzgeç çipi (dev-starter chip → FilterChip): aç/kapa bir buton (aria-pressed). Seçiliyken zemin primary-wash ve solda ✓
+ * Filtre çipi (dev-starter chip → FilterChip): aç/kapa bir buton (aria-pressed). Seçiliyken zemin primary-wash ve solda ✓
  * belirir (renk tek işaret değil); seçili değilken beyaz, yükseltilmiş çip. Dokunmatikte 44, farede 32 piksel.
  */
 export function FilterChip({

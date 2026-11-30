@@ -12,7 +12,7 @@ export interface JourneyStep {
   note: string;
   /** Kim yürütüyor / kim takip ediyor */
   owner: string;
-  /** Genelde kalış süresi (ortanca), biçimlenmiş; yoksa null */
+  /** Genelde kalış süresi (tipik), biçimlenmiş; yoksa null */
   typical: string | null;
   /** Yalnızca büyük (ücret teklifi gereken) işte görülen adım */
   optional?: boolean;

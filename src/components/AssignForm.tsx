@@ -12,6 +12,7 @@ import { METRICS, similarJobStats, speedScore } from "@/lib/similarStats";
 import { CUSTOMERS, MODULES, PRIORITIES, type Customer, type ModuleName, type Person, type Priority } from "@/lib/types";
 import { Icon } from "./Icon";
 import { Avatar, BannerAlert, Badge, EmptyState, Panel, Ring, Segmented, TickMeter } from "./ui";
+import { SelectField } from "./ds/select";
 
 const field =
   "w-full min-h-11 rounded-md border border-line-strong bg-surface px-3.5 py-2.5 text-[15px] text-strong placeholder:text-muted focus:border-primary";
@@ -35,7 +36,7 @@ export function AssignForm({
   defaultCapacity: number;
   /** Analist başına günde kapanan iş (λ) */
   lambdaPerDay: number;
-  /** İşlerin analist durumlarında geçirdiği ortanca gün (W) */
+  /** İşlerin analist durumlarında geçirdiği tipik gün (W) */
   medianDays: number;
   /** "Şimdi" (sahte verinin sabit zamanı) */
   nowMs: number;
@@ -97,10 +98,7 @@ export function AssignForm({
             <textarea id="summary" rows={4} value={summary} onChange={(e) => setSummary(e.target.value)} className={`${field} resize-y leading-snug`} />
           </div>
           <div>
-            <label htmlFor="module" className={label}>Modül</label>
-            <select id="module" value={module} onChange={(e) => setModule(e.target.value as ModuleName)} className={field}>
-              {MODULES.map((m) => <option key={m}>{m}</option>)}
-            </select>
+            <SelectField label="Modül" options={MODULES} value={module} onChange={(v) => setModule(v as ModuleName)} />
           </div>
           <div>
             <span className={label}>Öncelik</span>
@@ -108,20 +106,17 @@ export function AssignForm({
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label htmlFor="cust" className={label}>Müşteri</label>
-              <select id="cust" value={customer} onChange={(e) => setCustomer(e.target.value as Customer)} className={field}>
-                {CUSTOMERS.map((c) => <option key={c}>{c}</option>)}
-              </select>
+              <SelectField label="Müşteri" options={CUSTOMERS} value={customer} onChange={(v) => setCustomer(v as Customer)} />
             </div>
             <div>
-              <label htmlFor="effort" className={label}>Tahmini iş süresi (iş günü)</label>
+              <label htmlFor="effort" className={label}>Tahmini iş süresi (adam/gün)</label>
               <input id="effort" type="number" min={0.5} max={30} step={0.5} value={effort}
                 onChange={(e) => setEffort(Math.max(0.5, Number(e.target.value) || 0.5))} className={`${field} tabular-nums`} />
             </div>
           </div>
           {estimate !== null && (
             <p className="-mt-2 text-[13px] text-muted">
-              Benzer 5 işin ortancası: <span className="text-body">{num(estimate)} gün</span>
+              Benzer 5 işin tipik süresi: <span className="text-body">{num(estimate)} gün</span>
               {estimate !== effort && (
                 <button type="button" onClick={() => setEffort(estimate)} className="ml-2 min-h-8 font-medium text-primary-ink underline underline-offset-2 pointer-coarse:min-h-11">
                   Bunu Kullan
@@ -183,7 +178,7 @@ export function AssignForm({
               )}
             </div>
             <p className="mt-2 text-[12px] leading-snug text-muted">
-              Varsayılan {num(defaultCapacity)} iş: geçmişte bir analist günde ortalama {num(lambdaPerDay, 2)} iş bitirmiş ve her iş analistte ortanca {num(medianDays)} gün kalmış; bu yüzden aynı anda yaklaşık {num(defaultCapacity)} iş taşıması beklenir. “Şu an üzerinde” sayısı, analistin bitirmediği işlerdir (müşteri yanıtı bekleyenler dâhil). Sayfa yenilenince varsayılana döner.
+              Varsayılan {num(defaultCapacity)} iş: geçmişte bir analist günde ortalama {num(lambdaPerDay, 2)} iş bitirmiş ve her iş analistte tipik {num(medianDays)} gün kalmış; bu yüzden aynı anda yaklaşık {num(defaultCapacity)} iş taşıması beklenir. “Şu an üzerinde” sayısı, analistin bitirmediği işlerdir (müşteri yanıtı bekleyenler dahil). Sayfa yenilenince varsayılana döner.
             </p>
             {capNote && <p className="mt-1.5 text-[12px] font-medium text-body">{capNote}</p>}
           </div>
@@ -193,7 +188,7 @@ export function AssignForm({
         <Panel
           i={3}
           title="Benzer İşler Ne Kadar Sürdü?"
-          note={`Bu talebe en çok benzeyen ${similar.jobs.length} tamamlanmış işin ortanca süreleri.`}
+          note={`Bu talebe en çok benzeyen ${similar.jobs.length} tamamlanmış işin tipik süreleri.`}
         >
           {similar.jobs.length === 0 ? (
             <EmptyState title="Benzer tamamlanmış iş bulunamadı">Süre tahmini için geçmiş gerekir.</EmptyState>
@@ -215,7 +210,7 @@ export function AssignForm({
                     <Link href={`/talep/${j.item.key}`} className="font-mono text-primary-ink underline-offset-2 hover:underline">{j.item.key}</Link> {pct(j.total)}
                   </span>
                 ))}
-                . Hız puanı: kişinin kendi benzer işlerindeki analiz süresinin bu ortancayla kıyası (50 = aynı hız, yüksek = daha hızlı).
+                . Hız puanı: kişinin kendi benzer işlerindeki analiz süresinin bu tipik süreyle kıyası (50 = aynı hız, yüksek = daha hızlı).
               </p>
             </>
           )}

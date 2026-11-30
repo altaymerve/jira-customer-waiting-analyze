@@ -1,0 +1,42 @@
+@AGENTS.md
+
+# Talep Akış: MDM Jira analiz paneli
+
+Sahte (sentetik) Jira verisiyle çalışan Türkçe bir analiz ve atama aracı: bekleme süreleri, analist atama önerisi, otomatik atama havuzu, yük dağıtma, sprint panosu (sürükle-bırak), müşteri hatırlatmaları. Next.js 16 (App Router, Cache Components) + React 19 + Tailwind 4 + Vitest. İş kuralları ve gerekçeler: `docs/analiz.md`, kullanım ve sınırlar: `README.md`.
+
+## Komutlar
+
+| Ne | Komut |
+|---|---|
+| Geliştirme sunucusu | `npm run dev` (zaten açıksa tekrar başlatma) |
+| Test / tür / lint | `npm test` · `npm run typecheck` · `npm run lint` (üçü de temiz olmadan iş bitmiş sayılmaz) |
+| Ekran görüntüsü | `node scripts/screenshot.mjs sprint 1440 3000 koyu` (bkz. skill: `gorsel-inceleme`) |
+| Sürükle-bırak testi | `node scripts/dnd-test.mjs` |
+
+## Yapı
+
+- `src/lib/`: saf mantık ve veri (`assign`, `capacity`, `autoassign`, `rebalance`, `sprint`, `durations`, `teamView`, ...). **Mantık burada ve testli** (`lib.test.ts`); sayfalar yalnızca gösterir.
+- `src/app/<sayfa>/page.tsx`: sunucu bileşeni; veriyi hazırlar, istemci bileşenine verir. `metadata = { title: "Sayfa Adı" }` şablonla "Sayfa Adı · Talep Akış" olur.
+- `src/components/ui.tsx`: projenin ortak arayüz parçaları (PageHead, Panel, StatTile, MiniStat, StatusTag, Badge, BannerAlert, EmptyState, FilterChip, TickMeter, BarList, Glossary...). **Yeni parçadan önce burada var mı bak.**
+- `src/components/ds/`: dev-starter (MIT) bileşenleri: `Select`/`SelectField`, `Meter`, `Progress`, `AvatarGroup`, `KanbanBoard`, `AreaChart`/`LineChart`, `Button`. Sprint panosu sürükle-bırakı kendi kart tasarımımızla `SprintBoard.tsx`te; `KanbanBoard` şeritsiz tek pano içindir. Bildirim: `THIRD_PARTY_NOTICES.md`.
+- `src/app/globals.css`: tüm token'lar (iki katman: sistem + palet) ve animasyonlar.
+- Logo üç yerde aynı geometridir: `src/components/Icon.tsx` (`BrandMark`), `src/app/icon.svg`, `src/lib/brand-art.tsx`. Birini değiştirirsen üçünü de değiştir, `favicon.ico`yu `icon.svg`den yeniden üret.
+
+## Kurallar (ihlal etme)
+
+1. **Türkçe, herkesin kullandığı sözcüklerle.** Kullanıcı arayüzünde, belgede ve hata iletisinde yaygın olmayan terim kullanma. Bu projede sabit karşılıklar: **adam/gün** (iş günü değil), **tipik süre** (ortanca/medyan değil), **filtre** (süzgeç değil), **kutucuk** (çentik değil), **Veri tarihi** (anlık görünüm değil). Ayrıntı: skill `sade-turkce`.
+2. **Mantık UI'a gömülmez.** Hesap `src/lib`de, testle; yeni kural için önce test yaz.
+3. **Görsel dil:** gri kuyu (`rounded-xl bg-surface p-2`) içinde beyaz yükseltilmiş kart (`rounded-lg bg-overlay shadow-raised`); kartın tek kenarına renkli şerit yok; **renk tek başına anlam taşımaz** (renk + yazı/şekil). Hex renk yazma, token kullan. Ayrıntı: skill `arayuz-dili`.
+4. **Hiçbir genişlikte kesilen veri olmasın.** Uzun metin: sar (`line-clamp` + `title` ipucu) ya da alt satıra indir; yatay kaydırma yok. Telefonda (`pointer-coarse:`) denetimler en az 44 piksel.
+5. **Seçim kutusu için `SelectField`** (`ds/select`), yerel `<select>` değil. Boş değer ("Tümü") `""` ile verilir; sarmalayıcı içeride işaretler.
+6. **Sayfa eklerken** skill `yeni-sayfa` adımlarını izle (menü, ⌘K arama, sözlük, başlık, test, README).
+7. **Hareket:** sayfa girişi (`template.tsx`), geçiş çubuğu (`NavProgress`), kart bırakma animasyonu hazır; yeni animasyon `prefers-reduced-motion` altında kapanmalı (globals.css'te genel kural var, süre için `--ease-brand` kullan).
+8. **Sahte veri uyarısı** (kenar çubuğu ve `Veri tarihi`) kalmalı: sonuçlar gerçek bulgu değildir.
+
+## Çalışma biçimi
+
+- Büyük değişiklikte önce plan sun, onay al. Küçük düzeltmeyi doğrudan yap.
+- **Commit, birleştirme (merge) ve push yalnızca kullanıcı isteyince.** İstenince: dal temizse testleri çalıştır, `main`'e al, `main`de tekrar kontrol et, sonra pushla; birleşmiş dalı sil.
+- Görsel iş bittiğinde ekranı gerçekten aç (skill `gorsel-inceleme`); neyin gözle doğrulanmadığını açıkça söyle.
+- Windows + Git Bash: yol başındaki `/` bozulur (`/ekip` → `C:/.../ekip`); betiklere sayfa adını `/` olmadan ver. Çok satırlı kodu heredoc yerine dosyaya yazarak çalıştır. Dosyalarda CRLF olabilir; toplu düzenleyen betik önce `\r\n`yi normalleştirmeli ve sonunda geri koymalı.
+- Next.js 16'nın dokümanı `node_modules/next/dist/docs/` altındadır; bildiğini varsayma, yeni API'den önce oradan oku.

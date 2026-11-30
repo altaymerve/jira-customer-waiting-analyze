@@ -1,6 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Manrope } from "next/font/google";
 import { CommandPalette } from "@/components/CommandPalette";
+import { MotionProvider } from "@/components/MotionProvider";
+import { NavProgress } from "@/components/NavProgress";
 import { Brand, MobileNav, SidebarNav, ThemeControls } from "@/components/Shell";
 import { currentStatus } from "@/lib/analytics";
 import { dataset } from "@/lib/data";
@@ -21,9 +23,24 @@ const mono = IBM_Plex_Mono({
   weight: ["400", "500"],
 });
 
+const DESCRIPTION = "Jira taleplerinde bekleme süresi, atama önerisi, sprint panosu ve müşteri hatırlatmaları. Sahte (sentetik) veriyle çalışır.";
+
+// Paylaşım önizlemesi (og:image, twitter:image) `opengraph-image.tsx` ve `twitter-image.tsx` dosyalarından eklenir.
+// Yayına alınınca NEXT_PUBLIC_SITE_URL ayarlanmalı; yoksa önizleme görselinin adresi yerel adrese bakar.
 export const metadata: Metadata = {
-  title: "Talep Akış Analizi",
-  description: "Jira taleplerinde bekleme süresi, atama önerisi ve müşteri hatırlatmaları. Sahte (sentetik) veriyle çalışır.",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  title: { default: "Talep Akış Analizi", template: "%s · Talep Akış" },
+  description: DESCRIPTION,
+  applicationName: "Talep Akış",
+  openGraph: {
+    type: "website", locale: "tr_TR", siteName: "Talep Akış Analizi",
+    title: "Talepler nerede bekliyor?", description: DESCRIPTION,
+  },
+  twitter: { card: "summary_large_image", title: "Talepler nerede bekliyor?", description: DESCRIPTION },
+};
+
+export const viewport: Viewport = {
+  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#ffffff" }, { media: "(prefers-color-scheme: dark)", color: "#0c0c0d" }],
 };
 
 /** İlk çizimden önce tema/palet öznitelikleri uygulanır: yanıp sönme olmaz. */
@@ -42,6 +59,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="min-h-screen">
+        <MotionProvider>
+        <NavProgress />
         <div className="app-glow" aria-hidden />
         <div className="relative z-10 mx-auto flex min-h-screen max-w-[1480px]">
           <aside className="sticky top-0 hidden h-screen w-[260px] shrink-0 flex-col justify-between border-r border-line px-4 py-6 lg:flex">
@@ -53,7 +72,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </div>
             <div className="panel-sunken px-3.5 py-3 text-[12.5px] leading-snug text-muted">
               <span className="mb-1 block font-medium text-body">Sahte Veri</span>
-              Kayıtlar örnek veridir; aracın nasıl çalıştığını gösterir, gerçek bir bulgu değildir. Anlık görünüm: {fmtDate(NOW_MS)} 2026.
+              Kayıtlar örnek veridir; aracın nasıl çalıştığını gösterir, gerçek bir bulgu değildir. Veri tarihi: {fmtDate(NOW_MS)} 2026.
             </div>
           </aside>
 
@@ -77,6 +96,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <main className="mx-auto w-full max-w-[1120px] flex-1 px-4 pb-24 pt-10 sm:px-8 lg:px-12">{children}</main>
           </div>
         </div>
+        </MotionProvider>
       </body>
     </html>
   );
