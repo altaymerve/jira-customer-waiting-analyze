@@ -24,14 +24,15 @@ Sahte (sentetik) Jira verisiyle çalışan Türkçe bir analiz ve atama aracı: 
 
 ## Kurallar (ihlal etme)
 
-1. **Türkçe, herkesin kullandığı sözcüklerle.** Kullanıcı arayüzünde, belgede ve hata iletisinde yaygın olmayan terim kullanma. Bu projede sabit karşılıklar: **adam/gün** (iş günü değil), **tipik süre** (ortanca/medyan değil), **filtre** (süzgeç değil), **kutucuk** (çentik değil), **Veri tarihi** (anlık görünüm değil). Ayrıntı: skill `sade-turkce`.
-2. **Mantık UI'a gömülmez.** Hesap `src/lib`de, testle; yeni kural için önce test yaz.
-3. **Görsel dil:** gri kuyu (`rounded-xl bg-surface p-2`) içinde beyaz yükseltilmiş kart (`rounded-lg bg-overlay shadow-raised`); kartın tek kenarına renkli şerit yok; **renk tek başına anlam taşımaz** (renk + yazı/şekil). Hex renk yazma, token kullan. Ayrıntı: skill `arayuz-dili`.
-4. **Hiçbir genişlikte kesilen veri olmasın.** Uzun metin: sar (`line-clamp` + `title` ipucu) ya da alt satıra indir; yatay kaydırma yok. Telefonda (`pointer-coarse:`) denetimler en az 44 piksel.
-5. **Seçim kutusu için `SelectField`** (`ds/select`), yerel `<select>` değil. Boş değer ("Tümü") `""` ile verilir; sarmalayıcı içeride işaretler.
-6. **Sayfa eklerken** skill `yeni-sayfa` adımlarını izle (menü, ⌘K arama, sözlük, başlık, test, README).
-7. **Hareket:** sayfa girişi (`template.tsx`), geçiş çubuğu (`NavProgress`), kart bırakma animasyonu hazır; yeni animasyon `prefers-reduced-motion` altında kapanmalı (globals.css'te genel kural var, süre için `--ease-brand` kullan).
-8. **Sahte veri uyarısı** (kenar çubuğu ve `Veri tarihi`) kalmalı: sonuçlar gerçek bulgu değildir.
+1. **Başlık, alt başlık, düğme ve boş durum başlığı Title Case** ("Filtreleri Temizle", "Bu Filtreye Uyan İş Yok"); açıklama ve uyarı gövdesi cümle düzeninde. Ayrıntı: skill `sade-turkce`.
+2. **Türkçe, herkesin kullandığı sözcüklerle.** Kullanıcı arayüzünde, belgede ve hata iletisinde yaygın olmayan terim kullanma. Bu projede sabit karşılıklar: **adam/gün** (iş günü değil), **tipik süre** (ortanca/medyan değil), **filtre** (süzgeç değil), **kutucuk** (çentik değil), **Veri tarihi** (anlık görünüm değil). Ayrıntı: skill `sade-turkce`.
+3. **Mantık UI'a gömülmez.** Hesap `src/lib`de, testle; yeni kural için önce test yaz.
+4. **Görsel dil:** gri kuyu (`rounded-xl bg-surface p-2`) içinde beyaz yükseltilmiş kart (`rounded-lg bg-overlay shadow-raised`); kartın tek kenarına renkli şerit yok; **renk tek başına anlam taşımaz** (renk + yazı/şekil). Hex renk yazma, token kullan. Ayrıntı: skill `arayuz-dili`.
+5. **Hiçbir genişlikte kesilen veri olmasın.** Uzun metin: sar (`line-clamp` + `title` ipucu) ya da alt satıra indir; yatay kaydırma yok. Telefonda (`pointer-coarse:`) denetimler en az 44 piksel.
+6. **Seçim kutusu için `SelectField`** (`ds/select`), yerel `<select>` değil. Boş değer ("Tümü") `""` ile verilir; sarmalayıcı içeride işaretler.
+7. **Sayfa eklerken** skill `yeni-sayfa` adımlarını izle (menü, ⌘K arama, sözlük, başlık, test, README).
+8. **Hareket:** sayfa girişi (`template.tsx`), geçiş çubuğu (`NavProgress`), kart bırakma animasyonu hazır; yeni animasyon `prefers-reduced-motion` altında kapanmalı (globals.css'te genel kural var, süre için `--ease-brand` kullan).
+9. **Sahte veri uyarısı** (kenar çubuğu ve `Veri tarihi`) kalmalı: sonuçlar gerçek bulgu değildir.
 
 ## Çalışma biçimi
 

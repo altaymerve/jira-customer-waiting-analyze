@@ -2,13 +2,18 @@
 
 import Link from "next/link";
 import { useMemo, useState, type CSSProperties, type DragEvent } from "react";
-import { GripVertical } from "lucide-react";
+import { GripVertical, Info, PanelRight, TriangleAlert } from "lucide-react";
+import { cardWarnings, checkMove, type LaneLoad } from "@/lib/boardWarnings";
 import { num } from "@/lib/format";
 import { PRIORITIES, type Priority } from "@/lib/types";
 import { Icon } from "./Icon";
 import { Avatar, Badge, EmptyState, Segmented, StatusTag, TickMeter } from "./ui";
 import { SelectField } from "./ds/select";
 import { Button } from "./ds/button";
+import { Dialog } from "./ds/dialog";
+import { Sheet } from "./ds/sheet";
+import { toast } from "./ds/toast";
+import { Tooltip } from "./ds/tooltip";
 import { cn } from "@/lib/utils";
 
 export type ColId = "backlog" | "gelistirme" | "teste-hazir" | "testte" | "musteri";
@@ -97,7 +102,9 @@ export function SprintBoard({ cards, lanes }: { cards: BoardCard[]; lanes: Board
   const [dragKey, setDragKey] = useState<string | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   const [lastMoved, setLastMoved] = useState<string | null>(null);
-  const [note, setNote] = useState("");
+  const [detail, setDetail] = useState<string | null>(null);
+  const [confirmMove, setConfirmMove] = useState<{ key: string; lane: string; column: ColId; after: number; capacity: number } | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
   const [prio, setPrio] = useState<Priority | "">("");
   const [mod, setMod] = useState("");
   const [person, setPerson] = useState("");
@@ -114,10 +121,19 @@ export function SprintBoard({ cards, lanes }: { cards: BoardCard[]; lanes: Board
   const shown = effective.filter((c) => (!prio || c.priority === prio) && (!mod || c.module === mod) && (!person || c.lane === person));
   const changes = Object.keys(over).length;
 
-  /** Kartı şeride + sütuna taşır; ilk haline dönerse değişiklik kaydı silinir (sayaç doğru kalır). */
-  const move = (key: string, lane: string, column: ColId) => {
+  const colLabel = (c: ColId) => BOARD_COLUMNS[COL_INDEX[c]].label;
+  /** Bir geliştiricinin yükü (kapasite aşımı kontrolü ve uyarılar için); sığmayan şeridin kapasitesi yoktur. */
+  const loadOf = (laneName: string): LaneLoad | undefined => {
+    const info = lanes.find((l) => l.name === laneName);
+    return info ? { fullName: info.fullName, capacity: info.capacity, load: info.load, added: added(laneName) } : undefined;
+  };
+
+  /** Kartı şeride + sütuna yerleştirir; ilk haline dönerse değişiklik kaydı silinir (sayaç doğru kalır). Sonucu toast söyler, Geri Al'ı vardır. */
+  const place = (key: string, lane: string, column: ColId) => {
     const orig = cards.find((c) => c.key === key);
-    if (!orig) return;
+    const cur = effective.find((c) => c.key === key);
+    if (!orig || !cur || (cur.lane === lane && cur.column === column)) return;
+    const prev = over[key];
     setOver((o) => {
       const n = { ...o };
       const next: Patch = {};
@@ -127,7 +143,32 @@ export function SprintBoard({ cards, lanes }: { cards: BoardCard[]; lanes: Board
       return n;
     });
     setLastMoved(key);
-    setNote(`${key}, ${lane === LANE_NONE ? "sığmayanlara" : lane} şeridinde ${BOARD_COLUMNS[COL_INDEX[column]].label} durumuna taşındı`);
+    const what = [
+      cur.lane !== lane ? `${full(cur.lane)} → ${full(lane)}` : null,
+      cur.column !== column ? `${colLabel(cur.column)} → ${colLabel(column)}` : null,
+    ].filter(Boolean).join(" · ");
+    toast.undo(`${key} Taşındı`, () => {
+      setOver((o) => { const n = { ...o }; if (prev) n[key] = prev; else delete n[key]; return n; });
+      setLastMoved(key);
+    }, { description: what });
+  };
+
+  /** Taşıma: kapasiteyi aşacaksa önce onay penceresi, değilse doğrudan yerleştirir. */
+  const move = (key: string, lane: string, column: ColId) => {
+    const cur = effective.find((c) => c.key === key);
+    if (!cur) return;
+    const chk = checkMove({ sameLane: cur.lane === lane, effort: cur.effort, target: loadOf(lane) });
+    if (chk.needsConfirm) setConfirmMove({ key, lane, column, after: chk.after, capacity: chk.capacity });
+    else place(key, lane, column);
+  };
+
+  /** Tüm değişiklikleri geri alır; toast'taki Geri Al hepsini geri getirir. */
+  const resetAll = () => {
+    const snapshot = over;
+    const n = Object.keys(snapshot).length;
+    setOver({});
+    setConfirmReset(false);
+    toast.undo("Değişiklikler Sıfırlandı", () => setOver(snapshot), { description: `${n} kart özgün yerine döndü.` });
   };
 
   /** Bırakma hedefi: bir şerit × sütun hücresi. */
@@ -164,8 +205,12 @@ export function SprintBoard({ cards, lanes }: { cards: BoardCard[]; lanes: Board
   const card = (c: (typeof effective)[number]) => (
     <li
       key={c.key}
-      title={`${c.summary}\n${c.module} · ${c.customer}`}
       draggable
+      onClick={(e) => {
+        // Bağlantı, düğme ve seçim kutuları kendi işini yapar; kartın boş yerine tıklayınca ayrıntı açılır.
+        if ((e.target as HTMLElement).closest("a,button,summary,details,input,[role=combobox],[role=listbox]")) return;
+        setDetail(c.key);
+      }}
       onDragStart={(e) => {
         e.dataTransfer.setData("text/plain", c.key);
         e.dataTransfer.effectAllowed = "move";
@@ -185,7 +230,21 @@ export function SprintBoard({ cards, lanes }: { cards: BoardCard[]; lanes: Board
           <GripVertical aria-hidden className="-ml-1 size-3.5 shrink-0 text-muted/70" strokeWidth={1.75} />
           <Link href={`/talep/${c.key}`} className="shrink-0 whitespace-nowrap font-mono text-micro text-primary-ink underline-offset-2 hover:underline">{c.key}</Link>
         </span>
-        {c.waitedHours >= 168 ? <Badge tone="warn">{c.waitedLabel}</Badge> : <span className="text-micro tabular-nums text-muted">{c.waitedLabel}</span>}
+        <span className="flex shrink-0 items-center gap-1">
+          <Tooltip label={`Bu durumda geçen süre: ${c.waitedLabel}`}>
+            <span tabIndex={0} className="inline-flex rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              {c.waitedHours >= 168 ? <Badge tone="warn">{c.waitedLabel}</Badge> : <span className="text-micro tabular-nums text-muted">{c.waitedLabel}</span>}
+            </span>
+          </Tooltip>
+          <Tooltip label="Ayrıntıyı Aç">
+            <button
+              type="button" onClick={() => setDetail(c.key)} aria-label={`${c.key} ayrıntısını aç`}
+              className="inline-grid size-6 place-items-center rounded-md text-muted hover:bg-raised hover:text-strong pointer-coarse:size-9"
+            >
+              <PanelRight aria-hidden className="size-3.5" strokeWidth={1.75} />
+            </button>
+          </Tooltip>
+        </span>
       </div>
       <p title={c.summary} className="mt-1 line-clamp-3 text-small font-medium leading-snug text-strong">{c.summary}</p>
       <div className="mt-2 flex flex-wrap items-center gap-1">
@@ -246,7 +305,7 @@ export function SprintBoard({ cards, lanes }: { cards: BoardCard[]; lanes: Board
           {changes > 0 && (
             <>
               <span className="text-small text-strong">{changes} değişiklik (kalıcı değil)</span>
-              <Button variant="secondary" size="sm" onClick={() => setOver({})} className="pointer-coarse:h-11">Sıfırla</Button>
+              <Button variant="secondary" size="sm" onClick={() => setConfirmReset(true)} className="pointer-coarse:h-11">Sıfırla</Button>
             </>
           )}
         </div>
@@ -255,10 +314,9 @@ export function SprintBoard({ cards, lanes }: { cards: BoardCard[]; lanes: Board
       {view === "Pano" && shown.length > 0 && (
         <p className="mb-2 text-small text-muted">Kartı tutup başka bir sütuna ya da geliştiriciye bırakın; telefonda ve klavyede kartın Yönet menüsünü kullanın.</p>
       )}
-      <p className="sr-only" role="status" aria-live="polite">{note}</p>
 
       {shown.length === 0 ? (
-        <EmptyState icon="board" title="Bu filtreye uyan iş yok">Filtreleri temizleyip tekrar dene.</EmptyState>
+        <EmptyState icon="board" title="Bu Filtreye Uyan İş Yok">Filtreleri temizleyip tekrar dene.</EmptyState>
       ) : view === "Pano" ? (
         <div style={{ ["--cols" as string]: cols } as CSSProperties}>
           {/* Geniş ekranda sütun başlıkları sayfa kayarken üstte sabit kalır (Jira gibi) */}
@@ -338,7 +396,11 @@ export function SprintBoard({ cards, lanes }: { cards: BoardCard[]; lanes: Board
               return (
                 <li
                   key={c.key}
-                  className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-lg bg-overlay px-3 py-2 shadow-raised lg:grid-cols-[76px_minmax(0,1fr)_150px_84px_72px_160px_80px]"
+                  onClick={(e) => {
+                    if ((e.target as HTMLElement).closest("a,button")) return;
+                    setDetail(c.key);
+                  }}
+                  className="grid cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-lg bg-overlay px-3 py-2 shadow-raised hover:bg-surface lg:grid-cols-[76px_minmax(0,1fr)_150px_84px_72px_160px_80px]"
                 >
                   <Link href={`/talep/${c.key}`} className="font-mono text-micro text-primary-ink underline-offset-2 hover:underline">{c.key}</Link>
                   <span className="truncate text-small font-medium text-strong" title={`${c.summary} · ${c.module} · ${c.customer}`}>{c.summary}</span>
@@ -358,6 +420,118 @@ export function SprintBoard({ cards, lanes }: { cards: BoardCard[]; lanes: Board
           </ul>
         </div>
       )}
+
+      {/* Ayrıntı yan paneli: kartın uyarıları, durum ve geliştirici değiştirme, bilgiler */}
+      {(() => {
+        const d = detail ? effective.find((c) => c.key === detail) : undefined;
+        const orig = detail ? cards.find((c) => c.key === detail) : undefined;
+        if (!d || !orig) return <Sheet open={false} onOpenChange={() => setDetail(null)} title="" />;
+        const col = BOARD_COLUMNS[COL_INDEX[d.column]];
+        // Yalnızca değişen kısım yazılır: aynı kişide durum, aynı durumda kişi, ikisi de değiştiyse ikisi.
+        const where = (lane: string, column: ColId) => (orig.lane === d.lane ? colLabel(column) : orig.column === d.column ? full(lane) : `${full(lane)} · ${colLabel(column)}`);
+        const moved = over[d.key] ? { from: where(orig.lane, orig.column), to: where(d.lane, d.column) } : undefined;
+        const warns = cardWarnings({
+          key: d.key, unplaced: d.lane === LANE_NONE, suggestion: d.suggestion ? full(d.suggestion) : null,
+          waitedHours: d.waitedHours, awaitingCustomer: d.column === "musteri", lane: loadOf(d.lane), moved,
+        });
+        const fact = (k: string, v: React.ReactNode) => (
+          <div className="flex items-baseline justify-between gap-4 py-1.5">
+            <dt className="text-small text-muted">{k}</dt>
+            <dd className="min-w-0 text-right text-small font-medium text-strong">{v}</dd>
+          </div>
+        );
+        return (
+          <Sheet
+            open
+            side="right"
+            size="md"
+            onOpenChange={(o) => { if (!o) setDetail(null); }}
+            title={<span className="font-mono">{d.key}</span>}
+            description={d.summary}
+            status={<StatusTag label={col.label} sub={col.sub} color={col.color} />}
+            footerStart={moved ? (
+              <Button variant="ghost" size="sm" onClick={() => place(d.key, orig.lane, orig.column)}>Eski Yerine Al</Button>
+            ) : undefined}
+            footer={(
+              <Link href={`/talep/${d.key}`} className="inline-flex h-9 items-center rounded-md bg-overlay px-3.5 text-small font-semibold text-strong shadow-sm hover:shadow-md">
+                Talep Sayfasına Git
+              </Link>
+            )}
+          >
+            <div className="space-y-6">
+              <section aria-label="Uyarılar">
+                <h3 className="mb-2 text-small font-semibold text-strong">Uyarılar</h3>
+                {warns.length === 0 ? (
+                  <p className="text-small text-muted">Bu kart için uyarı yok.</p>
+                ) : (
+                  <ul className="space-y-2">
+                    {warns.map((w) => (
+                      <li key={w.id} className="flex gap-2.5 rounded-lg bg-surface p-2.5 text-small leading-snug text-body">
+                        {w.tone === "info"
+                          ? <Info aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" strokeWidth={1.75} />
+                          : <TriangleAlert aria-hidden className={cn("mt-0.5 size-4 shrink-0", w.tone === "critical" ? "text-danger" : "text-warning")} strokeWidth={1.75} />}
+                        <span>{w.text}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+
+              <section aria-label="Taşı" className="space-y-3">
+                <h3 className="text-small font-semibold text-strong">Taşı</h3>
+                {d.lane !== LANE_NONE && (
+                  <SelectField label="Durum" value={d.column} onChange={(v) => move(d.key, d.lane, v as ColId)} options={BOARD_COLUMNS.map((x) => ({ value: x.id, label: `${x.label} · ${x.sub}` }))} />
+                )}
+                <SelectField label="Geliştirici" value={d.lane} onChange={(v) => move(d.key, v, d.column)} options={laneOptions} />
+              </section>
+
+              <section aria-label="Bilgiler">
+                <h3 className="mb-1 text-small font-semibold text-strong">Bilgiler</h3>
+                <dl className="divide-y divide-line-soft">
+                  {fact("Öncelik", <PrioTag p={d.priority} />)}
+                  {fact("İş Süresi", `${num(d.effort)} adam/gün`)}
+                  {fact("Bu Durumda", d.waitedLabel)}
+                  {fact("Modül", d.module)}
+                  {fact("Müşteri", d.customer)}
+                  {fact("Analist", d.analyst ?? "Atanmadı")}
+                </dl>
+              </section>
+            </div>
+          </Sheet>
+        );
+      })()}
+
+      <Dialog
+        open={confirmMove !== null}
+        onOpenChange={(o) => { if (!o) setConfirmMove(null); }}
+        size="sm"
+        title="Kapasiteyi Aşıyor"
+        description={confirmMove ? `${full(confirmMove.lane)} için ${confirmMove.key} eklenince yük ${num(confirmMove.after)} / ${num(confirmMove.capacity)} adam/gün olur.` : undefined}
+        footer={(
+          <>
+            <Button variant="ghost" size="sm" onClick={() => setConfirmMove(null)}>Vazgeç</Button>
+            <Button size="sm" onClick={() => { if (confirmMove) place(confirmMove.key, confirmMove.lane, confirmMove.column); setConfirmMove(null); }}>Yine de Taşı</Button>
+          </>
+        )}
+      >
+        <p className="text-small text-body">Bu taşıma yalnızca bu sayfada durur ve istediğin zaman geri alınabilir.</p>
+      </Dialog>
+
+      <Dialog
+        open={confirmReset}
+        onOpenChange={setConfirmReset}
+        size="sm"
+        title="Tüm Değişiklikleri Sıfırla"
+        description={`${changes} kart özgün yerine döner.`}
+        footer={(
+          <>
+            <Button variant="ghost" size="sm" onClick={() => setConfirmReset(false)}>Vazgeç</Button>
+            <Button variant="danger" size="sm" onClick={resetAll}>Sıfırla</Button>
+          </>
+        )}
+      >
+        <p className="text-small text-body">Bu değişiklikler Jira’ya yazılmamıştı; sıfırlayınca yalnızca bu sayfadaki görünüm eski haline döner.</p>
+      </Dialog>
     </section>
   );
 }

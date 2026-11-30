@@ -34,7 +34,7 @@ Bu araç, durum geçiş kayıtlarından her durumda geçen süreyi hesaplar ve d
 | **Statüler** | İki Jira akışı, üç bekleme türü ve bir talebin tam yolculuğu |
 | **Talep Detayı** | Tek bir talep hangi durumda ne kadar kaldı? |
 
-**Ekran dili:** Ekranda jargon yerine sade Türkçe kullanılır (şu an üzerinde, rahatça taşıyabileceği, adam/gün, doluluk, tipik). Her sayfada açılır “Bu sayfadaki terimler” kutusu vardır; tanımlar `src/lib/glossary.ts` içindedir, teknik karşılıkları `docs/analiz.md` §18'dedir.
+**Ekran dili:** Ekranda jargon yerine sade Türkçe kullanılır (şu an üzerinde, rahatça taşıyabileceği, adam/gün, doluluk, tipik). Her sayfada açılır “Bu Sayfadaki Terimler” kutusu vardır; tanımlar `src/lib/glossary.ts` içindedir, teknik karşılıkları `docs/analiz.md` §18'dedir.
 
 **Ayrıntılı analiz:** [docs/analiz.md](docs/analiz.md): mevcut durum (havuzdan seçim), hedef durum (otomatik atama), iş kuralları, algoritmalar, varsayımlar ve açık sorular.
 
@@ -191,7 +191,7 @@ Erişilebilirlik ve tutarlılık için dev-starter kurallarından alınanlar:
 - Ortak **uyarı satırı** (`BannerAlert`, kritik ton `role="alert"`), **boş durum** (`EmptyState`) ve **iskelet** (`Skeleton`) bileşenleri.
 - E-posta taslağında **Taslağı Kopyala** düğmesi; sonuç ekran okuyucuya da bildirilir.
 - Dokunmatik ekranda (`pointer: coarse`) tüm denetimler en az 44 piksel.
-- **Kompakt yoğunluk:** başlıklar tek cümle, paneller ve sayı kutuları daha alçak; ayrıntı açılır kutularda ("Bu sayılar nasıl hesaplanıyor?", "Bu sayfadaki terimler").
+- **Kompakt yoğunluk:** başlıklar tek cümle, paneller ve sayı kutuları daha alçak; ayrıntı açılır kutularda ("Bu Sayılar Nasıl Hesaplanıyor?", "Bu Sayfadaki Terimler").
 - **Pano dili ("board"):** gri kuyu içinde beyaz, yükseltilmiş kartlar; kartın tek kenarına renkli şerit konmaz (ton, yazılı rozetle verilir). Sprint panosu ve Statüler yolculuğu aynı dili kullanır: büyük harfli Jira durum adı (`IN PROGRESS`) ve altında Türkçe karşılığı.
 - **Sürükle-bırak:** Sprint panosunda kart tutulup başka bir sütuna (durum) ya da geliştiriciye bırakılır; hedef hücre vurgulanır, kart yerine "oturur". Telefon ve klavye için her kartta **Yönet** menüsü aynı işi yapar. Değişiklikler yalnızca sayfada durur (Jira'ya yazılmaz), **Sıfırla** ile geri alınır.
 - **Seçim kutuları** dev-starter `Select` bileşenidir (klavye, arama harfi, ekran okuyucu uyumlu); yerel `<select>` kullanılmaz.

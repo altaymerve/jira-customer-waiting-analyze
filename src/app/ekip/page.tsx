@@ -149,7 +149,7 @@ export default function TeamPage() {
         note="Önerilen iş taşımaları: en yüklü analistten en az yüklüye, yeni sahibiyle en uyumlu iş seçilir; fark 2 işin altına inene kadar sürer. Uygulanmaz, ekip liderinin kararıdır."
       >
         {rb.moves.length === 0 ? (
-          <EmptyState icon="check" title="Yük zaten dengeli">En yüklü ve en az yüklü analist arasındaki fark 2 işten az.</EmptyState>
+          <EmptyState icon="check" title="Yük Zaten Dengeli">En yüklü ve en az yüklü analist arasındaki fark 2 işten az.</EmptyState>
         ) : (
           <>
             <div className="mb-4 grid gap-3 sm:grid-cols-2">

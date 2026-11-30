@@ -469,11 +469,11 @@ export function FilterChip({
 }
 
 /**
- * "Bu sayfadaki terimler": sayfada geçen terimlerin sade Türkçe tanımı, varsayılan kapalı bir kutuda.
+ * "Bu Sayfadaki Terimler": sayfada geçen terimlerin sade Türkçe tanımı, varsayılan kapalı bir kutuda.
  * Tanımlar tek kaynaktan (glossary.ts) gelir, her sayfada aynıdır.
  */
 export function Glossary({
-  items, title = "Bu sayfadaki terimler", className = "mt-5",
+  items, title = "Bu Sayfadaki Terimler", className = "mt-5",
 }: { items: GlossaryKey[]; title?: string; className?: string }) {
   return (
     <details className={`panel px-5 py-1.5 sm:px-6 ${className}`}>

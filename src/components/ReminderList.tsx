@@ -67,14 +67,14 @@ export function ReminderList({
 
       {rows.length === 0 && (
         <div className="px-4 pb-4 sm:px-5">
-          <EmptyState icon="check" title="Müşteri yanıtı bekleyen talep yok">
+          <EmptyState icon="check" title="Müşteri Yanıtı Bekleyen Talep Yok">
             Şu an hiçbir talep müşteri durumunda değil, hatırlatma gerekmiyor.
           </EmptyState>
         </div>
       )}
       {rows.length > 0 && shown.length === 0 && (
         <div className="px-4 pb-4 sm:px-5">
-          <EmptyState title="Bu aşamada talep yok">
+          <EmptyState title="Bu Aşamada Talep Yok">
             <button type="button" onClick={() => setStage("hepsi")} className="font-medium text-primary-ink underline underline-offset-2">
               Tümünü göster
             </button>

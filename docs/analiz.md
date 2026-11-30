@@ -279,7 +279,7 @@ Tamamlanmış (Done) her işten **aşama süreleri** çıkarılır (takvim saati
 
 ## 18. Terimler: ekrandaki sade karşılıklar
 
-Ekranda jargon yerine gündelik Türkçe kullanılır; her sayfada açılır bir "Bu sayfadaki terimler" kutusu vardır. Tanımlar tek kaynaktan (`src/lib/glossary.ts`) gelir.
+Ekranda jargon yerine gündelik Türkçe kullanılır; her sayfada açılır bir "Bu Sayfadaki Terimler" kutusu vardır. Tanımlar tek kaynaktan (`src/lib/glossary.ts`) gelir.
 
 | Ekranda | Teknik karşılığı | Anlamı |
 |---|---|---|

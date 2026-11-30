@@ -3,8 +3,16 @@ import { IBM_Plex_Mono, Manrope } from "next/font/google";
 import { CommandPalette } from "@/components/CommandPalette";
 import { MotionProvider } from "@/components/MotionProvider";
 import { NavProgress } from "@/components/NavProgress";
+import { Notices } from "@/components/Notices";
+import { Toaster } from "@/components/ds/toast";
+import { TooltipProvider } from "@/components/ds/tooltip";
 import { Brand, MobileNav, SidebarNav, ThemeControls } from "@/components/Shell";
 import { currentStatus } from "@/lib/analytics";
+import { analystOverview } from "@/lib/capacity";
+import { ANALYST_DEFAULT_CAPACITY, analysts, developerHistory, developerLoads, developers, little } from "@/lib/data";
+import { buildNotices, menuBadges } from "@/lib/notifications";
+import { allReminders } from "@/lib/reminders";
+import { planSprint, sprintCandidates } from "@/lib/sprint";
 import { dataset } from "@/lib/data";
 import { fmtDate } from "@/lib/format";
 import { NOW_MS } from "@/lib/generate";
@@ -52,7 +60,22 @@ const PALETTE_ITEMS: PaletteTicket[] = dataset.tickets.map((t) => ({
   status: STATUS_INFO[currentStatus(t)].tr,
 }));
 
+/** Zil listesi ve menü rozetleri: veriden türetilir (hesap `lib/notifications.ts`'te). */
+function noticeData() {
+  const { tickets, nowMs } = dataset;
+  const reminders = allReminders(tickets, nowMs).map((r) => ({ key: r.ticket.key, summary: r.ticket.summary, stage: r.stage, daysLeft: Math.max(0, Math.ceil(r.daysLeft)) }));
+  const rows = analystOverview(tickets, analysts.map((a) => a.name), ANALYST_DEFAULT_CAPACITY, little.lambdaPerAnalyst, nowMs);
+  const plan = planSprint(sprintCandidates(tickets), developers, developerHistory, developerLoads());
+  const input = {
+    reminders, nowMs,
+    analysts: rows.map((r) => ({ name: r.name, load: r.load, capacity: ANALYST_DEFAULT_CAPACITY, waitDays: r.waitDays })),
+    plan: { unplacedCount: plan.unplaced.length, unplacedEffort: plan.unplacedEffort, diff: plan.diff },
+  };
+  return { notices: buildNotices(input), badges: menuBadges(input) };
+}
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  const { notices, badges } = noticeData();
   return (
     <html lang="tr" data-theme="light" data-palette="signature" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
@@ -60,6 +83,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-screen">
         <MotionProvider>
+        <TooltipProvider>
         <NavProgress />
         <div className="app-glow" aria-hidden />
         <div className="relative z-10 mx-auto flex min-h-screen max-w-[1480px]">
@@ -68,7 +92,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <div className="px-1">
                 <Brand />
               </div>
-              <SidebarNav />
+              <SidebarNav badges={badges} />
             </div>
             <div className="panel-sunken px-3.5 py-3 text-[12.5px] leading-snug text-muted">
               <span className="mb-1 block font-medium text-body">Sahte Veri</span>
@@ -88,14 +112,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 </div>
                 <div className="flex items-center gap-2">
                   <CommandPalette items={PALETTE_ITEMS} />
+                  <Notices notices={notices} />
                   <ThemeControls />
                 </div>
               </div>
-              <MobileNav />
+              <MobileNav badges={badges} />
             </header>
             <main className="mx-auto w-full max-w-[1120px] flex-1 px-4 pb-24 pt-10 sm:px-8 lg:px-12">{children}</main>
           </div>
         </div>
+        <Toaster />
+        </TooltipProvider>
         </MotionProvider>
       </body>
     </html>
