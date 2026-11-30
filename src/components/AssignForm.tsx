@@ -258,12 +258,12 @@ export function AssignForm({
         </Panel>
 
         <Panel i={3} title="Tüm Adaylar" note="Kişiye tıklayınca en benzer geçmiş işleri görürsün." padded={false}>
-          <p className="px-5 pb-1 text-[13px] text-body sm:px-6">
+          <p className="px-4 pb-2 text-[13px] text-body sm:px-5">
             Puan = %{fitPct} uyum + %{availPct} müsaitlik
           </p>
-          <ol className="divide-y divide-line px-5 pb-2 sm:px-6">
+          <ol className="mx-4 mb-4 space-y-2 rounded-xl bg-surface p-2 sm:mx-5">
             {ranked.map((r, i) => (
-              <li key={r.person.id} className="py-4">
+              <li key={r.person.id} className="rounded-lg bg-overlay px-3.5 py-3 shadow-raised">
                 <details open={i === 0}>
                   <summary className="grid grid-cols-[2rem_auto_1fr_auto] items-center gap-x-3 gap-y-3">
                     <span className="text-[13px] font-medium tabular-nums text-muted">{i + 1}</span>

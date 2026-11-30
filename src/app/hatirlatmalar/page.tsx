@@ -35,9 +35,9 @@ export default function RemindersPage() {
 
       <div className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
         {STAGE_ORDER.map((s, i) => (
-          <div key={s} className="panel rise p-5" style={{ ["--i" as string]: i + 1 }}>
+          <div key={s} className="panel rise p-4" style={{ ["--i" as string]: i + 1 }}>
             <Badge tone={STAGE[s].tone}>{STAGE[s].text}</Badge>
-            <div className="mt-4 text-[38px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-strong">{count(s)}</div>
+            <div className="mt-3 text-[30px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-strong">{count(s)}</div>
             <div className="mt-1 text-[12.5px] text-muted">talep</div>
           </div>
         ))}

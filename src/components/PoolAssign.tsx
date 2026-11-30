@@ -99,16 +99,16 @@ export function PoolAssign({ groups }: { groups: Group[] }) {
             }
           >
             {g.rows.length === 0 ? (
-              <div className="px-5 pb-5 sm:px-6">
+              <div className="px-4 pb-4 sm:px-5">
                 <EmptyState icon="check" title="Havuz boş">Atanmayı bekleyen iş yok.</EmptyState>
               </div>
             ) : (
-              <ul className="divide-y divide-line px-5 pb-2 sm:px-6">
+              <ul className="mx-4 mb-4 space-y-2 rounded-xl bg-surface p-2 sm:mx-5">
                 {g.rows.map((r) => {
                   const who = chosen(r);
                   const final = done[r.key];
                   return (
-                    <li key={r.key} className="py-4">
+                    <li key={r.key} className="rounded-lg bg-overlay px-3.5 py-3 shadow-raised">
                       <div className="grid grid-cols-[1fr_auto] items-start gap-x-4 gap-y-3">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-x-2">

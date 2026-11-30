@@ -64,7 +64,7 @@ export function ReminderList({
         </label>
       }
     >
-      <div className="flex flex-wrap items-center gap-2 px-5 pb-3 sm:px-6" role="group" aria-label="Aşamaya göre süz">
+      <div className="flex flex-wrap items-center gap-2 px-4 pb-3 sm:px-5" role="group" aria-label="Aşamaya göre süz">
         {chip("hepsi", "Tümü", rows.length)}
         {STAGE_ORDER.map((s) => chip(s, STAGE[s].text, count(s)))}
       </div>
@@ -73,14 +73,14 @@ export function ReminderList({
       </p>
 
       {rows.length === 0 && (
-        <div className="px-5 pb-5 sm:px-6">
+        <div className="px-4 pb-4 sm:px-5">
           <EmptyState icon="check" title="Müşteri yanıtı bekleyen talep yok">
             Şu an hiçbir talep müşteri durumunda değil, hatırlatma gerekmiyor.
           </EmptyState>
         </div>
       )}
       {rows.length > 0 && shown.length === 0 && (
-        <div className="px-5 pb-5 sm:px-6">
+        <div className="px-4 pb-4 sm:px-5">
           <EmptyState title="Bu aşamada talep yok">
             <button type="button" onClick={() => setStage("hepsi")} className="font-medium text-primary-ink underline underline-offset-2">
               Tümünü göster
@@ -89,11 +89,11 @@ export function ReminderList({
         </div>
       )}
 
-      <ul className="divide-y divide-line px-5 pb-2 sm:px-6">
+      <ul className="mx-4 mb-4 space-y-2 rounded-xl bg-surface p-2 sm:mx-5">
         {shown.map((r) => {
           const st = STAGE[r.stage];
           return (
-            <li key={r.key} className="py-4">
+            <li key={r.key} className="rounded-lg bg-overlay px-3.5 py-3 shadow-raised">
               <details>
                 <summary className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-3">
                   <Ring value={r.daysWaiting / closeAfter} size={60} stroke={5} color={st.color}>

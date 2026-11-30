@@ -84,12 +84,12 @@ export default function TeamPage() {
         note={`Her çentik 1 iş. Kırmızı çentikler, kişinin rahatça taşıyabileceğinin (${num(cap)} iş) üstündeki işlerdir. Satıra tıklayınca işler açılır.`}
         padded={false}
       >
-        <ul className="divide-y divide-line px-5 pb-2 sm:px-6">
+        <ul className="mx-4 mb-4 space-y-2 rounded-xl bg-surface p-2 sm:mx-5">
           {rows.map((r) => {
             const p = person(r.name);
             const free = r.waitDays === 0;
             return (
-              <li key={r.name} className="py-4">
+              <li key={r.name} className="rounded-lg bg-overlay px-3.5 py-3 shadow-raised">
                 <details>
                   <summary className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-3 pointer-coarse:min-h-11">
                     <Avatar name={r.name} size={40} />
@@ -165,9 +165,9 @@ export default function TeamPage() {
                 </div>
               ))}
             </div>
-            <ul className="divide-y divide-line">
+            <ul className="space-y-2 rounded-xl bg-surface p-2">
               {rb.moves.map((m) => (
-                <li key={m.ticket.key} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-3">
+                <li key={m.ticket.key} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 rounded-lg bg-overlay px-3.5 py-3 shadow-raised">
                   <span className="min-w-0">
                     <Link href={`/talep/${m.ticket.key}`} className="font-mono text-[12.5px] text-primary-ink underline-offset-2 hover:underline">{m.ticket.key}</Link>
                     <span className="ml-2 text-[14px] text-strong">{m.ticket.summary}</span>
@@ -190,13 +190,13 @@ export default function TeamPage() {
         title="Geliştiriciler"
         note="Yük = devam eden geliştirme işlerinin kalan kısmı (iş günü). Her çentik 1 iş günü; renkli parça Sprint Planı taslağıyla eklenenler."
       >
-        <ul className="grid gap-5 md:grid-cols-2">
+        <ul className="grid gap-2 rounded-xl bg-surface p-2 md:grid-cols-2">
           {developers.map((d) => {
             const load = plan.loads[d.name] ?? 0;
             const used = plan.used[d.name] ?? 0;
             const mine = plan.placed.filter((x) => x.pick.person.name === d.name);
             return (
-              <li key={d.id} className="flex h-full flex-col rounded-md border border-line bg-page p-4">
+              <li key={d.id} className="flex h-full flex-col rounded-lg bg-overlay p-3.5 shadow-raised">
                 <div className="flex items-center gap-3">
                   <Avatar name={d.name} size={40} />
                   <div className="min-w-0 flex-1">
