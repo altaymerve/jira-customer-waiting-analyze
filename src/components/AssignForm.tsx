@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
-  SCORE_FORMULA, WEIGHTS, detectTags, estimateEffort, rankAssignees, scoreBreakdown,
+  SCORE_FORMULA, WEIGHTS, availableAt, daysUntilAvailable, detectTags, estimateEffort, rankAssignees, scoreBreakdown,
   type HistoryItem, type Query,
 } from "@/lib/assign";
-import { num, pct } from "@/lib/format";
+import { fmtDate, num, pct } from "@/lib/format";
 import { CUSTOMERS, MODULES, PRIORITIES, type Customer, type ModuleName, type Person, type Priority } from "@/lib/types";
 import { Icon } from "./Icon";
 import { Avatar, Badge, Panel, Ring, Segmented } from "./ui";
@@ -20,8 +20,22 @@ const PART_LABEL: Record<keyof typeof WEIGHTS, string> = {
 };
 
 export function AssignForm({
-  history, people, loads,
-}: { history: HistoryItem[]; people: Person[]; loads: Record<string, number> }) {
+  history, people, loads, defaultCapacity, lambdaPerDay, medianDays, nowMs,
+}: {
+  history: HistoryItem[];
+  /** Yalnızca analistler (BR-07) */
+  people: Person[];
+  /** Analist başına açık iş sayısı (BR-02) */
+  loads: Record<string, number>;
+  /** Little Yasası ile hesaplanan varsayılan kapasite (analist başına açık iş) */
+  defaultCapacity: number;
+  /** Analist başına günde kapanan iş (λ) */
+  lambdaPerDay: number;
+  /** İşlerin analist durumlarında geçirdiği medyan gün (W) */
+  medianDays: number;
+  /** "Şimdi" (sahte verinin sabit zamanı) */
+  nowMs: number;
+}) {
   const [summary, setSummary] = useState("EPİAŞ’a giden sayaç verisinde zaman damgası kayıyor, servis cevabı gecikince kayıt tekrar gönderiliyor");
   const [module, setModule] = useState<ModuleName>("Entegrasyonlar");
   const [priority, setPriority] = useState<Priority>("High");
@@ -32,16 +46,31 @@ export function AssignForm({
   const [fitPct, setFitPct] = useState(Math.round(SCORE_FORMULA.fit * 100));
   const fitW = fitPct / 100;
   const availPct = 100 - fitPct;
+  // Analist kapasitesi (açık iş sayısı). Yalnızca sayfa durumunda: yenilenince Little varsayılanına döner.
+  const [capacity, setCapacity] = useState(defaultCapacity);
 
   const detected = useMemo(() => detectTags(summary), [summary]);
   const tags = detected.filter((t) => !off.includes(t));
   const q: Query = { summary, module, priority, customer, effortDays: effort, tags };
 
-  const ranked = useMemo(() => rankAssignees(q, history, people, loads, fitW), [summary, module, priority, customer, effort, off, fitW]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ranked = useMemo(() => rankAssignees(q, history, people, loads, fitW, capacity), [summary, module, priority, customer, effort, off, fitW, capacity]); // eslint-disable-line react-hooks/exhaustive-deps
   const estimate = useMemo(() => estimateEffort(q, history), [summary, module, customer, off]); // eslint-disable-line react-hooks/exhaustive-deps
   const best = ranked[0];
   const bd = (r: { score: number; fit: number }) => scoreBreakdown(r, fitW);
   const bestParts = bd(best);
+  // Her analist için tahmini uygun tarih: yeni iş alabilene kadar gün (0 = şimdi).
+  const wait = (r: { load: number }) => daysUntilAvailable(r.load, capacity, lambdaPerDay);
+  const when = (r: { load: number }) => {
+    const d = wait(r);
+    return d === 0 ? "Şimdi uygun" : Number.isFinite(d) ? `Uygun: ${fmtDate(availableAt(nowMs, d))} (${d} gün sonra)` : "Uygun tarih yok";
+  };
+  const allFull = ranked.every((r) => wait(r) > 0);
+  const bestFit = allFull ? [...ranked].sort((a, b) => b.fit - a.fit)[0] : null;
+  const earliest = allFull ? [...ranked].sort((a, b) => wait(a) - wait(b) || b.score - a.score)[0] : null;
+  const capNote =
+    capacity < 1 ? "Kapasite 1'in altında: kimse yeni iş alamaz, herkes dolu görünür."
+    : capacity > 6 ? "Kapasite çok yüksek: herkes müsait görünür, yük puanı neredeyse etkilemez."
+    : null;
   const weightNote =
     fitPct === 0 ? "Yalnızca müsaitlik sayılıyor: geçmiş işlerdeki deneyim puana hiç katılmıyor."
     : fitPct === 100 ? "Yalnızca uyum sayılıyor: kişinin mevcut iş yükü puana hiç katılmıyor."
@@ -129,10 +158,45 @@ export function AssignForm({
             </p>
             {weightNote && <p className="mt-1.5 text-[12px] font-medium text-body">{weightNote}</p>}
           </div>
+          <div>
+            <label htmlFor="cap" className={label}>Analist Kapasitesi (açık iş)</label>
+            <input id="cap" type="range" min={0.5} max={10} step={0.1} value={capacity}
+              onChange={(e) => setCapacity(Number(e.target.value))}
+              aria-valuetext={`Analist başına ${num(capacity)} açık iş`}
+              className="h-6 w-full cursor-pointer accent-[var(--primary)]" />
+            <div className="mt-1 flex justify-between text-[13px] text-body">
+              <span>Analist başına <span className="font-semibold text-strong">{num(capacity)}</span> açık iş</span>
+              {capacity !== defaultCapacity && (
+                <button type="button" onClick={() => setCapacity(defaultCapacity)} className="min-h-8 font-medium text-primary-ink underline underline-offset-2">
+                  Varsayılana Dön
+                </button>
+              )}
+            </div>
+            <p className="mt-2 text-[12px] leading-snug text-muted">
+              Varsayılan {num(defaultCapacity)}: Little Yasası (λ × W). Analist başına günde {num(lambdaPerDay, 2)} iş kapanıyor,
+              işler analist durumlarında medyan {num(medianDays)} gün kalıyor. Yük, analistin üzerindeki açık iş sayısıdır
+              (müşteri yanıtı bekleyenler dâhil). Sayfa yenilenince varsayılana döner.
+            </p>
+            {capNote && <p className="mt-1.5 text-[12px] font-medium text-body">{capNote}</p>}
+          </div>
         </form>
       </Panel>
 
       <div aria-live="polite" className="space-y-5">
+        {allFull && bestFit && earliest && (
+          <div className="panel rise border-l-4 p-5" style={{ ["--i" as string]: 1, borderLeftColor: "var(--st-serious)" }} role="status">
+            <Badge tone="serious">Herkes Dolu</Badge>
+            <p className="mt-2 text-[14.5px] leading-snug text-body">
+              Şu an hiçbir analist yeni iş alamıyor (kapasite {num(capacity)} açık iş).{" "}
+              <span className="font-medium text-strong">Uyumu en yüksek: {bestFit.person.name}</span>, {when(bestFit).toLocaleLowerCase("tr")}.{" "}
+              <span className="font-medium text-strong">En erken boşalan: {earliest.person.name}</span>, {when(earliest).toLocaleLowerCase("tr")}.
+              {bestFit.person.id === earliest.person.id
+                ? " İkisi aynı kişi: işi ona vermek hem uyumlu hem en hızlı çözüm."
+                : " Acil değilse uyumlu olanı bekleyin; acilse en erken boşalana verin."}
+            </p>
+            <p className="mt-1.5 text-[12px] text-muted">Tarihler tahmindir: analistlerin kapanış hızının sabit kalacağı varsayılır.</p>
+          </div>
+        )}
         <div className="panel rise relative overflow-hidden p-6" style={{ ["--i" as string]: 2 }}>
           <div aria-hidden className="pointer-events-none absolute -right-10 -top-10 size-48 rounded-full bg-primary-wash blur-2xl" />
           <div className="relative flex flex-wrap items-center gap-5">
@@ -145,12 +209,13 @@ export function AssignForm({
                 <Avatar name={best.person.name} size={40} />
                 <h2 className="text-[26px] font-semibold tracking-[-0.02em]">{best.person.name}</h2>
               </div>
-              <p className="mt-2 text-[14px] font-medium text-strong tabular-nums">
+              <p className="mt-2 text-[14px] font-medium text-strong">
                 {bestParts.total} puan = Uyum katkısı {bestParts.fit} + Müsaitlik katkısı {bestParts.availability}
               </p>
               <p className="mt-1.5 text-[13.5px] text-body">
                 {best.experience} tamamlanmış işten, en benzer {best.matches.length} tanesine göre. {best.person.modules.join(" · ")}
               </p>
+              <p className="mt-1 text-[13px] text-muted">{when(best)}</p>
             </div>
           </div>
         </div>
@@ -174,12 +239,13 @@ export function AssignForm({
                       <span className="text-[22px] font-semibold tabular-nums leading-none text-strong">{bd(r).total}</span>
                       <Icon name="chevron" size={16} className="chev t-brand text-muted" />
                     </span>
-                    <span className="col-span-3 col-start-2 text-[12.5px] tabular-nums text-muted">
+                    <span className="col-span-3 col-start-2 text-[12.5px] text-muted">
                       {bd(r).total} puan = Uyum katkısı {bd(r).fit} + Müsaitlik katkısı {bd(r).availability}
+                      {" · "}{when(r)}
                     </span>
                     <span className="col-span-3 col-start-2 grid grid-cols-2 gap-x-5">
                       <Meter name="Benzer İşlerle Uyum" value={r.fit} text={pct(r.fit)} />
-                      <Meter name="Müsaitlik" value={r.availability} text={`${num(r.loadDays)} / ${r.person.capacityDays} gün dolu`} />
+                      <Meter name="Müsaitlik" value={r.availability} text={`${num(r.load)} / ${num(r.capacity)} iş dolu`} />
                     </span>
                   </summary>
                   <div className="mt-4 sm:pl-[3.75rem]">

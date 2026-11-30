@@ -25,7 +25,7 @@ Bu araç, durum geçiş kayıtlarından her durumda geçen süreyi hesaplar ve d
 | Sayfa | Cevapladığı soru |
 |---|---|
 | **Genel Bakış** | İlk dönüş ve çözüm süresi nasıl değişiyor? Zaman hangi beklemede kaybediliyor (Pareto)? Öncelik sırası işliyor mu? Hangi modül en çok bekliyor? |
-| **Atama Önerisi** | Yeni bir talep, daha önce tamamlanan işlerle kıyaslanınca kime atanmalı? |
+| **Atama Önerisi** | Yeni bir talep, daha önce tamamlanan işlerle kıyaslanınca hangi **analiste** atanmalı? Herkes doluysa ne zaman boşalır? |
 | **Müşteri Hatırlatmaları** | Müşteri yanıtı bekleyen hangi talep, hangi gün hatırlatma almalı (7., 10., 14. gün)? |
 | **Sprint Planı** | Geliştirmeye hazır işler kapasiteye göre kime yerleştirilebilir? |
 | **Statüler** | İki Jira akışı, üç bekleme türü ve bir talebin tam yolculuğu |
@@ -42,6 +42,33 @@ Bu araç, durum geçiş kayıtlarından her durumda geçen süreyi hesaplar ve d
 - Sprint başına kişi kapasitesi (adam/gün) ve devam eden işlerin kalan efor oranı birer **varsayımdır**.
 
 Bu varsayımların hangilerinin doğru olduğu mentorla doğrulanmalıdır.
+
+### Roller ve yük (BR-01, BR-02, BR-03, BR-07)
+
+Ekip iki role ayrılır. **Analist:** Ayşe K., Cem D., Deniz A., Elif S. **Geliştirici:** Burak T., Fatih M.
+Atama Önerisi yalnızca analistlere, Sprint Planı yalnızca geliştiricilere öneri yapar. Her talebin bir analisti vardır;
+geliştirici yalnızca geliştirmeye ulaşan taleplerde atanır.
+
+| | Analist | Geliştirici |
+|---|---|---|
+| Yükün birimi | Açık iş **sayısı** | Adam/gün (efor × kalan oran) |
+| Yüke giren durumlar | Waiting for Support, Waiting for Customer, In Analyze, In Test, Customer Test, Waiting For Prod, Customer Signature | In Development (kalan 0,3), Ready For Test (kalan 0,1) |
+| Kapasite | Analist başına açık iş; Little Yasası ile hesaplanır, sayfadan ayarlanır | Sprint başına adam/gün: Burak 20, Fatih 14 (varsayım) |
+
+Durum adları Jira'daki adlarla birebir değildir. Eşleştirme: *Ready for Prod Test* → `Waiting For Prod`,
+*Production Test* → `Customer Test`, *Code Review* → `Ready For Test`, *In Progress* → `In Development`. Bunlar en yakın
+karşılıklardır, gerçek akışla doğrulanmalıdır. *Waiting for developers* (`Ready For Development`, `Backlog`) geliştirici
+yüküne **sayılmaz**: Sprint Planı'nın aday havuzudur, sayılırsa planlanacak işler kapasiteden iki kez düşülür.
+Müşteri yanıtı bekleyen iş analist yüküne dâhildir, çünkü analist yanıt gelmeden işi kapatamaz.
+
+**Analist kapasitesi (Little Yasası):** `kapasite = λ × W`. λ, günde analist başına kapanan iş (tamamlanan talep / gün / 4);
+W, tamamlanan işlerin analist durumlarında geçirdiği medyan takvim günüdür. Sahte veride λ ≈ 0,31 ve W ≈ 5,8 gün, yani
+varsayılan **1,8 açık iş/analist**. Kapasite ortalama eş zamanlı iştir; ortalamaya eşitlemek, zamanın bir kısmında aşılmış
+demektir. Atama Önerisi sayfasındaki çubukla değiştirilebilir, yenilenince varsayılana döner.
+
+**Herkes doluysa:** her analist için tahmini uygun tarih hesaplanır: `gün = ⌈(açık iş + 1 − kapasite) / λ⌉`.
+Sayfa "Herkes Dolu" uyarısıyla uyumu en yüksek kişiyi ve en erken boşalacak kişiyi tarihleriyle gösterir. Hız sabit
+varsayıldığı için tarihler bir tahmindir. Puan formülü bundan etkilenmez.
 
 ### Atama puanı nasıl hesaplanır
 
@@ -78,7 +105,7 @@ karar sprint toplantısındadır.
 aynı veri çıkar.
 
 - 264 talep (Haziran – Kasım 2026): 240 rastgele üretilen, sprint havuzu için 10 ve 14 uç durum.
-  6 kişi, 4 modül, 5 sahte müşteri (EDAŞ-A … EDAŞ-E).
+  6 kişi (4 analist, 2 geliştirici), 4 modül, 5 sahte müşteri (EDAŞ-A … EDAŞ-E).
 - İlk dönüş süresi Haziran’da ~10 saatten Ekim’de ~50 saate çıkacak şekilde kurgulanmıştır.
 - **14 uç durum** bilerek yerleştirilmiştir: müşterinin tam 14. günde dönmesi, 14 gün + 1 saat, 7./10. gün
   sınırları, Highest öncelikli bir talebin 120 saat destekte beklemesi, iki kez yeniden açılan iş,
@@ -107,7 +134,7 @@ Temayı adres çubuğundan da seçebilirsin: `?theme=dark` ya da `?theme=light`,
 
 ## Testler
 
-`npm test` 30 test çalıştırır ([src/lib/lib.test.ts](src/lib/lib.test.ts)):
+`npm test` 40 test çalıştırır ([src/lib/lib.test.ts](src/lib/lib.test.ts)):
 
 - **Süre hesabı:** kağıtta elle hesaplanabilen üç küçük talep (ilk dönüş, çözüm süresi, açık talepte
   “şimdi”ye kadar sayma, 14 gün + 1 saatlik iptal), Pareto kümülatif oranı, medyan.
@@ -128,7 +155,8 @@ src/
   lib/
     generate.ts          Sahte veri üretici (sabit seed)
     analytics.ts         Süre, medyan, Pareto, kırılımlar
-    assign.ts            Benzerlik ve atama puanı
+    assign.ts            Benzerlik ve atama puanı, uygun tarih
+    capacity.ts          Analist yükü ve Little Yasası kapasitesi
     sprint.ts            Sprint yerleştirmesi, sığmayan işler, kapasite özeti
     reminders.ts         7/10/14. gün mantığı ve e-posta taslağı
     statuses.ts          Statü sözlüğü ve bekleme sahipleri

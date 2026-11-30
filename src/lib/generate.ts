@@ -29,14 +29,21 @@ const QUEUE_FACTOR: Record<string, number> = {
 };
 const PRIO_MULT: Record<Priority, number> = { Highest: 0.55, High: 0.75, Medium: 1, Low: 1.4, Lowest: 1.9 };
 
+/**
+ * BR-01: dört analist, iki geliştirici.
+ * Geliştirici kapasitesi (adam/gün, sprint başına) bir varsayımdır: Burak 20, Fatih 14. Dashboard modülünü
+ * hiçbir geliştirici yapmıyordu; Burak'a verildi. Analistin kapasitesi gün değil açık iş sayısıdır (sayfadan ayarlanır).
+ */
 export const PEOPLE: Person[] = [
-  { id: "p1", name: "Ayşe K.", modules: ["Dashboard", "Portal Yönetimi"], capacityDays: 10 },
-  { id: "p2", name: "Burak T.", modules: ["Entegrasyonlar"], capacityDays: 10 },
-  { id: "p3", name: "Cem D.", modules: ["Haberleşme Ünitesi Yönetimi"], capacityDays: 10 },
-  { id: "p4", name: "Deniz A.", modules: ["Entegrasyonlar", "Portal Yönetimi"], capacityDays: 10 },
-  { id: "p5", name: "Elif S.", modules: ["Dashboard", "Haberleşme Ünitesi Yönetimi"], capacityDays: 10 },
-  { id: "p6", name: "Fatih M.", modules: ["Portal Yönetimi", "Haberleşme Ünitesi Yönetimi"], capacityDays: 7 },
+  { id: "p1", name: "Ayşe K.", role: "Analist", modules: ["Dashboard", "Portal Yönetimi"], capacityDays: 0 },
+  { id: "p2", name: "Burak T.", role: "Geliştirici", modules: ["Entegrasyonlar", "Dashboard"], capacityDays: 20 },
+  { id: "p3", name: "Cem D.", role: "Analist", modules: ["Haberleşme Ünitesi Yönetimi"], capacityDays: 0 },
+  { id: "p4", name: "Deniz A.", role: "Analist", modules: ["Entegrasyonlar", "Portal Yönetimi"], capacityDays: 0 },
+  { id: "p5", name: "Elif S.", role: "Analist", modules: ["Dashboard", "Haberleşme Ünitesi Yönetimi"], capacityDays: 0 },
+  { id: "p6", name: "Fatih M.", role: "Geliştirici", modules: ["Portal Yönetimi", "Haberleşme Ünitesi Yönetimi"], capacityDays: 14 },
 ];
+export const ANALYSTS = PEOPLE.filter((p) => p.role === "Analist");
+export const DEVELOPERS = PEOPLE.filter((p) => p.role === "Geliştirici");
 
 interface Template { s: string; tags: string[] }
 const TEMPLATES: Record<ModuleName, Template[]> = {
@@ -214,10 +221,12 @@ export function generateDataset(seed = 20261117): Dataset {
   interface Raw { t: Omit<Ticket, "key">; edgeNote?: string }
   const raws: Raw[] = [];
 
+  // Geliştirici: yalnızca geliştirmeye ulaşan taleplerde; havuz yalnızca geliştiriciler (BR-01).
+  // Rastgele sayı tüketimi önceki sürümle aynı (chance + pick), böylece tarihler ve durumlar değişmez.
   const assign = (module: ModuleName, transitions: Transition[]): string | null => {
     if (!transitions.some((x) => x.to === "In Development")) return null;
-    const experts = PEOPLE.filter((p) => p.modules.includes(module));
-    const pool = r.chance(0.75) ? experts : PEOPLE;
+    const experts = DEVELOPERS.filter((p) => p.modules.includes(module));
+    const pool = r.chance(0.75) && experts.length ? experts : DEVELOPERS;
     return r.pick(pool).name;
   };
 
@@ -240,7 +249,7 @@ export function generateDataset(seed = 20261117): Dataset {
     raws.push({
       t: {
         summary: tpl.s, module: mod, customer: r.pick(CUSTOMERS), priority, effortDays: effort, scoped,
-        tags: tpl.tags, created, assignee: assign(mod, transitions), transitions,
+        tags: tpl.tags, created, analyst: null, developer: assign(mod, transitions), transitions,
       },
     });
   }
@@ -260,7 +269,7 @@ export function generateDataset(seed = 20261117): Dataset {
       t: {
         summary: tpl.s, module: mod, customer: r.pick(CUSTOMERS),
         priority: r.weighted<Priority>([["Highest", 8], ["High", 25], ["Medium", 47], ["Low", 15], ["Lowest", 5]]),
-        effortDays: effort, scoped: false, tags: tpl.tags, created, assignee: null, transitions,
+        effortDays: effort, scoped: false, tags: tpl.tags, created, analyst: null, developer: null, transitions,
       },
     });
   }
@@ -273,17 +282,21 @@ export function generateDataset(seed = 20261117): Dataset {
       edgeNote: e.note,
       t: {
         summary: tpl.s, module: e.module, customer: e.customer, priority: e.priority, effortDays: e.effort,
-        scoped: e.scoped ?? false, tags: tpl.tags, created, assignee: assign(e.module, transitions), transitions,
+        scoped: e.scoped ?? false, tags: tpl.tags, created, analyst: null, developer: assign(e.module, transitions), transitions,
       },
     });
   }
 
   raws.sort((a, b) => a.t.created - b.t.created);
   const edgeCases: EdgeCase[] = [];
+  // Analist: her talebin analisti vardır. Ana rastgele akıştan AYRI bir akışla atanır; böylece diğer veriler değişmez.
+  const ar = new Rng(seed + 7919);
   const tickets = raws.map((raw, i) => {
     const key = `MDM-${1001 + i}`;
     if (raw.edgeNote) edgeCases.push({ key, note: raw.edgeNote });
-    return { key, ...raw.t };
+    const experts = ANALYSTS.filter((p) => p.modules.includes(raw.t.module));
+    const pool = ar.chance(0.75) && experts.length ? experts : ANALYSTS;
+    return { key, ...raw.t, analyst: ar.pick(pool).name };
   });
 
   return { nowMs: NOW_MS, tickets, people: PEOPLE, edgeCases };

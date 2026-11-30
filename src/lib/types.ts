@@ -48,15 +48,25 @@ export interface Ticket {
   tags: string[];
   /** epoch ms */
   created: number;
-  assignee: string | null;
+  /** Talebi analiz eden analist (BR-01). Her talepte vardır. */
+  analyst: string | null;
+  /** Geliştirmeyi yapan geliştirici (BR-01). Yalnızca "In Development"a ulaşmış taleplerde vardır. */
+  developer: string | null;
   transitions: Transition[];
 }
+
+/** BR-01: ekip iki role ayrılır. */
+export type Role = "Analist" | "Geliştirici";
 
 export interface Person {
   id: string;
   name: string;
+  role: Role;
   modules: ModuleName[];
-  /** sprint başına adam/gün kapasite */
+  /**
+   * Geliştirici: sprint başına adam/gün kapasite.
+   * Analist: kullanılmaz (0). Analist kapasitesi açık iş sayısıyla ölçülür ve Atama Önerisi sayfasından ayarlanır.
+   */
   capacityDays: number;
 }
 

@@ -43,6 +43,42 @@ export const CUSTOMER_STATUSES: StatusName[] = [
 
 export const GROUPS: Group[] = ["Destek", "Müşteri", "Satış", "Ekip"];
 
+/**
+ * BR-02: analistin yükü (açık iş SAYISI) bu durumlardaki işlerden oluşur. Müşteri yanıtı bekleyen iş de dâhildir,
+ * çünkü analist yanıt gelmeden işi kapatamaz.
+ *
+ * Kullanıcının verdiği ad → sahte verideki durum:
+ *   Waiting for customer → Waiting for Customer   (birebir)
+ *   Waiting for support  → Waiting for Support    (birebir)
+ *   Analiz               → In Analyze             (birebir)
+ *   In Test              → In Test                (birebir)
+ *   Ready for Prod Test  → Waiting For Prod       (karşılığı yok; en yakını, onaylandı)
+ *   Production Test      → Customer Test          (karşılığı yok; en yakını, onaylandı)
+ * Ek: Customer Signature (müşteri efor onayı) da müşteri beklemesi olduğu için sayılır.
+ * Sayılmaz: Waiting For Power (satışta), Backlog, geliştirme durumları, Done, Cancelled.
+ */
+export const ANALYST_STATUSES: StatusName[] = [
+  "Waiting for Support",
+  "Waiting for Customer",
+  "In Analyze",
+  "In Test",
+  "Waiting For Prod",
+  "Customer Test",
+  "Customer Signature",
+];
+
+/**
+ * BR-03: geliştiricinin yükü (adam/gün) bu durumlardaki işlerden oluşur. Değer, efor × kalan iş oranıdır.
+ *   In Progress → In Development   (eşdeğer)        kalan oran 0,3
+ *   Code Review → Ready For Test   (karşılığı yok; en yakını, onaylandı)  kalan oran 0,1
+ * "Waiting for developers" = Ready For Development / Backlog, yani Sprint Planı'nın aday havuzu. Yüke SAYILMAZ:
+ * sayılırsa planlanacak işler kapasiteden iki kez düşülmüş olur.
+ */
+export const DEVELOPER_REMAINING: Partial<Record<StatusName, number>> = {
+  "In Development": 0.3,
+  "Ready For Test": 0.1,
+};
+
 /** Jira'daki iki ayrı akış (kullanıcının notlarından). */
 export const DEV_BOARD: { name: string; desc: string }[] = [
   { name: "Backlog", desc: "İşin alındığı ama ne zaman yapılacağı belirsiz." },

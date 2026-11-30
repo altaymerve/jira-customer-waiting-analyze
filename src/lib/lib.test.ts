@@ -2,9 +2,16 @@ import { describe, expect, it } from "vitest";
 import {
   firstResponseHours, median, resolutionDays, segments, waitPareto,
 } from "./analytics";
-import { SCORE_FORMULA, detectTags, rankAssignees, scoreBreakdown, similarity, type HistoryItem, type Query } from "./assign";
-import { DAY, HOUR, NOW_MS, PEOPLE, generateDataset } from "./generate";
-import { currentLoads, dataset, history } from "./data";
+import {
+  SCORE_FORMULA, availableAt, daysUntilAvailable, detectTags, rankAssignees, scoreBreakdown, similarity,
+  type HistoryItem, type Query,
+} from "./assign";
+import { littleCapacity } from "./capacity";
+import {
+  ANALYST_DEFAULT_CAPACITY, analystHistory, analystLoads, analysts, dataset, developerHistory, developerLoads,
+  developers, little,
+} from "./data";
+import { ANALYSTS, DAY, DEVELOPERS, HOUR, NOW_MS, PEOPLE, generateDataset } from "./generate";
 import { mailDraft, reminderFor } from "./reminders";
 import { planSprint, sprintCandidates } from "./sprint";
 import type { StatusName, Ticket } from "./types";
@@ -21,7 +28,7 @@ function make(key: string, created: number, steps: [StatusName, number][], over:
   });
   return {
     key, summary: "Test talebi", module: "Dashboard", customer: "EDAŞ-A", priority: "Medium",
-    effortDays: 2, scoped: false, tags: [], created, assignee: null, transitions, ...over,
+    effortDays: 2, scoped: false, tags: [], created, analyst: null, developer: null, transitions, ...over,
   };
 }
 
@@ -107,7 +114,7 @@ describe("hatırlatma sınırları (7., 10., 14. gün)", () => {
   });
 });
 
-describe("atama puanı", () => {
+describe("atama puanı (yalnızca analistler, BR-07)", () => {
   const q: Query = {
     summary: "EPİAŞ servis cevabı gecikince kayıt tekrar gönderiliyor",
     module: "Entegrasyonlar", priority: "High", customer: "EDAŞ-A", effortDays: 3,
@@ -117,6 +124,11 @@ describe("atama puanı", () => {
     key: "H", summary: "EPİAŞ servis gecikmesi", module: "Entegrasyonlar", priority: "High", customer: "EDAŞ-A",
     effortDays: 3, tags: ["EPİAŞ", "API", "performans"], assignee, ...over,
   });
+  /** Analist kapasitesi açık iş sayısıdır; testlerde 3 iş. */
+  const CAP = 3;
+  const rank = (hist: HistoryItem[], loads: Record<string, number> = {}, w?: number, cap: number = CAP) =>
+    rankAssignees(q, hist, ANALYSTS, loads, w, cap);
+  const byName = (rs: ReturnType<typeof rank>, n: string) => rs.find((r) => r.person.name === n)!;
 
   it("etiketler metinden bulunur (Türkçe karakter farkına dayanıklı)", () => {
     expect(q.tags).toEqual(expect.arrayContaining(["EPİAŞ", "API", "performans"]));
@@ -128,23 +140,21 @@ describe("atama puanı", () => {
     const diff = similarity(q, h("x", { module: "Dashboard", tags: ["grafik"], summary: "Pano rengi", customer: "EDAŞ-B", effortDays: 20 }));
     expect(diff.total).toBeLessThan(0.15);
   });
-  it("benzer iş yapmış kişi önde; yüklü kişi puan kaybeder", () => {
-    const burak = PEOPLE.find((p) => p.name === "Burak T.")!;
-    const hist = [h("Burak T."), h("Burak T."), h("Burak T."), h("Ayşe K.", { module: "Dashboard", tags: ["grafik"], summary: "Pano" })];
-    const free = rankAssignees(q, hist, PEOPLE, {});
-    expect(free[0].person.name).toBe("Burak T.");
-    const busy = rankAssignees(q, hist, PEOPLE, { "Burak T.": burak.capacityDays });
-    const b = busy.find((r) => r.person.name === "Burak T.")!;
+  it("benzer iş yapmış analist önde; yüklü analist puan kaybeder", () => {
+    const hist = [h("Deniz A."), h("Deniz A."), h("Deniz A."), h("Ayşe K.", { module: "Dashboard", tags: ["grafik"], summary: "Pano" })];
+    const free = rank(hist);
+    expect(free[0].person.name).toBe("Deniz A.");
+    const busy = rank(hist, { "Deniz A.": CAP });
+    const b = byName(busy, "Deniz A.");
     expect(b.availability).toBe(0);
     expect(b.score).toBeLessThan(free[0].score);
   });
   it("puan dökümü: yuvarlanmış katkılar toplam puana eşit", () => {
-    const burak = PEOPLE.find((p) => p.name === "Burak T.")!;
-    const hist = [h("Burak T."), h("Burak T.", { summary: "Pano", module: "Dashboard", tags: ["grafik"], effortDays: 8 }), h("Ayşe K.")];
-    const loadSets: Record<string, number>[] = [{},{ "Burak T.": 3.3 }, { "Burak T.": burak.capacityDays }, { "Ayşe K.": 4.7, "Cem D.": 9.9 }];
+    const hist = [h("Deniz A."), h("Deniz A.", { summary: "Pano", module: "Dashboard", tags: ["grafik"], effortDays: 8 }), h("Ayşe K.")];
+    const loadSets: Record<string, number>[] = [{}, { "Deniz A.": 1.5 }, { "Deniz A.": CAP }, { "Ayşe K.": 2, "Cem D.": 4 }];
     for (const w of [undefined, 0, 0.25, 0.4, 0.75, 1]) {
       for (const loads of loadSets) {
-        for (const r of rankAssignees(q, hist, PEOPLE, loads, w)) {
+        for (const r of rank(hist, loads, w)) {
           const b = scoreBreakdown(r, w);
           expect(b.fit + b.availability).toBe(b.total);
           expect(b.total).toBe(Math.round(r.score));
@@ -160,44 +170,157 @@ describe("atama puanı", () => {
     expect(SCORE_FORMULA.fit + SCORE_FORMULA.availability).toBeCloseTo(1);
   });
   it("ağırlık ayarı: uyum %100 iken yük puanı etkilemez, %0 iken uyum etkilemez", () => {
-    const hist = [h("Burak T."), h("Burak T."), h("Burak T."), h("Ayşe K.", { module: "Dashboard", tags: ["grafik"], summary: "Pano" })];
-    const loaded = { "Burak T.": 10 };
-    const byName = (rs: ReturnType<typeof rankAssignees>, n: string) => rs.find((r) => r.person.name === n)!;
-    expect(byName(rankAssignees(q, hist, PEOPLE, loaded, 1), "Burak T.").score)
-      .toBeCloseTo(byName(rankAssignees(q, hist, PEOPLE, {}, 1), "Burak T.").score);
-    expect(byName(rankAssignees(q, hist, PEOPLE, {}, 0), "Burak T.").score).toBeCloseTo(100);
-    expect(byName(rankAssignees(q, hist, PEOPLE, loaded, 0), "Burak T.").score).toBeCloseTo(0);
+    const hist = [h("Deniz A."), h("Deniz A."), h("Deniz A."), h("Ayşe K.", { module: "Dashboard", tags: ["grafik"], summary: "Pano" })];
+    const loaded = { "Deniz A.": CAP };
+    expect(byName(rank(hist, loaded, 1), "Deniz A.").score).toBeCloseTo(byName(rank(hist, {}, 1), "Deniz A.").score);
+    expect(byName(rank(hist, {}, 0), "Deniz A.").score).toBeCloseTo(100);
+    expect(byName(rank(hist, loaded, 0), "Deniz A.").score).toBeCloseTo(0);
   });
-  it("varsayılan ağırlıkla: tamamen dolu ama çok deneyimli kişi, boş ama orta deneyimli kişiden düşük puan alır", () => {
-    const burak = PEOPLE.find((p) => p.name === "Burak T.")!;
-    // Burak: çok deneyimli (5 birebir benzer iş), kapasitesi tamamen dolu
-    const expert = [1, 2, 3, 4, 5].map(() => h("Burak T."));
+  it("varsayılan ağırlıkla: tamamen dolu ama çok deneyimli analist, boş ama orta deneyimli analistten düşük puan alır", () => {
+    // Deniz: çok deneyimli (5 birebir benzer iş), kapasitesi tamamen dolu
+    const expert = [1, 2, 3, 4, 5].map(() => h("Deniz A."));
     // Ayşe: orta deneyimli (3 iş, aynı modül ama etiket/metin/müşteri/efor farklı), tamamen boş
-    const mid = [1, 2, 3].map(() =>
-      h("Ayşe K.", { summary: "Pano rengi", tags: ["grafik"], customer: "EDAŞ-B", effortDays: 8 }));
-    const ranked = rankAssignees(q, [...expert, ...mid], PEOPLE, { "Burak T.": burak.capacityDays });
-    const b = ranked.find((r) => r.person.name === "Burak T.")!;
-    const a = ranked.find((r) => r.person.name === "Ayşe K.")!;
-    expect(b.availability).toBe(0);
+    const mid = [1, 2, 3].map(() => h("Ayşe K.", { summary: "Pano rengi", tags: ["grafik"], customer: "EDAŞ-B", effortDays: 8 }));
+    const ranked = rank([...expert, ...mid], { "Deniz A.": CAP });
+    const d = byName(ranked, "Deniz A.");
+    const a = byName(ranked, "Ayşe K.");
+    expect(d.availability).toBe(0);
     expect(a.availability).toBe(1);
-    expect(b.fit).toBeGreaterThan(a.fit); // Burak gerçekten daha uyumlu
-    expect(b.score).toBeLessThanOrEqual(100 * SCORE_FORMULA.fit); // en çok 40
-    expect(a.score).toBeGreaterThanOrEqual(100 * SCORE_FORMULA.availability); // en az 60
-    expect(b.score).toBeLessThan(a.score);
-    expect(ranked[0].person.name).not.toBe("Burak T.");
+    expect(d.fit).toBeGreaterThan(a.fit);
+    expect(d.score).toBeLessThanOrEqual(100 * SCORE_FORMULA.fit);
+    expect(a.score).toBeGreaterThanOrEqual(100 * SCORE_FORMULA.availability);
+    expect(d.score).toBeLessThan(a.score);
+    expect(ranked[0].person.name).not.toBe("Deniz A.");
   });
   it("puan 0–100 arasında", () => {
-    for (const r of rankAssignees(q, [h("Burak T.")], PEOPLE, {})) {
+    for (const r of rank([h("Deniz A.")])) {
       expect(r.score).toBeGreaterThanOrEqual(0);
       expect(r.score).toBeLessThanOrEqual(100);
     }
   });
+  it("kapasite ayarı: kapasite arttıkça müsaitlik artar; 0 veya negatif kapasite hata vermez", () => {
+    const hist = [h("Deniz A.")];
+    const loads = { "Deniz A.": 2 };
+    expect(byName(rank(hist, loads, undefined, 2), "Deniz A.").availability).toBe(0);
+    expect(byName(rank(hist, loads, undefined, 4), "Deniz A.").availability).toBeCloseTo(0.5);
+    expect(byName(rank(hist, loads, undefined, 8), "Deniz A.").availability).toBeCloseTo(0.75);
+    for (const cap of [0, -1]) {
+      for (const r of rank(hist, loads, undefined, cap)) {
+        expect(r.availability).toBe(0);
+        expect(Number.isFinite(r.score)).toBe(true);
+      }
+    }
+  });
 });
 
-describe("sprint planı (BR-04: sığmayan iş kimseye atanmaz)", () => {
+describe("roller (BR-01, BR-07)", () => {
+  it("4 analist ve 2 geliştirici; kimse iki rolde değil", () => {
+    expect(analysts.map((p) => p.name)).toEqual(["Ayşe K.", "Cem D.", "Deniz A.", "Elif S."]);
+    expect(developers.map((p) => p.name)).toEqual(["Burak T.", "Fatih M."]);
+    expect(PEOPLE).toHaveLength(6);
+    expect(new Set(PEOPLE.map((p) => p.name)).size).toBe(6);
+    for (const m of ["Dashboard", "Haberleşme Ünitesi Yönetimi", "Portal Yönetimi", "Entegrasyonlar"] as const) {
+      expect(DEVELOPERS.some((p) => p.modules.includes(m))).toBe(true); // her modülün bir geliştirici uzmanı var
+      expect(ANALYSTS.some((p) => p.modules.includes(m))).toBe(true);
+    }
+  });
+  it("atama geçmişi yalnızca analistlerden, sprint geçmişi yalnızca geliştiricilerden oluşur", () => {
+    const an = new Set(ANALYSTS.map((p) => p.name));
+    const dv = new Set(DEVELOPERS.map((p) => p.name));
+    expect(analystHistory.length).toBeGreaterThan(100);
+    expect(developerHistory.length).toBeGreaterThan(100);
+    expect(analystHistory.every((x) => an.has(x.assignee))).toBe(true);
+    expect(developerHistory.every((x) => dv.has(x.assignee))).toBe(true);
+  });
+  it("sahte veri: her talebin analisti vardır; geliştirici yalnızca geliştirmeye ulaşanlarda ve yalnızca geliştirici", () => {
+    const an = new Set(ANALYSTS.map((p) => p.name));
+    const dv = new Set(DEVELOPERS.map((p) => p.name));
+    for (const t of dataset.tickets) {
+      expect(t.analyst && an.has(t.analyst)).toBe(true);
+      const reached = t.transitions.some((x) => x.to === "In Development");
+      expect(t.developer !== null).toBe(reached);
+      if (t.developer) expect(dv.has(t.developer)).toBe(true);
+    }
+  });
+});
+
+describe("yük ve kapasite (BR-02, BR-03)", () => {
+  const T = NOW_MS - 10 * DAY;
+  const one = (key: string, status: StatusName, over: Partial<Ticket> = {}) =>
+    make(key, T, [["Waiting for Support", 1], [status, 5]], { analyst: "Ayşe K.", ...over });
+
+  it("analist yükü: BR-02 durumları sayılır (müşteri yanıtı bekleyen dâhil); diğerleri sayılmaz", () => {
+    const counted: StatusName[] = [
+      "Waiting for Customer", "Waiting for Support", "In Analyze", "In Test", "Customer Test", "Waiting For Prod", "Customer Signature",
+    ];
+    const notCounted: StatusName[] = ["Waiting For Power", "Backlog", "Ready For Development", "In Development", "Ready For Test"];
+    const tickets = [
+      ...counted.map((s, i) => one(`C${i}`, s)),
+      ...notCounted.map((s, i) => one(`N${i}`, s)),
+      make("D", T, [["Waiting for Support", 1], ["Done", 0]], { analyst: "Ayşe K." }),
+      make("X", T, [["Waiting for Support", 1], ["Cancelled", 0]], { analyst: "Ayşe K." }),
+      one("CEM", "Waiting for Customer", { analyst: "Cem D." }),
+    ];
+    expect(analystLoads(tickets)).toEqual({ "Ayşe K.": counted.length, "Cem D.": 1 });
+  });
+  it("geliştirici yükü: efor × kalan oran; aday havuzu (Ready For Development, Backlog) ve analist durumları sayılmaz", () => {
+    const dev = (key: string, status: StatusName, effortDays: number) =>
+      make(key, T, [["Waiting for Support", 1], [status, 5]], { developer: "Burak T.", effortDays });
+    const tickets = [
+      dev("A", "In Development", 4), // 4 × 0,3 = 1,2
+      dev("B", "Ready For Test", 5), // 5 × 0,1 = 0,5
+      dev("C", "Ready For Development", 10), // aday havuzu: sayılmaz (iki kez sayılmasın)
+      dev("D", "Backlog", 10),
+      dev("E", "In Test", 10), // analist durumu
+      make("F", T, [["Waiting for Support", 1], ["Done", 0]], { developer: "Burak T.", effortDays: 10 }),
+    ];
+    expect(developerLoads(tickets)["Burak T."]).toBeCloseTo(1.7);
+    expect(Object.keys(developerLoads(tickets))).toEqual(["Burak T."]);
+  });
+  it("Little Yasası: elle kurulan küçük veri kâğıttaki sonuçla eşleşir", () => {
+    // 3 tamamlanan iş; analist durumlarında (Waiting for Support + In Analyze) 2, 4 ve 6 gün kalmış → medyan 4 gün
+    const done = (key: string, analystHours: number) =>
+      make(key, T, [["Waiting for Support", analystHours / 2], ["In Analyze", analystHours / 2], ["In Development", 24], ["Done", 0]]);
+    const tickets = [
+      done("A", 48), done("B", 96), done("C", 144),
+      make("X", T, [["Waiting for Support", 1], ["Cancelled", 0]]), // iptal sayılmaz
+      make("O", T, [["Waiting for Support", 1], ["In Analyze", 5]]), // açık sayılmaz
+    ];
+    const l = littleCapacity(tickets, NOW_MS, 2);
+    expect(l.doneCount).toBe(3);
+    expect(l.windowDays).toBeCloseTo(10);
+    expect(l.medianDays).toBeCloseTo(4);
+    expect(l.lambdaPerAnalyst).toBeCloseTo(3 / 10 / 2); // 0,15 iş/gün/analist
+    expect(l.capacity).toBeCloseTo(0.6); // 0,15 × 4
+  });
+  it("gerçek veri: varsayılan kapasite Little Yasası'ndan (λ × W) gelir", () => {
+    expect(little.capacity).toBeCloseTo(little.lambdaPerAnalyst * little.medianDays);
+    expect(ANALYST_DEFAULT_CAPACITY).toBeCloseTo(little.capacity, 1);
+    expect(ANALYST_DEFAULT_CAPACITY).toBeGreaterThan(1);
+    expect(ANALYST_DEFAULT_CAPACITY).toBeLessThan(3);
+  });
+  it("uygun tarih: yer varsa şimdi; doluysa fazlalık kapanış hızıyla erir; hız 0 ise hiç", () => {
+    expect(daysUntilAvailable(0, 1.7, 0.3)).toBe(0);
+    expect(daysUntilAvailable(0.7, 1.7, 0.3)).toBe(0); // yük + 1 = kapasite: yer var
+    expect(daysUntilAvailable(1, 1.7, 0.3)).toBe(1); // fazlalık 0,3 → 1 gün
+    expect(daysUntilAvailable(4, 1.7, 0.3)).toBe(11); // fazlalık 3,3 → 11 gün
+    expect(daysUntilAvailable(4, 1.7, 0)).toBe(Infinity);
+    expect(availableAt(NOW_MS, 11)).toBe(NOW_MS + 11 * DAY);
+  });
+  it("herkes doluyken: yük arttıkça uygun tarih uzar; en az yüklü analist en erken boşalır", () => {
+    const loads = { "Ayşe K.": 3, "Cem D.": 4, "Deniz A.": 5, "Elif S.": 3 };
+    const days = Object.fromEntries(Object.entries(loads).map(([n, l]) => [n, daysUntilAvailable(l, 1.7, 0.3)]));
+    expect(Object.values(days).every((d) => d > 0)).toBe(true); // herkes dolu
+    expect(days["Ayşe K."]).toBeLessThan(days["Cem D."]);
+    expect(days["Cem D."]).toBeLessThan(days["Deniz A."]);
+    expect(days["Elif S."]).toBe(days["Ayşe K."]);
+  });
+});
+
+describe("sprint planı (BR-04: sığmayan iş kimseye atanmaz; BR-07: yalnızca geliştiriciler)", () => {
   const job = (key: string, effortDays: number, over: Partial<Ticket> = {}) =>
     make(key, T0, [["Ready For Development", 1]], { effortDays, ...over });
-  const cap = Object.fromEntries(PEOPLE.map((p) => [p.name, p.capacityDays]));
+  const cap = Object.fromEntries(DEVELOPERS.map((p) => [p.name, p.capacityDays]));
   const sumEffort = (xs: { ticket: Ticket }[]) => xs.reduce((s, x) => s + x.ticket.effortDays, 0);
 
   /** Her senaryoda geçmesi gereken tutarlılık kuralları. */
@@ -208,7 +331,7 @@ describe("sprint planı (BR-04: sığmayan iş kimseye atanmaz)", () => {
     expect([...placedKeys, ...unplacedKeys].sort()).toEqual(candidates.map((c) => c.key).sort());
     expect(placedKeys.filter((k) => unplacedKeys.includes(k))).toEqual([]);
     // sığmayan iş yük eklemez: plan sonrası yük = mevcut yük + yalnızca yerleşenler
-    for (const p of PEOPLE) {
+    for (const p of DEVELOPERS) {
       const mine = plan.placed.filter((x) => x.pick.person.name === p.name);
       expect(plan.used[p.name] ?? 0).toBeCloseTo((plan.loads[p.name] ?? 0) + sumEffort(mine));
     }
@@ -219,31 +342,31 @@ describe("sprint planı (BR-04: sığmayan iş kimseye atanmaz)", () => {
     expect(plan.largestGap).toBeLessThanOrEqual(plan.remainingFree + 1e-9);
   }
 
-  it("gerçek veri: sığmayan iş kimseye atanmaz, kimsenin yükü kapasiteyi aşmaz", () => {
+  it("gerçek veri: yalnızca geliştiriciler; sığmayan iş kimseye atanmaz, kimsenin yükü kapasiteyi aşmaz", () => {
     const candidates = sprintCandidates(dataset.tickets);
-    const plan = planSprint(candidates, dataset.people, history, currentLoads());
+    const plan = planSprint(candidates, developers, developerHistory, developerLoads());
     checkInvariants(plan, candidates);
     expect(plan.unplaced.length).toBeGreaterThan(0); // veri setinde sığmayan iş var
-    for (const p of dataset.people) expect(plan.used[p.name] ?? 0).toBeLessThanOrEqual(p.capacityDays + 1e-9);
-    for (const u of plan.unplaced) {
-      expect(plan.placed.some((x) => x.ticket.key === u.ticket.key)).toBe(false);
-      expect(u.suggestion.person.name).toBeTruthy();
-    }
+    const dv = new Set(DEVELOPERS.map((p) => p.name));
+    expect(plan.placed.every((x) => dv.has(x.pick.person.name))).toBe(true);
+    expect(plan.unplaced.every((u) => dv.has(u.suggestion.person.name))).toBe(true);
+    for (const p of developers) expect(plan.used[p.name] ?? 0).toBeLessThanOrEqual(p.capacityDays + 1e-9);
+    for (const u of plan.unplaced) expect(plan.placed.some((x) => x.ticket.key === u.ticket.key)).toBe(false);
   });
 
   it("kapasiteyi aşan talep: fazla işler sığmayanlara düşer, yükler kapasitede kalır", () => {
     const candidates = Array.from({ length: 10 }, (_, i) => job(`J${i}`, 6, { created: T0 + i }));
-    const plan = planSprint(candidates, PEOPLE, [], {});
+    const plan = planSprint(candidates, DEVELOPERS, [], {});
     checkInvariants(plan, candidates);
-    expect(plan.placed).toHaveLength(6); // 5 kişi × 10 gün ve Fatih 7 gün: kişi başı en çok 1 iş (6 gün)
-    expect(plan.unplaced).toHaveLength(4);
+    expect(plan.placed).toHaveLength(5); // Burak 20 gün → 3 iş (18), Fatih 14 gün → 2 iş (12)
+    expect(plan.unplaced).toHaveLength(5);
     for (const n of Object.keys(cap)) expect(plan.used[n] ?? 0).toBeLessThanOrEqual(cap[n]);
     expect(plan.diff).toBeGreaterThan(0);
   });
 
   it("tek başına kapasiteden büyük iş hiç kimseye atanmaz, yükleri değiştirmez", () => {
     const candidates = [job("BIG", 50), job("SMALL", 1)];
-    const plan = planSprint(candidates, PEOPLE, [], { "Burak T.": 2 });
+    const plan = planSprint(candidates, DEVELOPERS, [], { "Burak T.": 2 });
     checkInvariants(plan, candidates);
     expect(plan.unplaced.map((u) => u.ticket.key)).toEqual(["BIG"]);
     expect(plan.placed.map((p) => p.ticket.key)).toEqual(["SMALL"]);
@@ -251,25 +374,25 @@ describe("sprint planı (BR-04: sığmayan iş kimseye atanmaz)", () => {
   });
 
   it("boşluk bölünmüşse: toplam kapasite yetse de iş sığmaz; kalan boşluk ve en büyük kişisel boşluk doğru", () => {
-    // herkeste tam 4 gün boşluk (Fatih'te 3): toplam 23 gün boş, ama 5 günlük iş kimsenin boşluğuna sığmaz
-    const loads = Object.fromEntries(PEOPLE.map((p) => [p.name, p.capacityDays - (p.name === "Fatih M." ? 3 : 4)]));
+    // Burak'ta 4, Fatih'te 3 gün boşluk: toplam 7 gün boş, ama 5 günlük iş kimsenin boşluğuna sığmaz
+    const loads = { "Burak T.": 16, "Fatih M.": 11 };
     const candidates = [job("J5", 5)];
-    const plan = planSprint(candidates, PEOPLE, [], loads);
+    const plan = planSprint(candidates, DEVELOPERS, [], loads);
     checkInvariants(plan, candidates);
-    expect(plan.freeCapacity).toBeCloseTo(23);
+    expect(plan.freeCapacity).toBeCloseTo(7);
     expect(plan.diff).toBeLessThan(0); // iş kapasiteden az…
     expect(plan.unplaced).toHaveLength(1); // …ama yine de sığmıyor
-    expect(plan.remainingFree).toBeCloseTo(23);
+    expect(plan.remainingFree).toBeCloseTo(7);
     expect(plan.largestGap).toBeCloseTo(4);
   });
 
   it("kalan boş kapasite = boş kapasite − yerleşen efor (kapasitesi zaten aşılmış kişi dâhil)", () => {
-    const loads = { "Ayşe K.": 12, "Burak T.": 3, "Cem D.": 9.5 };
+    const loads = { "Burak T.": 25, "Fatih M.": 9.5 }; // Burak kapasitesinin (20) üstünde
     const candidates = [job("A", 3), job("B", 2.5), job("C", 4, { priority: "High" }), job("D", 0.5), job("E", 9)];
-    const plan = planSprint(candidates, PEOPLE, [], loads);
+    const plan = planSprint(candidates, DEVELOPERS, [], loads);
     checkInvariants(plan, candidates);
     expect(plan.remainingFree).toBeCloseTo(plan.freeCapacity - plan.placedEffort);
-    expect(plan.placed.every((p) => p.pick.person.name !== "Ayşe K.")).toBe(true); // kapasitesi aşılmış kişiye iş gitmez
+    expect(plan.placed.every((p) => p.pick.person.name !== "Burak T.")).toBe(true); // kapasitesi aşılmış kişiye iş gitmez
   });
 });
 
@@ -306,7 +429,7 @@ describe("sahte veri", () => {
     expect(reminderFor(byNote("13,9. günü"), NOW_MS)!.daysLeft).toBeCloseTo(0.1, 1);
   });
   it("sprint ve atama için yeterli veri var", () => {
-    const done = ds.tickets.filter((t) => t.transitions.at(-1)!.to === "Done" && t.assignee);
+    const done = ds.tickets.filter((t) => t.transitions.at(-1)!.to === "Done" && t.analyst);
     expect(done.length).toBeGreaterThan(60);
     const ready = ds.tickets.filter((t) => t.transitions.at(-1)!.to === "Ready For Development");
     expect(ready.length).toBeGreaterThanOrEqual(3);

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Accent, Avatar, Badge, PageHead, Panel } from "@/components/ui";
 import { currentStatus } from "@/lib/analytics";
-import { currentLoads, dataset, history } from "@/lib/data";
+import { dataset, developerHistory, developerLoads, developers } from "@/lib/data";
 import { fmtDate, num } from "@/lib/format";
 import { planSprint, sprintCandidates } from "@/lib/sprint";
 import { STATUS_INFO } from "@/lib/statuses";
@@ -41,8 +41,10 @@ function KeyRow({ t }: { t: Ticket }) {
 }
 
 export default function SprintPage() {
-  const { tickets, people } = dataset;
-  const plan = planSprint(sprintCandidates(tickets), people, history, currentLoads());
+  // BR-07: Sprint Planı yalnızca geliştiricilere öneri yapar.
+  const { tickets } = dataset;
+  const people = developers;
+  const plan = planSprint(sprintCandidates(tickets), people, developerHistory, developerLoads());
   const { placed, unplaced, loads, used } = plan;
   const candidates = placed.length + unplaced.length;
   const over = plan.diff > 0;
@@ -54,7 +56,7 @@ export default function SprintPage() {
       <PageHead
         eyebrow="Sprint Planı"
         title={<>Sprint Planı <Accent>Taslağı</Accent></>}
-        lede={`Geliştirmeye hazır ${candidates} iş. Her iş için kapasiteye sığan en yüksek puanlı kişi seçilir; kimsenin kapasitesine sığmayan iş kimseye atanmaz, “Sığmayan İşler” bölümünde önerilen kişiyle listelenir (${unplaced.length} iş). Toplantıda tartışmak için bir başlangıç, karar değil.`}
+        lede={`Geliştirmeye hazır ${candidates} iş, yalnızca ${people.length} geliştiriciye önerilir. Her iş için kapasiteye sığan en yüksek puanlı kişi seçilir; kimsenin kapasitesine sığmayan iş kimseye atanmaz, “Sığmayan İşler” bölümünde önerilen kişiyle listelenir (${unplaced.length} iş). Toplantıda tartışmak için bir başlangıç, karar değil.`}
       />
 
       <section className="panel rise mb-5 p-5 sm:p-6" style={{ ["--i" as string]: 1 }} aria-label="Kapasite özeti">
@@ -82,8 +84,8 @@ export default function SprintPage() {
         {unplaced.length > 0 && (
           <p className="mt-1.5 text-[12.5px] leading-snug text-muted">
             Boşluk kişilere bölündüğü için {unplaced.length} iş ({gün(plan.unplacedEffort)}) sığmadı: en küçük sığmayan iş{" "}
-            {gün(smallestUnplaced)}, en büyük kişisel boşluk {gün(plan.largestGap)}. Toplam kapasite yeterli görünse bile bir iş
-            bölünemediği için tek bir kişinin boşluğuna sığmalıdır.
+            {gün(smallestUnplaced)}, en büyük kişisel boşluk {gün(plan.largestGap)}.
+            {!over && " Toplam kapasite yeterli görünse bile bir iş bölünemediği için tek bir kişinin boşluğuna sığmalıdır."}
           </p>
         )}
       </section>

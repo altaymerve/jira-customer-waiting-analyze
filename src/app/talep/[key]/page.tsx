@@ -44,7 +44,8 @@ export default async function TicketPage({ params }: { params: Promise<{ key: st
         lede={
           <>
             {ticket.module} · {ticket.customer} · {ticket.priority} öncelik
-            {ticket.assignee ? ` · ${ticket.assignee}` : " · Henüz atanmadı"}
+            {` · Analist: ${ticket.analyst ?? "atanmadı"}`}
+            {` · Geliştirici: ${ticket.developer ?? "atanmadı"}`}
             {ticket.scoped ? " · Kapsamlı iş (ücret teklifi gerekir)" : ""}
           </>
         }

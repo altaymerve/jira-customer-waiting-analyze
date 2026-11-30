@@ -92,7 +92,10 @@ export interface Ranked {
   fit: number;
   /** müsaitlik, 0–1 */
   availability: number;
-  loadDays: number;
+  /** Kişinin mevcut yükü: geliştirici için adam/gün, analist için açık iş sayısı */
+  load: number;
+  /** Yükün karşılaştırıldığı kapasite (aynı birimde) */
+  capacity: number;
   experience: number;
   matches: Match[];
 }
@@ -108,6 +111,8 @@ export const SCORE_FORMULA = { fit: 0.4, availability: 0.6 } as const;
  * Her kişi için: kendi tamamladığı işlerden talebe en çok benzeyen 3 tanesinin ortalaması (uyum),
  * az deneyimliyse hafifçe düşürülür; üzerine mevcut yük/kapasite (müsaitlik) eklenir.
  * `fitWeight` uyumun ağırlığıdır (0–1); müsaitlik ağırlığı `1 − fitWeight` olur.
+ * `capacity` verilirse herkes için bu kapasite kullanılır (analist: açık iş sayısı); verilmezse `person.capacityDays`
+ * (geliştirici: adam/gün). Kapasite 0 veya daha azsa müsaitlik 0 sayılır.
  */
 export function rankAssignees(
   q: Query,
@@ -115,6 +120,7 @@ export function rankAssignees(
   people: Person[],
   loads: Record<string, number>,
   fitWeight: number = SCORE_FORMULA.fit,
+  capacity?: number,
 ): Ranked[] {
   return people
     .map((person) => {
@@ -125,10 +131,11 @@ export function rankAssignees(
       const top = mine.slice(0, TOP_K);
       const avg = top.length ? top.reduce((s, m) => s + m.total, 0) / top.length : 0;
       const fit = avg * (0.7 + 0.3 * Math.min(1, mine.length / TOP_K));
-      const loadDays = loads[person.name] ?? 0;
-      const availability = Math.max(0, 1 - loadDays / person.capacityDays);
+      const load = loads[person.name] ?? 0;
+      const cap = capacity ?? person.capacityDays;
+      const availability = cap > 0 ? Math.max(0, 1 - load / cap) : 0;
       const score = 100 * (fitWeight * fit + (1 - fitWeight) * availability);
-      return { person, score, fit, availability, loadDays, experience: mine.length, matches: top };
+      return { person, score, fit, availability, load, capacity: cap, experience: mine.length, matches: top };
     })
     .sort((a, b) => b.score - a.score);
 }
@@ -146,6 +153,22 @@ export function scoreBreakdown(
   const fit = Math.min(total, Math.round(100 * fitWeight * r.fit));
   return { total, fit, availability: total - fit };
 }
+
+/**
+ * Analistin yeni bir iş alabilmesine kadar tahmini gün sayısı (tam gün, yukarı yuvarlanır).
+ * Yeni iş için yer: yük + 1 ≤ kapasite. Fazlalık, analistin günlük kapanış hızıyla (λ) erir.
+ * 0 = şimdi uygun. λ ≤ 0 ise hiç boşalmaz (Infinity). Hız sabit varsayılır; bu bir tahmindir.
+ */
+export function daysUntilAvailable(load: number, capacity: number, lambdaPerDay: number): number {
+  const need = load + 1 - capacity;
+  if (need <= 0) return 0;
+  if (lambdaPerDay <= 0) return Infinity;
+  // 1e-9: kayan nokta artığı (ör. 1 + 1 − 1,7 = 0,30000000000000004) tam günü bir gün fazla göstermesin.
+  return Math.ceil(need / lambdaPerDay - 1e-9);
+}
+
+/** `nowMs`'den `days` gün sonrası (epoch ms). */
+export const availableAt = (nowMs: number, days: number) => nowMs + days * 86_400_000;
 
 /** En benzer 5 geçmiş işin efor medyanı (adam/gün). */
 export function estimateEffort(q: Query, history: HistoryItem[]): number | null {

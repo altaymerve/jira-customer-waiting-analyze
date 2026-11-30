@@ -1,29 +1,46 @@
 import { currentStatus, isOpen } from "./analytics";
 import type { HistoryItem } from "./assign";
-import { generateDataset } from "./generate";
+import { analystLoads as countAnalystLoads, littleCapacity } from "./capacity";
+import { ANALYSTS, DEVELOPERS, generateDataset } from "./generate";
+import { DEVELOPER_REMAINING } from "./statuses";
 import type { Ticket } from "./types";
 
 export const dataset = generateDataset();
 
-/** Tamamlanmış ve bir kişiye atanmış işler: atama önerisinin "geçmişi". */
-export const history: HistoryItem[] = dataset.tickets
-  .filter((t) => currentStatus(t) === "Done" && t.assignee)
-  .map((t) => ({
-    key: t.key, summary: t.summary, module: t.module, priority: t.priority, customer: t.customer,
-    effortDays: t.effortDays, tags: t.tags, assignee: t.assignee!,
-  }));
+/** BR-01: roller. Atama Önerisi yalnızca analistlere, Sprint Planı yalnızca geliştiricilere öneri yapar (BR-07). */
+export const analysts = ANALYSTS;
+export const developers = DEVELOPERS;
 
-/** Kalan iş oranı: geliştirme ortalama yarı yolda, testtekilerin neredeyse tamamı bitmiş sayılır. */
-const REMAINING: Partial<Record<string, number>> = { "In Development": 0.3, "Ready For Test": 0.1, "In Test": 0.1 };
+/** Tamamlanmış işler: kimin yaptığına göre iki ayrı geçmiş (analist / geliştirici). */
+function doneHistory(who: (t: Ticket) => string | null): HistoryItem[] {
+  return dataset.tickets
+    .filter((t) => currentStatus(t) === "Done" && who(t))
+    .map((t) => ({
+      key: t.key, summary: t.summary, module: t.module, priority: t.priority, customer: t.customer,
+      effortDays: t.effortDays, tags: t.tags, assignee: who(t)!,
+    }));
+}
+export const analystHistory: HistoryItem[] = doneHistory((t) => t.analyst);
+export const developerHistory: HistoryItem[] = doneHistory((t) => t.developer);
 
-/** Kişinin üzerindeki açık iş yükü (adam/gün): efor × kalan oran. */
-export function currentLoads(tickets: Ticket[] = dataset.tickets): Record<string, number> {
+/**
+ * Geliştiricinin açık iş yükü (adam/gün, BR-03): efor × kalan oran. Yalnızca In Development ve Ready For Test.
+ * Geliştirmeye hazır işler (Sprint Planı'nın aday havuzu) yüke sayılmaz.
+ */
+export function developerLoads(tickets: Ticket[] = dataset.tickets): Record<string, number> {
   const loads: Record<string, number> = {};
   for (const t of tickets) {
-    if (!t.assignee || !isOpen(t)) continue;
-    const s = currentStatus(t);
-    const rem = REMAINING[s];
-    if (rem !== undefined) loads[t.assignee] = (loads[t.assignee] ?? 0) + t.effortDays * rem;
+    if (!t.developer || !isOpen(t)) continue;
+    const rem = DEVELOPER_REMAINING[currentStatus(t)];
+    if (rem !== undefined) loads[t.developer] = (loads[t.developer] ?? 0) + t.effortDays * rem;
   }
   return loads;
 }
+
+/** Analistin açık iş sayısı (BR-02). */
+export const analystLoads = (tickets: Ticket[] = dataset.tickets) => countAnalystLoads(tickets);
+
+/** Little Yasası ile sahte veriden hesaplanan analist hızı ve kapasitesi. */
+export const little = littleCapacity(dataset.tickets, dataset.nowMs, ANALYSTS.length);
+/** Atama sayfasındaki kaydırma çubuğunun varsayılanı: analist başına açık iş, 0,1 hassasiyetle. */
+export const ANALYST_DEFAULT_CAPACITY = Math.round(little.capacity * 10) / 10;
