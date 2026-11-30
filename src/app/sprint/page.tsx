@@ -58,7 +58,7 @@ export default function SprintPage() {
       />
 
       <section className="panel rise mb-5 p-5 sm:p-6" style={{ ["--i" as string]: 1 }} aria-label="Kapasite özeti">
-        <p className="text-[15px] font-semibold text-strong tabular-nums">
+        <p className="text-[15px] font-semibold text-strong">
           Planlanan iş: {gün(plan.plannedEffort)} · Boş kapasite: {gün(plan.freeCapacity)} · Fark: {signed}
         </p>
         <p className="mt-2 flex flex-wrap items-center gap-2 text-[13.5px] text-body">
@@ -74,7 +74,7 @@ export default function SprintPage() {
             </>
           )}
         </p>
-        <p className="mt-3 border-t border-line pt-3 text-[13.5px] text-body tabular-nums">
+        <p className="mt-3 border-t border-line pt-3 text-[13.5px] text-body">
           Yerleştirmeden sonra kalan boş kapasite: <span className="font-semibold text-strong">{gün(plan.remainingFree)}</span>{" "}
           (en büyük kişisel boşluk: <span className="font-semibold text-strong">{gün(plan.largestGap)}</span>
           {plan.largestGapPerson && plan.largestGap > 0 ? `, ${plan.largestGapPerson}` : ""})
