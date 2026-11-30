@@ -36,16 +36,16 @@ const DEVELOPER_DUTY =
 
 /**
  * BR-01: dört analist, iki geliştirici. Unvanlar yer tutucudur (gerçek kadro bilinmiyor).
- * Geliştirici kapasitesi (iş günü, sprint başına) bir varsayımdır: Burak 20, Fatih 14. Dashboard modülünü
+ * Geliştirici kapasitesi (adam/gün, sprint başına) bir varsayımdır: Burak 20, Fatih 14. Dashboard modülünü
  * hiçbir geliştirici yapmıyordu; Burak'a verildi. Analistin kapasitesi gün değil açık iş sayısıdır (sayfadan ayarlanır).
  */
 export const PEOPLE: Person[] = [
-  { id: "p1", name: "Ayşe K.", role: "Analist", title: "Kıdemli İş Analisti", duty: ANALYST_DUTY, modules: ["Dashboard", "Portal Yönetimi"], capacityDays: 0 },
-  { id: "p2", name: "Burak T.", role: "Geliştirici", title: "Kıdemli Yazılım Geliştirici", duty: DEVELOPER_DUTY, modules: ["Entegrasyonlar", "Dashboard"], capacityDays: 20 },
-  { id: "p3", name: "Cem D.", role: "Analist", title: "İş Analisti", duty: ANALYST_DUTY, modules: ["Haberleşme Ünitesi Yönetimi"], capacityDays: 0 },
-  { id: "p4", name: "Deniz A.", role: "Analist", title: "Kıdemli İş Analisti", duty: ANALYST_DUTY, modules: ["Entegrasyonlar", "Portal Yönetimi"], capacityDays: 0 },
-  { id: "p5", name: "Elif S.", role: "Analist", title: "İş Analisti", duty: ANALYST_DUTY, modules: ["Dashboard", "Haberleşme Ünitesi Yönetimi"], capacityDays: 0 },
-  { id: "p6", name: "Fatih M.", role: "Geliştirici", title: "Yazılım Geliştirici", duty: DEVELOPER_DUTY, modules: ["Portal Yönetimi", "Haberleşme Ünitesi Yönetimi"], capacityDays: 14 },
+  { id: "p1", name: "Ayşe K.", fullName: "Ayşe Kaya", role: "Analist", title: "Kıdemli İş Analisti", duty: ANALYST_DUTY, modules: ["Dashboard", "Portal Yönetimi"], capacityDays: 0 },
+  { id: "p2", name: "Burak T.", fullName: "Burak Tekin", role: "Geliştirici", title: "Kıdemli Yazılım Geliştirici", duty: DEVELOPER_DUTY, modules: ["Entegrasyonlar", "Dashboard"], capacityDays: 20 },
+  { id: "p3", name: "Cem D.", fullName: "Cem Demir", role: "Analist", title: "İş Analisti", duty: ANALYST_DUTY, modules: ["Haberleşme Ünitesi Yönetimi"], capacityDays: 0 },
+  { id: "p4", name: "Deniz A.", fullName: "Deniz Aydın", role: "Analist", title: "Kıdemli İş Analisti", duty: ANALYST_DUTY, modules: ["Entegrasyonlar", "Portal Yönetimi"], capacityDays: 0 },
+  { id: "p5", name: "Elif S.", fullName: "Elif Şahin", role: "Analist", title: "İş Analisti", duty: ANALYST_DUTY, modules: ["Dashboard", "Haberleşme Ünitesi Yönetimi"], capacityDays: 0 },
+  { id: "p6", name: "Fatih M.", fullName: "Fatih Mutlu", role: "Geliştirici", title: "Yazılım Geliştirici", duty: DEVELOPER_DUTY, modules: ["Portal Yönetimi", "Haberleşme Ünitesi Yönetimi"], capacityDays: 14 },
 ];
 export const ANALYSTS = PEOPLE.filter((p) => p.role === "Analist");
 export const DEVELOPERS = PEOPLE.filter((p) => p.role === "Geliştirici");

@@ -27,11 +27,11 @@ export interface SimilarJob {
 
 export interface SimilarStats {
   jobs: SimilarJob[];
-  /** Her aşama için benzer işlerin ortanca süresi (saat); iş yoksa null */
+  /** Her aşama için benzer işlerin tipik süresi (saat); iş yoksa null */
   medians: Record<Metric, number | null>;
 }
 
-/** Talebe en çok benzeyen k tamamlanmış iş (süresi bilinenler) ve aşama başına ortanca süre. */
+/** Talebe en çok benzeyen k tamamlanmış iş (süresi bilinenler) ve aşama başına tipik süre. */
 export function similarJobStats(
   q: Query, history: HistoryItem[], durations: Record<string, Durations>, k = 5,
 ): SimilarStats {
@@ -50,9 +50,9 @@ export function similarJobStats(
 }
 
 /**
- * Hız puanı (0–100): kişinin benzer işlerdeki ortanca süresi, referans ortancayla kıyaslanır.
+ * Hız puanı (0–100): kişinin benzer işlerdeki tipik süresi, referans tipikyla kıyaslanır.
  * r = referans / kişi. 50 = referansla aynı hız; r büyüdükçe (kişi daha hızlı) 100'e, küçüldükçe 0'a yaklaşır.
- * puan = 100 × r / (1 + r). Süre bilgisi yoksa ya da bir ortanca 0'sa null.
+ * puan = 100 × r / (1 + r). Süre bilgisi yoksa ya da bir tipik 0'sa null.
  */
 export function speedScore(personHours: number[], referenceHours: number[]): number | null {
   const p = median(personHours);

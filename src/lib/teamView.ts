@@ -9,14 +9,14 @@ export interface TeamMember {
   role: Role;
   duty: string;
   modules: string[];
-  /** Açık yük: analist için iş sayısı, geliştirici için iş günü */
+  /** Açık yük: analist için iş sayısı, geliştirici için adam/gün */
   load: number;
   /** Yükün karşılaştırıldığı kapasite (aynı birimde) */
   capacity: number;
-  unit: "iş" | "iş günü";
+  unit: "iş" | "adam/gün";
   /** Tamamladığı iş sayısı */
   done: number;
-  /** Ortanca süre (saat): analist için analiz, geliştirici için geliştirme; veri yoksa null */
+  /** Tipik süre (saat): analist için analiz, geliştirici için geliştirme; veri yoksa null */
   medianHours: number | null;
   medianLabel: string;
   /** Hız puanı 0–100 (50 = ekiple aynı); veri yoksa null */
@@ -39,7 +39,7 @@ const fmt = (x: number) => new Intl.NumberFormat("tr-TR", { maximumFractionDigit
  */
 export function loadSentence(m: Pick<TeamMember, "load" | "capacity" | "unit">): string {
   const diff = m.load - m.capacity;
-  const base = m.unit === "iş" ? `Aynı anda rahatça ${fmt(m.capacity)} iş taşıyabilir` : `Sprintte ${fmt(m.capacity)} iş günü iş alabilir`;
+  const base = m.unit === "iş" ? `Aynı anda rahatça ${fmt(m.capacity)} iş taşıyabilir` : `Sprintte ${fmt(m.capacity)} adam/gün iş alabilir`;
   if (diff > 1e-9) return `${base}; ${fmt(diff)} ${m.unit} fazla var.`;
   return `${base}; ${fmt(-diff)} ${m.unit} daha alabilir.`;
 }

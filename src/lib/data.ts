@@ -25,7 +25,7 @@ export const analystHistory: HistoryItem[] = doneHistory((t) => t.analyst);
 export const developerHistory: HistoryItem[] = doneHistory((t) => t.developer);
 
 /**
- * Geliştiricinin açık iş yükü (iş günü, BR-03): efor × kalan oran. Yalnızca In Development ve Ready For Test.
+ * Geliştiricinin açık iş yükü (adam/gün, BR-03): efor × kalan oran. Yalnızca In Development ve Ready For Test.
  * Geliştirmeye hazır işler (Sprint Planı'nın aday havuzu) yüke sayılmaz.
  */
 export function developerLoads(tickets: Ticket[] = dataset.tickets): Record<string, number> {

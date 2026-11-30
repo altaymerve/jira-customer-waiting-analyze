@@ -6,7 +6,7 @@ import { CLOSE_AFTER_DAYS, REMINDER_DAYS, allReminders, mailDraft, type Stage } 
 import { STAGE, STAGE_ORDER, type ReminderRow } from "@/lib/remindersView";
 import { STATUS_INFO } from "@/lib/statuses";
 
-export const metadata = { title: "Müşteri Hatırlatmaları · Talep Akış Analizi" };
+export const metadata = { title: "Müşteri Hatırlatmaları" };
 
 export default function RemindersPage() {
   const { tickets, nowMs } = dataset;
@@ -50,7 +50,7 @@ export default function RemindersPage() {
           <p className="text-[14px] leading-relaxed text-body">
             Jira Automation’da günlük zamanlanmış bir kural yeterli: JQL ile müşteri durumundaki talepleri bulur, bekleme süresine
             göre müşteriye yorum ya da e-posta gönderir. Aynı müşteriye tekrar tekrar mail atmaması için yorum etiketi
-            (ör. <Mono>reminder-d7</Mono>) kontrol edilir. Hangi durumların 14 gün kuralına dâhil olduğu bir varsayımdır; mentorla doğrulanmalı.
+            (ör. <Mono>reminder-d7</Mono>) kontrol edilir. Hangi durumların 14 gün kuralına dahil olduğu bir varsayımdır; mentorla doğrulanmalı.
           </p>
           <pre className="panel-sunken overflow-x-auto p-4 font-mono text-[12.5px] leading-relaxed text-strong">
 {`project = MDM

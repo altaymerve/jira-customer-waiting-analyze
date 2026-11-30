@@ -77,7 +77,7 @@ export function monthlyMedian(
 
 export interface WaitRow { status: StatusName; group: Group; totalHours: number; medianHours: number; visits: number }
 
-/** Her durum için: toplam kaybedilen süre ve ziyaret başına ortanca. */
+/** Her durum için: toplam kaybedilen süre ve ziyaret başına tipik. */
 export function statusStats(tickets: Ticket[], now: number): WaitRow[] {
   const acc = new Map<StatusName, number[]>();
   for (const t of tickets) {
@@ -130,7 +130,7 @@ export function firstResponseByPriority(tickets: Ticket[], now: number) {
   });
 }
 
-/** Modül bazında bir talebin toplam bekleme (wait) süresinin ortancası. */
+/** Modül bazında bir talebin toplam bekleme (wait) süresinin tipiksı. */
 export function waitByModule(tickets: Ticket[], modules: readonly ModuleName[], now: number) {
   return modules.map((m) => {
     const xs = tickets

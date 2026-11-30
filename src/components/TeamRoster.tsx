@@ -7,6 +7,8 @@ import {
   type Density, type TeamFilter, type TeamMember, type TeamSort,
 } from "@/lib/teamView";
 import { Avatar, Badge, EmptyState, FilterChip, Ring, TickMeter } from "./ui";
+import { SelectField } from "./ds/select";
+import { Button } from "./ds/button";
 
 const field =
   "min-h-10 rounded-md border border-line-strong bg-surface px-3 text-[13.5px] text-strong placeholder:text-muted pointer-coarse:min-h-11";
@@ -74,7 +76,7 @@ function MemberCard({ m, i }: { m: TeamMember; i: number }) {
       <p className="mt-2 text-[12.5px] text-muted">
         {m.medianLabel}:{" "}
         <span className="font-medium text-strong">{m.medianHours === null ? "—" : dur(m.medianHours)}</span>
-        {" · "}her çentik 1 {analyst ? "iş" : "iş günü"}
+        {" · "}her kutucuk 1 {analyst ? "iş" : "adam/gün"}
       </p>
 
       <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Uzmanlık modülleri">
@@ -89,7 +91,7 @@ function MemberCard({ m, i }: { m: TeamMember; i: number }) {
 }
 
 /**
- * Ekip kartları: isme/unvana/modüle göre arama, rol, doluluk ve modül süzgeçleri, altı sıralama ölçütü.
+ * Ekip kartları: isme/unvana/modüle göre arama, rol, doluluk ve modül filtreleri, altı sıralama ölçütü.
  * Seçimler yalnızca bu sayfada durur, yenileyince sıfırlanır.
  */
 export function TeamRoster({ members, modules }: { members: TeamMember[]; modules: string[] }) {
@@ -117,29 +119,18 @@ export function TeamRoster({ members, modules }: { members: TeamMember[]; module
               className={`${field} w-full`} autoComplete="off"
             />
           </label>
-          <label className="text-[12px] text-muted">
-            <span className="mb-1 block">Modül</span>
-            <select value={f.module} onChange={(e) => set({ module: e.target.value })} className={field}>
-              <option value="">Tümü</option>
-              {modules.map((m) => <option key={m}>{m}</option>)}
-            </select>
-          </label>
-          <label className="text-[12px] text-muted">
-            <span className="mb-1 block">Sırala</span>
-            <select value={sort} onChange={(e) => setSort(e.target.value as TeamSort)} className={field} aria-label="Sıralama ölçütü">
-              {TEAM_SORTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-            </select>
-          </label>
+          <SelectField compact label="Modül" value={f.module} onChange={(v) => set({ module: v })} options={[{ value: "", label: "Tümü" }, ...modules]} />
+          <SelectField compact label="Sırala" value={sort} onChange={(v) => setSort(v as TeamSort)} options={TEAM_SORTS.map((s) => ({ value: s.id, label: s.label }))} />
         </div>
 
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Role göre süz">
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Role göre filtrele">
             <span className="text-[12px] text-muted">Rol</span>
             {chip(f.role === "hepsi", "Tümü", count({ role: "hepsi" }), () => set({ role: "hepsi" }))}
             {chip(f.role === "Analist", "Analist", count({ role: "Analist" }), () => set({ role: "Analist" }))}
             {chip(f.role === "Geliştirici", "Geliştirici", count({ role: "Geliştirici" }), () => set({ role: "Geliştirici" }))}
           </div>
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Doluluğa göre süz">
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Doluluğa göre filtrele">
             <span className="text-[12px] text-muted">Doluluk</span>
             {chip(f.density === "hepsi", "Tümü", count({ density: "hepsi" }), () => set({ density: "hepsi" }))}
             {(["musait", "dolu", "asiri"] as Density[]).map((d) =>
@@ -154,19 +145,15 @@ export function TeamRoster({ members, modules }: { members: TeamMember[]; module
           </p>
           <p className="text-[12px] text-muted">Doluluk = şu an üzerindeki iş / rahatça taşıyabileceği: %50’nin altı müsait, %100’e kadar dolu, üstü aşırı yüklü.</p>
           {active && (
-            <button
-              type="button"
-              onClick={() => setF(NO_FILTER)}
-              className="t-brand min-h-9 rounded-full bg-sunken px-3.5 text-[13px] font-medium text-strong hover:bg-raised pointer-coarse:min-h-11"
-            >
-              Süzgeçleri Temizle
-            </button>
+            <Button variant="secondary" size="sm" onClick={() => setF(NO_FILTER)} className="pointer-coarse:h-11">
+              Filtreleri Temizle
+            </Button>
           )}
         </div>
       </div>
 
       {shown.length === 0 ? (
-        <EmptyState title="Bu süzgece uyan kimse yok">Aramayı ya da süzgeçleri değiştirip tekrar dene.</EmptyState>
+        <EmptyState title="Bu filtreye uyan kimse yok">Aramayı ya da filtreleri değiştirip tekrar dene.</EmptyState>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2">
           {shown.map((m, i) => <MemberCard key={m.id} m={m} i={i} />)}

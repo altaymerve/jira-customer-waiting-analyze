@@ -6,27 +6,27 @@ export const GLOSSARY = {
   uzerinde: {
     term: "Şu an üzerinde",
     meaning:
-      "Kişinin üstlendiği ve henüz bitirmediği işler. Analistlerde iş sayısı olarak (ör. 7 iş), geliştiricilerde işin kalan kısmı iş günü olarak (ör. 12 iş günü) sayılır.",
+      "Kişinin üstlendiği ve henüz bitirmediği işler. Analistlerde iş sayısı olarak (ör. 7 iş), geliştiricilerde işin kalan kısmı adam/gün olarak (ör. 12 adam/gün) sayılır.",
   },
   kapasite: {
     term: "Rahatça taşıyabileceği (kapasite)",
     meaning:
-      "Kişinin sıkışmadan aynı anda taşıyabileceği iş miktarı. Analistte geçmiş hızdan hesaplanır (yaklaşık 1,8 iş); geliştiricide sprint başına iş günüdür.",
+      "Kişinin sıkışmadan aynı anda taşıyabileceği iş miktarı. Analistte geçmiş hızdan hesaplanır (yaklaşık 1,8 iş); geliştiricide sprint başına adam/gündür.",
   },
   isGunu: {
-    term: "İş günü",
+    term: "Adam/gün",
     meaning:
-      "Bir kişinin bir günde yapabileceği iş miktarı. 5 iş günlük bir iş, tek kişi için yaklaşık bir hafta demektir. Yazılım dünyasında buna “adam/gün” de denir.",
+      "Bir kişinin bir günde yapabileceği iş miktarı. 5 adam/günlük bir iş, tek kişi için yaklaşık bir hafta demektir.",
   },
   doluluk: {
     term: "Doluluk",
     meaning:
       "Üzerindeki işin, rahatça taşıyabileceğine oranı. %100 tam dolu demektir; %389, kapasitesinin yaklaşık 4 katı iş var demektir.",
   },
-  ortanca: {
-    term: "Ortanca",
+  tipik: {
+    term: "Tipik süre",
     meaning:
-      "Süreleri küçükten büyüğe dizince ortada kalan değer. Birkaç çok uzun işin sonucu şişirmesini engeller; “genelde ne kadar sürer?” sorusunun cevabıdır.",
+      "Süreleri kısadan uzuna dizince tam ortada kalan süre; yani işlerin yarısı bundan kısa, yarısı uzun sürmüştür. Birkaç çok uzun iş sonucu şişirmesin diye ortalama yerine bu kullanılır; “genelde ne kadar sürer?” sorusunun cevabıdır.",
   },
   uyum: {
     term: "Uyum",
@@ -48,7 +48,7 @@ export const GLOSSARY = {
   },
   cozum: {
     term: "Çözüm süresi",
-    meaning: "Talebin açıldığı günden tamamlandığı güne kadar geçen toplam süre; beklemeler dâhildir.",
+    meaning: "Talebin açıldığı günden tamamlandığı güne kadar geçen toplam süre; beklemeler dahildir.",
   },
   bekleme: {
     term: "Bekleme",
@@ -56,7 +56,7 @@ export const GLOSSARY = {
   },
   hiz: {
     term: "Hız puanı",
-    meaning: "Kişinin benzer işleri ekibin ortancasına göre ne kadar hızlı bitirdiği. 50 = ekiple aynı hız, yüksek = daha hızlı.",
+    meaning: "Kişinin benzer işleri ekibin tipik süresine göre ne kadar hızlı bitirdiği. 50 = ekiple aynı hız, yüksek = daha hızlı.",
   },
   havuz: {
     term: "Havuz",

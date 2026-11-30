@@ -4,7 +4,7 @@ import { DAY } from "./generate";
 import { ANALYST_STATUSES } from "./statuses";
 import type { StatusName, Ticket } from "./types";
 
-/** Analistlerin üzerindeki açık işler (BR-02): analist durumlarındakiler; müşteri yanıtı bekleyenler dâhil. */
+/** Analistlerin üzerindeki açık işler (BR-02): analist durumlarındakiler; müşteri yanıtı bekleyenler dahil. */
 export function openAnalystTickets(tickets: Ticket[], statuses: StatusName[] = ANALYST_STATUSES): Record<string, Ticket[]> {
   const by: Record<string, Ticket[]> = {};
   for (const t of tickets) {
@@ -14,7 +14,7 @@ export function openAnalystTickets(tickets: Ticket[], statuses: StatusName[] = A
   return by;
 }
 
-/** Analistin yükü = üzerindeki açık iş SAYISI (BR-02). Müşteri yanıtı bekleyen iş de dâhildir. */
+/** Analistin yükü = üzerindeki açık iş SAYISI (BR-02). Müşteri yanıtı bekleyen iş de dahildir. */
 export function analystLoads(tickets: Ticket[], statuses: StatusName[] = ANALYST_STATUSES): Record<string, number> {
   const loads: Record<string, number> = {};
   for (const [name, list] of Object.entries(openAnalystTickets(tickets, statuses))) loads[name] = list.length;
@@ -59,7 +59,7 @@ export interface Little {
   windowDays: number;
   /** λ: günde analist başına kapanan iş */
   lambdaPerAnalyst: number;
-  /** W: tamamlanan işlerin analist durumlarında geçirdiği ortanca takvim günü */
+  /** W: tamamlanan işlerin analist durumlarında geçirdiği tipik takvim günü */
   medianDays: number;
   /** λ × W: analist başına ortalama eş zamanlı açık iş (Little Yasası) */
   capacity: number;

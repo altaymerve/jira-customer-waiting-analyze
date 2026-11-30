@@ -2,7 +2,7 @@ import { AssignForm } from "@/components/AssignForm";
 import { Accent, PageHead } from "@/components/ui";
 import { ANALYST_DEFAULT_CAPACITY, analystHistory, analystLoads, analysts, dataset, durations, little } from "@/lib/data";
 
-export const metadata = { title: "Atama Önerisi · Talep Akış Analizi" };
+export const metadata = { title: "Atama Önerisi" };
 
 export default function AssignPage() {
   return (

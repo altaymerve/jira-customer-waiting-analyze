@@ -34,6 +34,18 @@ html[data-theme="light"] {
   --st-warn: #8a5a00;
   --st-serious: #b3411a;
   --st-critical: #b02a2a;
+  /* dev-starter bileşenleri için: grafik serileri, iz rengi, uyarı dolgusu */
+  --chart-1: var(--primary);
+  --chart-2: #3b82f6;
+  --chart-3: #c084fc;
+  --chart-4: #f472b6;
+  --chart-5: #facc15;
+  --chart-6: #34d399;
+  --chart-track: rgb(0 0 0 / 0.06);
+  --chart-ink: #0a0a0a;
+  --warning-fill: #ff9f0a;
+  --on-warning-fill: #1f1300;
+  --on-brand: #ffffff;
 }
 
 /* ---------- 1. Sistem: koyu (açığın tersi değil, ayrıca seçildi) ---------- */
@@ -61,6 +73,8 @@ html[data-theme="dark"] {
   --st-warn: #fab219;
   --st-serious: #ec835a;
   --st-critical: #e66767;
+  --chart-2: #60a5fa;
+  --chart-track: rgb(255 255 255 / 0.08);
 }
 
 /* ---------- 2. Palet: açık ---------- */
@@ -140,6 +154,29 @@ html[data-theme="dark"] {
   --color-warning-wash: color-mix(in srgb, var(--st-warn) 13%, transparent);
   --color-danger-wash: color-mix(in srgb, var(--st-critical) 11%, transparent);
   --shadow-raised: var(--shadow-raised-token);
+  --shadow-modal: var(--shadow-overlay);
+  --shadow-floating: var(--shadow-overlay);
+  /* dev-starter adlarının karşılıkları (bileşenler bu adlarla yazılmış) */
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-line-focus: var(--line-focus);
+  --color-soft: var(--text-muted);
+  --color-well: var(--surface);
+  --color-cta: var(--cta-a);
+  --shadow-cta: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 6px 14px -8px var(--cta-b);
+  --text-read: 0.9375rem;
+  --text-base: 0.875rem;
+  --color-on-brand: var(--on-brand);
+  --color-warning-fill: var(--warning-fill);
+  --color-on-warning-fill: var(--on-warning-fill);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-chart-track: var(--chart-track);
+  --color-chart-ink: var(--chart-ink);
   --text-micro: 0.6875rem;
   --text-small: 0.75rem;
   --font-sans: var(--font-sans-brand), system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -149,6 +186,35 @@ html[data-theme="dark"] {
 
 html {
   background: var(--page-bg);
+}
+
+/* Sayfa açılışı: içerik 6 piksel aşağıdan yumuşakça yerine gelir */
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.page-enter { animation: page-enter 0.36s var(--ease-brand) both; }
+
+/* Sayfa geçişi ilerleme çubuğu (NavProgress): yavaşça %85'e, bitince tamamlanıp söner */
+@keyframes nav-run { from { width: 0; } to { width: 85%; } }
+@keyframes nav-done { from { width: 85%; opacity: 1; } 60% { width: 100%; opacity: 1; } to { width: 100%; opacity: 0; } }
+.nav-progress-run, .nav-progress-done {
+  height: 100%; border-radius: 0 2px 2px 0;
+  background: linear-gradient(90deg, var(--primary), var(--primary-soft));
+  box-shadow: 0 0 8px var(--primary);
+}
+.nav-progress-run { animation: nav-run 6s cubic-bezier(0.1, 0.6, 0.2, 1) both; }
+.nav-progress-done { animation: nav-done 0.42s ease-out both; }
+
+/* Kart yeni yerine bırakıldığında kısa bir "oturma" hareketi */
+@keyframes card-drop {
+  0% { transform: scale(0.94); box-shadow: 0 8px 24px -6px color-mix(in srgb, var(--primary) 45%, transparent); }
+  60% { transform: scale(1.015); }
+  100% { transform: scale(1); }
+}
+.card-drop { animation: card-drop 0.34s var(--ease-brand); }
+@media (prefers-reduced-motion: reduce) {
+  .card-drop { animation: none; }
 }
 
 body {

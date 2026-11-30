@@ -7,7 +7,7 @@ import { planSprint, sprintCandidates } from "@/lib/sprint";
 import { STATUS_INFO } from "@/lib/statuses";
 import type { StatusName } from "@/lib/types";
 
-export const metadata = { title: "Sprint Planı · Talep Akış Analizi" };
+export const metadata = { title: "Sprint Planı" };
 
 const gün = (x: number) => `${num(x, 1)} gün`;
 
@@ -46,7 +46,7 @@ export default function SprintPage() {
       };
     });
   const lanes: BoardLane[] = developers.map((d) => ({
-    name: d.name, modules: d.modules.join(" · "), capacity: d.capacityDays, load: plan.loads[d.name] ?? 0,
+    name: d.name, fullName: d.fullName, modules: d.modules.join(" · "), capacity: d.capacityDays, load: plan.loads[d.name] ?? 0,
   }));
 
   return (

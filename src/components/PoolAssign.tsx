@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "./Icon";
 import { Avatar, Badge, EmptyState, Panel } from "./ui";
+import { Button } from "./ds/button";
+import { SelectField } from "./ds/select";
 
 /** Havuzdaki bir iş ve otomatik atama kararı (sunucuda hesaplanır, buraya düz veri olarak gelir). */
 export interface PoolRow {
@@ -30,9 +32,6 @@ interface Group {
   people: string[];
   rows: PoolRow[];
 }
-
-const btn =
-  "t-brand inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium pointer-coarse:min-h-11";
 
 /**
  * Havuz ekranı: işler havuzda bekler, otomatik atama her biri için kişiyi seçer ve nedenini yazar.
@@ -69,9 +68,7 @@ export function PoolAssign({ groups }: { groups: Group[] }) {
           Havuzdaki {total} işin <span className="font-semibold text-strong">{assigned}</span>’i atandı.
         </span>
         {assigned > 0 && (
-          <button type="button" onClick={reset} className={`${btn} bg-sunken text-strong hover:bg-raised`}>
-            Sıfırla
-          </button>
+          <Button variant="secondary" size="sm" onClick={reset} className="pointer-coarse:h-11">Sıfırla</Button>
         )}
       </div>
 
@@ -86,15 +83,10 @@ export function PoolAssign({ groups }: { groups: Group[] }) {
             padded={false}
             aside={
               g.rows.length > 0 && (
-                <button
-                  type="button"
-                  disabled={todo === 0}
-                  onClick={() => applyAll(g)}
-                  className={`${btn} shrink-0 ${todo === 0 ? "bg-sunken text-muted" : "bg-cta"}`}
-                >
+                <Button size="sm" disabled={todo === 0} onClick={() => applyAll(g)} className="shrink-0 pointer-coarse:h-11">
                   <Icon name="check" size={15} />
                   Tümünü Otomatik Ata
-                </button>
+                </Button>
               )
             }
           >
@@ -115,7 +107,7 @@ export function PoolAssign({ groups }: { groups: Group[] }) {
                             <Link href={`/talep/${r.key}`} className="font-mono text-[12.5px] text-primary-ink underline-offset-2 hover:underline">
                               {r.key}
                             </Link>
-                            <span className="text-[12px] text-muted">{r.priority} · {r.effort} iş günü · {r.waited} bekliyor</span>
+                            <span className="text-[12px] text-muted">{r.priority} · {r.effort} adam/gün · {r.waited} bekliyor</span>
                           </div>
                           <p className="mt-0.5 text-[14.5px] font-medium text-strong">{r.summary}</p>
                           <p className="mt-0.5 text-[12.5px] text-muted">{r.meta}</p>
@@ -131,29 +123,22 @@ export function PoolAssign({ groups }: { groups: Group[] }) {
                         </div>
                         <div className="col-span-2 flex flex-wrap items-center gap-3">
                           {who ? <Avatar name={who} size={28} /> : <Avatar name={r.suggestion} size={28} />}
-                          <label className="flex items-center gap-2 text-[12.5px] text-muted">
-                            Kişi
-                            <select
-                              value={pick[r.key] ?? r.auto ?? ""}
-                              disabled={!!final}
-                              onChange={(e) => setPick((p) => ({ ...p, [r.key]: e.target.value }))}
-                              aria-label={`${r.key} için kişi`}
-                              className="min-h-9 rounded-md border border-line-strong bg-surface px-2.5 text-[13px] text-strong pointer-coarse:min-h-11"
-                            >
-                              {!r.auto && !pick[r.key] && <option value="">Seçilmedi (öneri: {r.suggestion})</option>}
-                              {g.people.map((n) => (
-                                <option key={n} value={n}>{n}{n === r.auto ? " (otomatik)" : ""}</option>
-                              ))}
-                            </select>
-                          </label>
+                          <div className="flex items-center gap-2 text-[12.5px] text-muted">
+                            <span aria-hidden>Kişi</span>
+                            <SelectField
+                              compact hideLabel label={`${r.key} için kişi`} className="min-w-44"
+                              value={pick[r.key] ?? r.auto ?? ""} disabled={!!final}
+                              onChange={(v) => setPick((p) => ({ ...p, [r.key]: v }))}
+                              options={[
+                                ...(!r.auto && !pick[r.key] ? [{ value: "", label: `Seçilmedi (öneri: ${r.suggestion})` }] : []),
+                                ...g.people.map((n) => ({ value: n, label: n + (n === r.auto ? " (otomatik)" : "") })),
+                              ]}
+                            />
+                          </div>
                           {!final && who && (
-                            <button
-                              type="button"
-                              onClick={() => setDone((d) => ({ ...d, [r.key]: who }))}
-                              className={`${btn} bg-sunken text-strong hover:bg-raised`}
-                            >
+                            <Button variant="soft" size="sm" onClick={() => setDone((d) => ({ ...d, [r.key]: who }))} className="pointer-coarse:h-11">
                               Ata
-                            </button>
+                            </Button>
                           )}
                           <span className="text-[12.5px] tabular-nums text-muted">Puan {Math.round(r.score)}</span>
                         </div>

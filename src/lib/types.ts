@@ -41,7 +41,7 @@ export interface Ticket {
   module: ModuleName;
   customer: Customer;
   priority: Priority;
-  /** iş günü */
+  /** adam/gün */
   effortDays: number;
   /** "kapsamlı iş" mi? (ücret teklifi gerektirir) */
   scoped: boolean;
@@ -63,7 +63,10 @@ export type Role = "Analist" | "Geliştirici";
 
 export interface Person {
   id: string;
+  /** Kısa ad ("Burak T."): kimlik olarak her yerde bu kullanılır. */
   name: string;
+  /** Tam ad (ad soyad): geniş yerlerde gösterilir. Soyadlar sahte veride YER TUTUCUDUR. */
+  fullName: string;
   role: Role;
   /** Unvan. Sahte veride YER TUTUCUDUR; gerçek kadroyla değiştirilmelidir. */
   title: string;
@@ -71,7 +74,7 @@ export interface Person {
   duty: string;
   modules: ModuleName[];
   /**
-   * Geliştirici: sprint başına iş günü kapasite.
+   * Geliştirici: sprint başına adam/gün kapasite.
    * Analist: kullanılmaz (0). Analist kapasitesi açık iş sayısıyla ölçülür ve Atama Önerisi sayfasından ayarlanır.
    */
   capacityDays: number;

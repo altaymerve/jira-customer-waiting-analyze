@@ -8,7 +8,7 @@ export interface Durations {
   firstResponseH: number;
   /** Analiz: In Analyze'da geçen toplam süre */
   analysisH: number;
-  /** Geliştirme: In Development'ta geçen toplam süre (geri dönüşler dâhil) */
+  /** Geliştirme: In Development'ta geçen toplam süre (geri dönüşler dahil) */
   devH: number;
   /** Test: Ready For Test + In Test */
   testH: number;

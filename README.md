@@ -34,7 +34,7 @@ Bu araç, durum geçiş kayıtlarından her durumda geçen süreyi hesaplar ve d
 | **Statüler** | İki Jira akışı, üç bekleme türü ve bir talebin tam yolculuğu |
 | **Talep Detayı** | Tek bir talep hangi durumda ne kadar kaldı? |
 
-**Ekran dili:** Ekranda jargon yerine sade Türkçe kullanılır (şu an üzerinde, rahatça taşıyabileceği, iş günü, doluluk, ortanca). Her sayfada açılır “Bu sayfadaki terimler” kutusu vardır; tanımlar `src/lib/glossary.ts` içindedir, teknik karşılıkları `docs/analiz.md` §18'dedir.
+**Ekran dili:** Ekranda jargon yerine sade Türkçe kullanılır (şu an üzerinde, rahatça taşıyabileceği, adam/gün, doluluk, tipik). Her sayfada açılır “Bu sayfadaki terimler” kutusu vardır; tanımlar `src/lib/glossary.ts` içindedir, teknik karşılıkları `docs/analiz.md` §18'dedir.
 
 **Ayrıntılı analiz:** [docs/analiz.md](docs/analiz.md): mevcut durum (havuzdan seçim), hedef durum (otomatik atama), iş kuralları, algoritmalar, varsayımlar ve açık sorular.
 
@@ -46,7 +46,7 @@ Bu araç, durum geçiş kayıtlarından her durumda geçen süreyi hesaplar ve d
 - “Ek geliştirme mi?” kararı için yazılı bir eşik yoktur; veri setinde bu tutarsızlık bilerek vardır.
 - 14 gün kuralının dört müşteri durumuna da uygulanması bir **varsayımdır**.
 - Kapsamlı işlerde sıranın `Customer Signature → Waiting For Power → analiste dönüş` olması bir **varsayımdır**.
-- Sprint başına kişi kapasitesi (iş günü) ve devam eden işlerin kalan efor oranı birer **varsayımdır**.
+- Sprint başına kişi kapasitesi (adam/gün) ve devam eden işlerin kalan efor oranı birer **varsayımdır**.
 
 Bu varsayımların hangilerinin doğru olduğu mentorla doğrulanmalıdır.
 
@@ -60,16 +60,16 @@ geliştirici yalnızca geliştirmeye ulaşan taleplerde atanır.
 |---|---|---|
 | Yükün birimi | Açık iş **sayısı** | Adam/gün (efor × kalan oran) |
 | Yüke giren durumlar | Waiting for Support, Waiting for Customer, In Analyze, In Test, Customer Test, Waiting For Prod, Customer Signature | In Development (kalan 0,3), Ready For Test (kalan 0,1) |
-| Kapasite | Analist başına açık iş; Little Yasası ile hesaplanır, sayfadan ayarlanır | Sprint başına iş günü: Burak 20, Fatih 14 (varsayım) |
+| Kapasite | Analist başına açık iş; Little Yasası ile hesaplanır, sayfadan ayarlanır | Sprint başına adam/gün: Burak 20, Fatih 14 (varsayım) |
 
 Durum adları Jira'daki adlarla birebir değildir. Eşleştirme: *Ready for Prod Test* → `Waiting For Prod`,
 *Production Test* → `Customer Test`, *Code Review* → `Ready For Test`, *In Progress* → `In Development`. Bunlar en yakın
 karşılıklardır, gerçek akışla doğrulanmalıdır. *Waiting for developers* (`Ready For Development`, `Backlog`) geliştirici
 yüküne **sayılmaz**: Sprint Planı'nın aday havuzudur, sayılırsa planlanacak işler kapasiteden iki kez düşülür.
-Müşteri yanıtı bekleyen iş analist yüküne dâhildir, çünkü analist yanıt gelmeden işi kapatamaz.
+Müşteri yanıtı bekleyen iş analist yüküne dahildir, çünkü analist yanıt gelmeden işi kapatamaz.
 
 **Analist kapasitesi (Little Yasası):** `kapasite = λ × W`. λ, günde analist başına kapanan iş (tamamlanan talep / gün / 4);
-W, tamamlanan işlerin analist durumlarında geçirdiği ortanca takvim günüdür. Sahte veride λ ≈ 0,31 ve W ≈ 5,8 gün, yani
+W, tamamlanan işlerin analist durumlarında geçirdiği tipik takvim günüdür. Sahte veride λ ≈ 0,31 ve W ≈ 5,8 gün, yani
 varsayılan **1,8 açık iş/analist**. Kapasite ortalama eş zamanlı iştir; ortalamaya eşitlemek, zamanın bir kısmında aşılmış
 demektir. Atama Önerisi sayfasındaki çubukla değiştirilebilir, yenilenince varsayılana döner.
 
@@ -145,7 +145,7 @@ düğmesi aynı 10 paleti açar.
 `npm test` 85 test çalıştırır ([src/lib/lib.test.ts](src/lib/lib.test.ts)):
 
 - **Süre hesabı:** kağıtta elle hesaplanabilen üç küçük talep (ilk dönüş, çözüm süresi, açık talepte
-  “şimdi”ye kadar sayma, 14 gün + 1 saatlik iptal), Pareto kümülatif oranı, ortanca.
+  “şimdi”ye kadar sayma, 14 gün + 1 saatlik iptal), Pareto kümülatif oranı, tipik.
 - **Hatırlatma sınırları:** 6,9 / 7,0 / 10,0 / 13,9 / 14,0. gün ve müşteri dışı durumlar.
 - **Atama puanı:** Türkçe karakter farkına dayanıklı etiket bulma, benzerlik uçları, yükün puanı düşürmesi.
 - **Sprint planı:** sığmayan işin kimseye atanmaması, yüklerin kapasiteyi aşmaması, kalan boş kapasite = boş kapasite − yerleşen efor.
@@ -162,13 +162,13 @@ src/
   components/          Arayüz bileşenleri (grafikler, kabuk, atama formu)
   lib/
     generate.ts          Sahte veri üretici (sabit seed)
-    analytics.ts         Süre, ortanca, Pareto, kırılımlar
+    analytics.ts         Süre, tipik, Pareto, kırılımlar
     assign.ts            Benzerlik ve atama puanı, uygun tarih
     capacity.ts          Analist yükü, Little Yasası kapasitesi, ekip yükü özeti
     autoassign.ts        Havuzdaki işleri otomatik atama (analist)
     rebalance.ts         Yük dağıtma önerisi
     durations.ts         Tamamlanan işlerin aşama süreleri
-    similarStats.ts      Benzer işlerde süre ortancayları, hız puanı
+    similarStats.ts      Benzer işlerde süre tipikyları, hız puanı
     search.ts            Talep araması (Ctrl K)
     remindersView.ts     Hatırlatma listesi: aşamalar, sıralama, süzme
     sprint.ts            Sprint yerleştirmesi, sığmayan işler, kapasite özeti
@@ -177,7 +177,7 @@ src/
     lib.test.ts          Testler
 ```
 
-Teknoloji: Next.js 16, React 19, TypeScript, Tailwind CSS 4, Vitest.
+Teknoloji: Next.js 16, React 19, TypeScript, Tailwind CSS 4, Vitest. Arayüz bileşenleri dev-starter'dan (Base UI, motion, lucide-react).
 
 ## Tasarım
 
@@ -193,10 +193,14 @@ Erişilebilirlik ve tutarlılık için dev-starter kurallarından alınanlar:
 - Dokunmatik ekranda (`pointer: coarse`) tüm denetimler en az 44 piksel.
 - **Kompakt yoğunluk:** başlıklar tek cümle, paneller ve sayı kutuları daha alçak; ayrıntı açılır kutularda ("Bu sayılar nasıl hesaplanıyor?", "Bu sayfadaki terimler").
 - **Pano dili ("board"):** gri kuyu içinde beyaz, yükseltilmiş kartlar; kartın tek kenarına renkli şerit konmaz (ton, yazılı rozetle verilir). Sprint panosu ve Statüler yolculuğu aynı dili kullanır: büyük harfli Jira durum adı (`IN PROGRESS`) ve altında Türkçe karşılığı.
-- **Sprint panosu hiçbir genişlikte kesilmez:** geniş ekranda 6 sütun ve sayfa kayarken sabit kalan durum başlıkları; dar ekranda durumlar alt alta gruplanır ve her grubun başında kendi başlığı durur. İş listesi tablo değil satır kartlarıdır.
+- **Sürükle-bırak:** Sprint panosunda kart tutulup başka bir sütuna (durum) ya da geliştiriciye bırakılır; hedef hücre vurgulanır, kart yerine "oturur". Telefon ve klavye için her kartta **Yönet** menüsü aynı işi yapar. Değişiklikler yalnızca sayfada durur (Jira'ya yazılmaz), **Sıfırla** ile geri alınır.
+- **Seçim kutuları** dev-starter `Select` bileşenidir (klavye, arama harfi, ekran okuyucu uyumlu); yerel `<select>` kullanılmaz.
+- **Yükleme ve geçiş:** sayfa geçişlerinde üstte ilerleme çubuğu, sayfa açılışında yumuşak giriş; "hareketi azalt" ayarında kapanır.
+- **Logo, simge ve paylaşım:** kademeli üç çubuk (kuyruktan akan talep). Tarayıcı sekmesi simgesi, iPhone ana ekran simgesi ve bağlantı paylaşılınca çıkan görsel (1200 x 630) kodla üretilir. Yayına alırken `NEXT_PUBLIC_SITE_URL` ayarlanmalı.
+- **Sprint panosu hiçbir genişlikte kesilmez:** geniş ekranda 5 sütun (BACKLOG, IN PROGRESS, CODE REVIEW, IN TEST, CUSTOMER) ve sayfa kayarken sabit kalan durum başlıkları; dar ekranda durumlar alt alta gruplanır ve her grubun başında kendi başlığı durur. İş listesi tablo değil satır kartlarıdır.
 - Tasarım dili [dev-starter](https://github.com/ahmetakyapi/dev-starter) deposundan uyarlanmıştır (MIT); bildirim: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-- **Çentikli ölçer** (`TickMeter`): Sprint kapasite çubuğunda ve Atama'da analist yükünde her çentik 1 birimdir
-  (1 iş günü ya da 1 açık iş); kapasiteyi aşan çentikler kırmızıdır.
+- **Kutucuklu ölçer** (`TickMeter`): Sprint kapasite çubuğunda ve Atama'da analist yükünde her kutucuk 1 birimdir
+  (1 adam/gün ya da 1 açık iş); kapasiteyi aşan kutucuklar kırmızıdır.
 - **Talep araması (Ctrl K / ⌘K):** talep numarası (`1226`, `mdm-1226`) ya da özetten bir kelimeyle talep bulur, sayfalara gider.
   Türkçe karakter ve harf boyutu farkı yoktur; yön tuşları ve Enter ile klavyeden kullanılır.
 - 10 renk paleti (dev-starter); her paletin açık ve koyu tanımı testle denetlenir.
@@ -228,3 +232,7 @@ Erişilebilirlik ve tutarlılık için dev-starter kurallarından alınanlar:
 > - Sonuçları nasıl doğruladın? (Elle hesapladığın 3 ticket, testler, ekranlara bakmak.)
 > - Hangi kararları kendin verdin, hangilerini Claude’a bıraktın?
 > - Bir sonraki sefere neyi farklı yaparsın?
+
+## Yapay zeka yardımcıları
+
+`CLAUDE.md` (proje kuralları) ve `.claude/skills/` altındaki dört skill, yeni özelliklerin mevcut ekranlarla tutarlı olmasını sağlar: `yeni-sayfa`, `arayuz-dili`, `sade-turkce`, `gorsel-inceleme`. Ekran görüntüsü ve sürükle-bırak denetimi için `scripts/` klasörüne bakın.
