@@ -61,7 +61,7 @@ export function SidebarNav({ badges = {} }: { badges?: Record<string, number> })
               <Link
                 href={l.href}
                 aria-current={on ? "page" : undefined}
-                className={`t-brand group relative flex min-h-11 items-center gap-3 rounded-md px-3 text-[14px] ${
+                className={`t-brand group relative flex min-h-11 items-center gap-2.5 whitespace-nowrap rounded-md px-2.5 text-[13.5px] ${
                   on ? "bg-raised font-medium text-strong" : "text-body hover:bg-surface hover:text-strong"
                 }`}
               >
