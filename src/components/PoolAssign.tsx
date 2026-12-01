@@ -9,6 +9,8 @@ import { Sheet } from "./ds/sheet";
 import { WhyPersonView } from "./Why";
 import type { WhyPerson } from "@/lib/explain";
 import { SelectField } from "./ds/select";
+import { toast } from "./ds/toast";
+import { atamaEylemleri, useAtamalar } from "./AtamaDeposu";
 
 /** Havuzdaki bir iş ve otomatik atama kararı (sunucuda hesaplanır, buraya düz veri olarak gelir). */
 export interface PoolRow {
@@ -40,32 +42,41 @@ interface Group {
 
 /**
  * Havuz ekranı: işler havuzda bekler, otomatik atama her biri için kişiyi seçer ve nedenini yazar.
- * "Tümünü Otomatik Ata" kararları uygular; satırda kişi elle değiştirilebilir. Değişiklikler yalnızca bu sayfada durur
- * (gerçek Jira'da bunu Jira Automation kuralı yapar), yenileyince sıfırlanır.
+ * "Tümünü Otomatik Ata" kararları uygular; satırda kişi elle değiştirilebilir. Atamalar ortak depoda (`AtamaDeposu`) durur:
+ * sayfalar arası geçişte ve yenilemede kalır, Ayarlar'dan geri alınır. Jira'ya yazılmaz (gerçek Jira'da bunu Jira Automation yapar).
  */
 export function PoolAssign({ groups }: { groups: Group[] }) {
-  // key → atanan kişi (uygulanmış karar)
   const [whyKey, setWhyKey] = useState<string | null>(null);
-  const [done, setDone] = useState<Record<string, string>>({});
-  // key → elle seçilen kişi (henüz uygulanmamış)
-  const [pick, setPick] = useState<Record<string, string>>({});
+  const durum = useAtamalar();
+  // talep → atanan kişi (uygulanmış karar) ve talep → elle seçilen kişi (henüz uygulanmamış): ikisi de ortak depoda
+  const done = durum.havuz;
+  const pick = durum.secimler;
+  const rows = groups.flatMap((g) => g.rows);
 
   const chosen = (r: PoolRow) => pick[r.key] ?? r.auto;
-  const applyAll = (g: Group) =>
-    setDone((d) => {
-      const next = { ...d };
-      for (const r of g.rows) {
-        const who = chosen(r);
-        if (who) next[r.key] = who;
-      }
-      return next;
-    });
-  const reset = () => {
-    setDone({});
-    setPick({});
+  const assign = (r: PoolRow, who: string) => {
+    const id = atamaEylemleri.uygula("havuz", `${r.key} → ${who}`, [{ alan: "havuz", anahtar: r.key, deger: who }]);
+    if (id) toast.undo(`${r.key} Atandı`, () => atamaEylemleri.kayitGeriAl(id), { description: who });
   };
-  const total = groups.reduce((s, g) => s + g.rows.length, 0);
-  const assigned = Object.keys(done).length;
+  const applyAll = (g: Group) => {
+    const istekler = g.rows.flatMap((r) => {
+      const who = chosen(r);
+      return who ? [{ alan: "havuz" as const, anahtar: r.key, deger: who }] : [];
+    });
+    const id = atamaEylemleri.uygula("havuz", `${g.title}: ${istekler.length} iş otomatik atandı`, istekler);
+    if (id) {
+      const n = istekler.filter((i) => done[i.anahtar] !== i.deger).length;
+      toast.undo("İşler Otomatik Atandı", () => atamaEylemleri.kayitGeriAl(id), { description: `${g.title}: ${n} iş atandı.` });
+    }
+  };
+  const reset = () => {
+    const istekler = rows.filter((r) => done[r.key]).map((r) => ({ alan: "havuz" as const, anahtar: r.key, deger: undefined }));
+    const id = atamaEylemleri.uygula("havuz", "Otomatik atamalar sıfırlandı", istekler);
+    atamaEylemleri.secimleriTemizle();
+    if (id) toast.undo("Atamalar Sıfırlandı", () => atamaEylemleri.kayitGeriAl(id), { description: `${istekler.length} atama geri alındı.` });
+  };
+  const total = rows.length;
+  const assigned = rows.filter((r) => done[r.key]).length;
 
   return (
     <div className="space-y-5">
@@ -134,7 +145,7 @@ export function PoolAssign({ groups }: { groups: Group[] }) {
                             <SelectField
                               compact hideLabel label={`${r.key} için kişi`} className="min-w-44"
                               value={pick[r.key] ?? r.auto ?? ""} disabled={!!final}
-                              onChange={(v) => setPick((p) => ({ ...p, [r.key]: v }))}
+                              onChange={(v) => atamaEylemleri.secimYap(r.key, v)}
                               options={[
                                 ...(!r.auto && !pick[r.key] ? [{ value: "", label: `Seçilmedi (öneri: ${r.suggestion})` }] : []),
                                 ...g.people.map((n) => ({ value: n, label: n + (n === r.auto ? " (otomatik)" : "") })),
@@ -142,7 +153,7 @@ export function PoolAssign({ groups }: { groups: Group[] }) {
                             />
                           </div>
                           {!final && who && (
-                            <Button variant="soft" size="sm" onClick={() => setDone((d) => ({ ...d, [r.key]: who }))} className="pointer-coarse:h-11">
+                            <Button variant="soft" size="sm" onClick={() => assign(r, who)} className="pointer-coarse:h-11">
                               Ata
                             </Button>
                           )}
@@ -163,7 +174,7 @@ export function PoolAssign({ groups }: { groups: Group[] }) {
       })}
 
       {(() => {
-        const row = groups.flatMap((g) => g.rows).find((x) => x.key === whyKey);
+        const row = rows.find((x) => x.key === whyKey);
         if (!row) return <Sheet open={false} onOpenChange={() => setWhyKey(null)} title="" />;
         return (
           <Sheet

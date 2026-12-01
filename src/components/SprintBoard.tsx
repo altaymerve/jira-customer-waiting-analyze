@@ -14,6 +14,7 @@ import { Dialog } from "./ds/dialog";
 import { Sheet } from "./ds/sheet";
 import { toast } from "./ds/toast";
 import { Tooltip } from "./ds/tooltip";
+import { atamaEylemleri, useAtamalar } from "./AtamaDeposu";
 import { cn } from "@/lib/utils";
 
 export type ColId = "backlog" | "gelistirme" | "teste-hazir" | "testte" | "musteri";
@@ -94,11 +95,12 @@ const SORTS: { id: SortKey; label: string }[] = [
  *  - dar ekran: her şeritte durumlar 3/2/1 sütuna dizilir ve her grubun başında kendi durum başlığı durur; boş gruplar gizlenir.
  * Backlog kartları (Backlog + geliştirmeye hazır işler) "Yönet" ile yönetilir (geliştirici değiştirilir); kapasite çubuğu anında güncellenir.
  * Kartlar sürüklenip başka bir sütuna (durum) ya da başka bir geliştiriciye bırakılabilir; dokunmatik ekran ve klavye için her kartta
- * "Yönet" menüsü aynı işi yapar. Değişiklikler yalnızca bu sayfada durur (Jira'ya yazılmaz), yenileyince sıfırlanır.
+ * "Yönet" menüsü aynı işi yapar. Taşımalar ortak depoda (`AtamaDeposu`) durur: sayfalar arası geçişte ve yenilemede kalır, Ayarlar'dan
+ * geri alınır. Jira'ya yazılmaz.
  */
 export function SprintBoard({ cards, lanes }: { cards: BoardCard[]; lanes: BoardLane[] }) {
   const [view, setView] = useState<"Pano" | "Liste">("Pano");
-  const [over, setOver] = useState<Record<string, Patch>>({});
+  const durum = useAtamalar();
   const [dragKey, setDragKey] = useState<string | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   const [lastMoved, setLastMoved] = useState<string | null>(null);
@@ -117,6 +119,19 @@ export function SprintBoard({ cards, lanes }: { cards: BoardCard[]; lanes: Board
   const full = (n: string) => lanes.find((l) => l.name === n)?.fullName ?? n;
   const laneOptions = laneNames.map((n) => ({ value: n, label: full(n) }));
   const modules = useMemo(() => [...new Set(cards.map((c) => c.module))].sort((a, b) => a.localeCompare(b, "tr")), [cards]);
+  // Depodaki taşımalar: bilinmeyen talep, şerit ya da sütun varsa o kayıt yok sayılır (veri değiştiyse sayfa bozulmasın).
+  const over = useMemo(() => {
+    const out: Record<string, Patch> = {};
+    const seritler = new Set([...lanes.map((l) => l.name), LANE_NONE]);
+    const talepler = new Set(cards.map((c) => c.key));
+    for (const [key, y] of Object.entries(durum.sprint)) {
+      if (!talepler.has(key)) continue;
+      const lane = y.lane && seritler.has(y.lane) ? y.lane : undefined;
+      const column = y.column && y.column in COL_INDEX ? (y.column as ColId) : undefined;
+      if (lane || column) out[key] = { ...(lane ? { lane } : {}), ...(column ? { column } : {}) };
+    }
+    return out;
+  }, [durum.sprint, cards, lanes]);
   const effective = useMemo(() => cards.map((c) => ({ ...c, ...over[c.key] })), [cards, over]);
   const shown = effective.filter((c) => (!prio || c.priority === prio) && (!mod || c.module === mod) && (!person || c.lane === person));
   const changes = Object.keys(over).length;
@@ -133,22 +148,19 @@ export function SprintBoard({ cards, lanes }: { cards: BoardCard[]; lanes: Board
     const orig = cards.find((c) => c.key === key);
     const cur = effective.find((c) => c.key === key);
     if (!orig || !cur || (cur.lane === lane && cur.column === column)) return;
-    const prev = over[key];
-    setOver((o) => {
-      const n = { ...o };
-      const next: Patch = {};
-      if (lane !== orig.lane) next.lane = lane;
-      if (column !== orig.column) next.column = column;
-      if (Object.keys(next).length) n[key] = next; else delete n[key];
-      return n;
-    });
-    setLastMoved(key);
+    const next: Patch = {};
+    if (lane !== orig.lane) next.lane = lane;
+    if (column !== orig.column) next.column = column;
     const what = [
       cur.lane !== lane ? `${full(cur.lane)} → ${full(lane)}` : null,
       cur.column !== column ? `${colLabel(cur.column)} → ${colLabel(column)}` : null,
     ].filter(Boolean).join(" · ");
+    // Tek kayıt satırı: Ayarlar'daki "Son atamayı geri al" ve toast'taki Geri Al aynı satırı geri çevirir.
+    const id = atamaEylemleri.uygula("sprint", `${key} taşındı: ${what}`, [{ alan: "sprint", anahtar: key, deger: Object.keys(next).length ? next : undefined }]);
+    if (!id) return;
+    setLastMoved(key);
     toast.undo(`${key} Taşındı`, () => {
-      setOver((o) => { const n = { ...o }; if (prev) n[key] = prev; else delete n[key]; return n; });
+      atamaEylemleri.kayitGeriAl(id);
       setLastMoved(key);
     }, { description: what });
   };
@@ -164,11 +176,11 @@ export function SprintBoard({ cards, lanes }: { cards: BoardCard[]; lanes: Board
 
   /** Tüm değişiklikleri geri alır; toast'taki Geri Al hepsini geri getirir. */
   const resetAll = () => {
-    const snapshot = over;
-    const n = Object.keys(snapshot).length;
-    setOver({});
+    const n = Object.keys(over).length;
+    const istekler = Object.keys(durum.sprint).map((anahtar) => ({ alan: "sprint" as const, anahtar, deger: undefined }));
+    const id = atamaEylemleri.uygula("sprint", "Sprint taşımaları sıfırlandı", istekler);
     setConfirmReset(false);
-    toast.undo("Değişiklikler Sıfırlandı", () => setOver(snapshot), { description: `${n} kart özgün yerine döndü.` });
+    if (id) toast.undo("Değişiklikler Sıfırlandı", () => atamaEylemleri.kayitGeriAl(id), { description: `${n} kart özgün yerine döndü.` });
   };
 
   /** Bırakma hedefi: bir şerit × sütun hücresi. */
@@ -304,7 +316,7 @@ export function SprintBoard({ cards, lanes }: { cards: BoardCard[]; lanes: Board
           <span className="text-small text-muted">{shown.length} / {cards.length} iş</span>
           {changes > 0 && (
             <>
-              <span className="text-small text-strong">{changes} değişiklik (kalıcı değil)</span>
+              <span className="text-small text-strong">{changes} değişiklik (Jira’ya yazılmaz)</span>
               <Button variant="secondary" size="sm" onClick={() => setConfirmReset(true)} className="pointer-coarse:h-11">Sıfırla</Button>
             </>
           )}
@@ -514,7 +526,7 @@ export function SprintBoard({ cards, lanes }: { cards: BoardCard[]; lanes: Board
           </>
         )}
       >
-        <p className="text-small text-body">Bu taşıma yalnızca bu sayfada durur ve istediğin zaman geri alınabilir.</p>
+        <p className="text-small text-body">Bu taşıma Jira’ya yazılmaz ve istediğin zaman geri alınabilir (Ayarlar bölümünden ya da toast’taki Geri Al ile).</p>
       </Dialog>
 
       <Dialog
@@ -530,7 +542,7 @@ export function SprintBoard({ cards, lanes }: { cards: BoardCard[]; lanes: Board
           </>
         )}
       >
-        <p className="text-small text-body">Bu değişiklikler Jira’ya yazılmamıştı; sıfırlayınca yalnızca bu sayfadaki görünüm eski haline döner.</p>
+        <p className="text-small text-body">Bu değişiklikler Jira’ya yazılmamıştı; sıfırlayınca sprint panosu özgün haline döner. Toast’taki Geri Al ile geri getirebilirsin.</p>
       </Dialog>
     </section>
   );
