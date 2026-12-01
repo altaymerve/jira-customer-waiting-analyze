@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { PALETTES } from "@/lib/palettes";
+import { useSyncExternalStore } from "react";
 import { BrandMark, Icon, type IconName } from "./Icon";
 
 export const LINKS: { href: string; label: string; icon: IconName }[] = [
@@ -112,7 +111,7 @@ export function MobileNav({ badges = {} }: { badges?: Record<string, number> }) 
 }
 
 /** <html> özniteliğini harici durum olarak okur; <head> betiği ve düğmeler onu değiştirir. */
-function useHtmlAttr(name: string, fallback: string) {
+export function useHtmlAttr(name: string, fallback: string) {
   return useSyncExternalStore(
     (notify) => {
       const mo = new MutationObserver(notify);
@@ -124,100 +123,3 @@ function useHtmlAttr(name: string, fallback: string) {
   );
 }
 
-/** Palet seçici: mevcut paleti gösteren düğme; açılınca 10 paletlik ızgara. Dışarı tıklama ve Esc kapatır. */
-function PalettePicker({ palette, onPick }: { palette: string; onPick: (id: string) => void }) {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: MouseEvent) => {
-      if (!box.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const esc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", away);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("mousedown", away);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [open]);
-  const current = PALETTES.find((p) => p.id === palette) ?? PALETTES[0];
-
-  return (
-    <div ref={box} className="relative">
-      <button
-        type="button"
-        aria-haspopup="true"
-        aria-expanded={open}
-        aria-label={`Renk paleti: ${current.label}`}
-        title="Renk Paleti"
-        onClick={() => setOpen((o) => !o)}
-        className="t-brand flex size-10 items-center justify-center rounded-full bg-surface hover:bg-raised pointer-coarse:size-11"
-      >
-        <span
-          className="block size-4 rounded-full"
-          style={{ background: current.color, boxShadow: "0 0 0 2px var(--page-bg), 0 0 0 3.5px " + current.color }}
-        />
-      </button>
-      {open && (
-        <div className="floating absolute right-0 top-full z-30 mt-2 p-2.5">
-          <div role="radiogroup" aria-label="Renk paleti" className="grid grid-cols-5 gap-1">
-            {PALETTES.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                role="radio"
-                aria-checked={palette === p.id}
-                aria-label={p.label}
-                title={p.label}
-                onClick={() => {
-                  onPick(p.id);
-                  setOpen(false);
-                }}
-                className="t-brand flex size-9 items-center justify-center rounded-full hover:bg-surface pointer-coarse:size-11"
-              >
-                <span
-                  className="t-brand block rounded-full"
-                  style={{
-                    background: p.color,
-                    width: palette === p.id ? 18 : 14,
-                    height: palette === p.id ? 18 : 14,
-                    boxShadow: palette === p.id ? "0 0 0 2px var(--overlay), 0 0 0 3.5px " + p.color : "none",
-                  }}
-                />
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-export function ThemeControls() {
-  const theme = useHtmlAttr("theme", "light") === "dark" ? "dark" : "light";
-  const palette = useHtmlAttr("palette", "signature");
-
-  const apply = (key: "theme" | "palette", value: string) => {
-    document.documentElement.setAttribute(`data-${key}`, value);
-    try {
-      localStorage.setItem(key, value);
-    } catch {}
-  };
-
-  return (
-    <div className="flex items-center gap-2">
-      <PalettePicker palette={palette} onPick={(id) => apply("palette", id)} />
-      <button
-        onClick={() => apply("theme", theme === "dark" ? "light" : "dark")}
-        aria-label={theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}
-        title={theme === "dark" ? "Açık Tema" : "Koyu Tema"}
-        className="t-brand flex size-10 items-center justify-center rounded-full bg-surface text-body hover:bg-raised hover:text-strong pointer-coarse:size-11"
-      >
-        <Icon name={theme === "dark" ? "sun" : "moon"} />
-      </button>
-    </div>
-  );
-}

@@ -1,6 +1,6 @@
 import {
   ArrowRight, Bell, ChartColumn, Check, ChevronRight, Clock, Columns3, Copy, Database, Gauge, Kanban, Layers, List,
-  Moon, Search, Sun, TriangleAlert, UserRoundCheck, Users, type LucideIcon,
+  Moon, Search, Settings, Sun, TriangleAlert, UserRoundCheck, Users, type LucideIcon,
 } from "lucide-react";
 import type { SVGProps } from "react";
 
@@ -20,6 +20,7 @@ const ICONS = {
   alert: TriangleAlert,
   copy: Copy,
   search: Search,
+  settings: Settings,
   gauge: Gauge,
   pool: Database,
   team: Users,

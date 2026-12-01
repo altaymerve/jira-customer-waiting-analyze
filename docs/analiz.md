@@ -29,7 +29,7 @@ Jira'da bir iş açıldığında kimin alacağı bugün **havuzdan seçimle** be
 - **Benzer işlerde süreler** (ilk dönüş, analiz, geliştirme, test, Done'a kadar) ve kişi başına **hız puanı**.
 - **Bekleme analizi**: üç bekleme türü, durum başına süreler, müşteri hatırlatmaları.
 
-**Kapsam dışı (bilinçli).** Gerçek Jira'ya bağlantı ve yazma, kullanıcı girişi/yetkilendirme, kalıcı veritabanı, kişilerin izin ve vardiya bilgisi, iş bağımlılıkları. Sayfadaki değişiklikler (atama, kart taşıma) Jira'ya yazılmaz ve sayfa yenilenince sıfırlanır.
+**Kapsam dışı (bilinçli).** Gerçek Jira'ya bağlantı ve yazma, kullanıcı girişi/yetkilendirme, kalıcı veritabanı, kişilerin izin ve vardiya bilgisi, iş bağımlılıkları. Atama ve kart taşıma Jira'ya yazılmaz; yalnızca tarayıcıda ortak bir depoda tutulur (bkz. 13) ve "Tüm Atamaları Sıfırla" ile başlangıçtaki örnek veriye dönülür.
 
 ## 3. Mevcut durum: havuzdan seçim
 
@@ -200,7 +200,7 @@ project = MDM AND assignee IS EMPTY AND status IN ("Waiting for Support")   # an
 
 - Geliştirme akışındaki işler **kanban panosunda**: Backlog · Geliştirmeye Hazır · Geliştiriliyor · Teste Hazır · Testte · Müşteri Testi / Canlı. Satırlar **geliştirici şeritleridir**; sığmayan işler ayrı şerittedir.
 - **Jira work list** görünümü: sıralanabilir iş listesi (anahtar, özet, durum, öncelik, efor, geliştirici, analist, durumda bekleme, modül). Öncelik, modül ve kişiye göre süzülür.
-- **Backlog panodan yönetilir:** kartta "Yönet" ile durum (Backlog / Geliştirmeye Hazır) ve geliştirici değiştirilir; şeridin **kapasite çubuğu anında** güncellenir, kapasiteyi aşan kutucuklar kırmızı olur. Değişiklikler kalıcı değildir.
+- **Backlog panodan yönetilir:** kartta "Yönet" ile durum (Backlog / Geliştirmeye Hazır) ve geliştirici değiştirilir; şeridin **kapasite çubuğu anında** güncellenir, kapasiteyi aşan kutucuklar kırmızı olur. Değişiklikler Jira'ya yazılmaz; tarayıcıdaki ortak atama deposunda durur ve geri alınabilir (bkz. 13).
 - Özet: `Planlanan iş · Boş kapasite · Fark` ve "yerleştirmeden sonra kalan boş kapasite (en büyük kişisel boşluk)". İş kapasiteden fazlaysa açıkça belirtilir; toplam kapasite yetse bile **bölünemeyen** iş tek bir kişinin boşluğuna sığmayabilir.
 
 ## 10. Yük dağıtma (BR-09)
@@ -253,6 +253,8 @@ Tamamlanmış (Done) her işten **aşama süreleri** çıkarılır (takvim saati
 
 `Ctrl K` / `⌘K` ile talep numarası ya da kelimeyle talep aranır.
 
+**Atamalar ve geri alma (ortak depo).** Otomatik Atama'daki atamalar (talep → kişi) ve Sprint Planı'ndaki kart taşımaları (talep → geliştirici ve durum) tek bir depoda tutulur (`atamaGecmisi.ts` saf mantık, `AtamaDeposu.tsx` React ve tarayıcı bağlantısı). Yapılan her işlem, önceki hâliyle birlikte bir **kayıt defteri** satırı olur; "Tümünü Otomatik Ata" gibi toplu işlem tek satırdır. **Son Atamayı Geri Al** son satırı çevirir; satır, sonradan başka bir işlemle değiştirilmiş değerlere dokunmaz. **Tüm Atamaları Sıfırla** atamaları, taşımaları, taslak seçimleri ve geçmişi siler. Saklama: tarayıcının `localStorage`'ı, sürüm numaralı anahtar; bozuk ya da eski biçim boş durum sayılır. Defter en çok 100 satırdır.
+
 ## 14. Veri ve varsayımlar
 
 **Veri.** `src/lib/generate.ts` sabit tohumla (`20261117`) 264 talep (Haziran–Kasım 2026), 6 kişi, 4 modül, 5 müşteri üretir; her çalıştırmada aynı veri çıkar. 14 uç durum bilerek yerleştirilmiştir. Analist yalnızca henüz kimsenin üstlenmediği (`Waiting for Support`) talepte boştur (şu an **2 talep**); geliştirici yalnızca geliştirmeye ulaşan işlerde atanır.
@@ -270,7 +272,7 @@ Tamamlanmış (Done) her işten **aşama süreleri** çıkarılır (takvim saati
 
 ## 15. Sınırlar ve riskler
 
-- Veri sahtedir; gerçek Jira'ya bağlı değildir. Atama ve pano değişiklikleri Jira'ya yazılmaz, kalıcı değildir.
+- Veri sahtedir; gerçek Jira'ya bağlı değildir. Atama ve pano değişiklikleri Jira'ya yazılmaz; yalnızca bu tarayıcıda saklanır (başka cihazda ya da tarayıcıda görünmez).
 - Atama puanı küçük bir geçmiş kümesine, basit bir benzerlik ölçüsüne ve **uydurma** beceri ile takvim verisine dayanır; vardiya, yarım gün izin ve iş bağımlılıkları yoktur.
 - Sprint planı **açgözlü** bir yerleştirmedir; en iyi çözümü garanti etmez.
 - Analist kapasitesi ortalama eş zamanlı iştir; tüm analistler kapasite üstündeyse müsaitlik hepsi için 0 olur ve puan yalnızca uyuma bağlı kalır (uygun tarih bunu telafi eder).

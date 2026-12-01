@@ -11,7 +11,7 @@ Sahte (sentetik) Jira verisiyle çalışan Türkçe bir analiz ve atama aracı: 
 | Geliştirme sunucusu | `npm run dev` (zaten açıksa tekrar başlatma) |
 | Test / tür / lint | `npm test` · `npm run typecheck` · `npm run lint` (üçü de temiz olmadan iş bitmiş sayılmaz) |
 | Ekran görüntüsü | `node scripts/screenshot.mjs sprint 1440 3000 koyu` (bkz. skill: `gorsel-inceleme`) |
-| Etkileşim testleri | `node scripts/dnd-test.mjs` (sürükle-bırak), `node scripts/panel-test.mjs` (yan panel, toast, pencereler) |
+| Etkileşim testleri | `node scripts/dnd-test.mjs` (sürükle-bırak), `node scripts/panel-test.mjs` (yan panel, toast, pencereler), `node scripts/ayarlar-test.mjs` (Ayarlar, renk/tema kalıcılığı), `node scripts/atama-geri-al-test.mjs` (ortak atama deposu, geri alma, sıfırlama) |
 | Tıklayınca açılanı görmek | `node scripts/shot-click.mjs havuz "Neden Bu Kişi?"` |
 | Tarayıcı konsol hataları | `node scripts/console-errors.mjs ana sprint ekip` (Next'in "Issue" göstergesinin nedeni) |
 
@@ -36,6 +36,7 @@ Sahte (sentetik) Jira verisiyle çalışan Türkçe bir analiz ve atama aracı: 
 7. **Sayfa eklerken** skill `yeni-sayfa` adımlarını izle (menü, ⌘K arama, sözlük, başlık, test, README).
 8. **Hareket:** sayfa girişi (`template.tsx`), geçiş çubuğu (`NavProgress`), kart bırakma animasyonu hazır; yeni animasyon `prefers-reduced-motion` altında kapanmalı (globals.css'te genel kural var, süre için `--ease-brand` kullan).
 9. **Sahte veri uyarısı** (kenar çubuğu ve `Veri tarihi`) kalmalı: sonuçlar gerçek bulgu değildir.
+10. **Atama ve taşıma eylemleri ortak depodan geçer.** Otomatik Atama atamaları ve Sprint Planı kart taşımaları `AtamaDeposu` (`atamaEylemleri.uygula`) ile yazılır, kendi `useState`'inde tutulmaz; böylece sayfalar arası kalır, tarayıcıda saklanır ve Ayarlar'daki "Son Atamayı Geri Al" / "Tüm Atamaları Sıfırla" onları kapsar. Yeni bir atama eylemi eklersen onu da `uygula` ile yaz (toplu işlem = tek çağrı), toast'ın Geri Al'ını `kayitGeriAl(id)` ile bağla ve `scripts/atama-geri-al-test.mjs`e senaryo ekle. Mantık `lib/atamaGecmisi.ts`te saf ve testli kalır.
 
 ## Çalışma biçimi
 
