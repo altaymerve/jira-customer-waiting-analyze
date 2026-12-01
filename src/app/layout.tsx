@@ -6,7 +6,8 @@ import { NavProgress } from "@/components/NavProgress";
 import { Notices } from "@/components/Notices";
 import { Toaster } from "@/components/ds/toast";
 import { TooltipProvider } from "@/components/ds/tooltip";
-import { Brand, MobileNav, SidebarNav, ThemeControls } from "@/components/Shell";
+import { Ayarlar, AyarlarDugmesi } from "@/components/Ayarlar";
+import { Brand, MobileNav, SidebarNav } from "@/components/Shell";
 import { currentStatus } from "@/lib/analytics";
 import { analystOverview } from "@/lib/capacity";
 import { ANALYST_DEFAULT_CAPACITY, analystFactors, analysts, developerHistory, developerLoads, developers, little } from "@/lib/data";
@@ -87,16 +88,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <NavProgress />
         <div className="app-glow" aria-hidden />
         <div className="relative z-10 mx-auto flex min-h-screen max-w-[1480px]">
-          <aside className="sticky top-0 hidden h-screen w-[260px] shrink-0 flex-col justify-between border-r border-line px-4 py-6 lg:flex">
+          <aside className="sticky top-0 hidden h-screen w-[260px] shrink-0 flex-col gap-6 overflow-y-auto border-r border-line px-4 py-6 [scrollbar-width:thin] lg:flex">
             <div className="space-y-8">
               <div className="px-1">
                 <Brand />
               </div>
               <SidebarNav badges={badges} />
             </div>
-            <div className="panel-sunken px-3.5 py-3 text-[12.5px] leading-snug text-muted">
-              <span className="mb-1 block font-medium text-body">Sahte Veri</span>
-              Kayıtlar örnek veridir; aracın nasıl çalıştığını gösterir, gerçek bir bulgu değildir. Veri tarihi: {fmtDate(NOW_MS)} 2026.
+            <div className="mt-auto space-y-3">
+              <Ayarlar />
+              <div className="panel-sunken px-3.5 py-3 text-[12.5px] leading-snug text-muted">
+                <span className="mb-1 block font-medium text-body">Sahte Veri</span>
+                Kayıtlar örnek veridir; aracın nasıl çalıştığını gösterir, gerçek bir bulgu değildir. Veri tarihi: {fmtDate(NOW_MS)} 2026.
+              </div>
             </div>
           </aside>
 
@@ -113,7 +117,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <div className="flex items-center gap-2">
                   <CommandPalette items={PALETTE_ITEMS} />
                   <Notices notices={notices} />
-                  <ThemeControls />
+                  <AyarlarDugmesi />
                 </div>
               </div>
               <MobileNav badges={badges} />
