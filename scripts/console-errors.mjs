@@ -9,7 +9,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 const pages = process.argv.slice(2).length ? process.argv.slice(2) : ["ana"];
 const chrome = spawn(process.env.CHROME ?? "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe", [
   "--headless=new", "--disable-gpu", "--remote-debugging-port=9335", "--window-size=1440,1000",
-  "--user-data-dir=" + (process.env.TEMP ?? "/tmp") + "\\console-profile", "about:blank",
+  "--user-data-dir=" + (process.env.TEMP ?? "/tmp") + "\\console-profile-" + Date.now(), "about:blank",
 ], { stdio: "ignore" });
 
 let tabs;

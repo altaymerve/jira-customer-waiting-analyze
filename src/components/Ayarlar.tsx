@@ -2,10 +2,15 @@
 
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
+import { atamaSayisi, bosMu, geriAlinabilir } from "@/lib/atamaGecmisi";
 import { PALETTES } from "@/lib/palettes";
 import { cn } from "@/lib/utils";
+import { atamaEylemleri, useAtamalar } from "./AtamaDeposu";
 import { Icon } from "./Icon";
+import { Button } from "./ds/button";
+import { Dialog } from "./ds/dialog";
 import { Sheet } from "./ds/sheet";
+import { toast } from "./ds/toast";
 import { useHtmlAttr } from "./Shell";
 import { Avatar, Segmented } from "./ui";
 
@@ -41,7 +46,59 @@ function ProfilSatiri() {
   );
 }
 
-/** Görünüm: renk (10 palet) ve tema. Atamalar grubu 2. aşamada buraya eklenir. */
+/**
+ * Atamalar: Otomatik Atama'daki atamalar ve Sprint Planı'ndaki kart taşımaları ortak depoda tutulur (`AtamaDeposu`).
+ * "Son Atamayı Geri Al" en son işlemi çevirir (yoksa pasif); "Tüm Atamaları Sıfırla" her şeyi başlangıçtaki örnek veriye döndürür.
+ */
+function AtamalarGrubu() {
+  const durum = useAtamalar();
+  const [onay, setOnay] = useState(false);
+  const son = durum.kayit.at(-1);
+  const sayi = atamaSayisi(durum);
+
+  const geriAl = () => {
+    const kayit = atamaEylemleri.sonuncuyuGeriAl();
+    if (kayit) toast.success("Atama Geri Alındı", { description: kayit.etiket });
+  };
+  const sifirla = () => {
+    atamaEylemleri.sifirla();
+    setOnay(false);
+    toast.success("Atamalar Sıfırlandı", { description: "Başlangıçtaki örnek veriye dönüldü." });
+  };
+
+  return (
+    <section aria-label="Atamalar" className="space-y-2">
+      <Baslik>Atamalar</Baslik>
+      <Button variant="secondary" size="sm" className="w-full" disabled={!geriAlinabilir(durum)} onClick={geriAl}>
+        Son Atamayı Geri Al
+      </Button>
+      <p className="text-micro leading-snug text-muted" data-testid="son-atama">{son ? `Son: ${son.etiket}` : "Geri alınacak atama yok."}</p>
+      <Button variant="secondary" size="sm" className="w-full" disabled={bosMu(durum)} onClick={() => setOnay(true)}>
+        Tüm Atamaları Sıfırla
+      </Button>
+      <Dialog
+        open={onay}
+        onOpenChange={setOnay}
+        size="sm"
+        title="Emin misin?"
+        description="Tüm atamalar başlangıçtaki örnek veriye dönecek."
+        footer={(
+          <>
+            <Button variant="ghost" size="sm" onClick={() => setOnay(false)}>Vazgeç</Button>
+            <Button variant="danger" size="sm" onClick={sifirla}>Sıfırla</Button>
+          </>
+        )}
+      >
+        <p className="text-small leading-snug text-body">
+          Otomatik Atama’daki atamalar ve Sprint Planı’ndaki kart taşımaları ({sayi}) silinir, geri alma geçmişi de temizlenir.
+          Bu işlem geri alınamaz.
+        </p>
+      </Dialog>
+    </section>
+  );
+}
+
+/** Görünüm (renk, tema) ve Atamalar. */
 function AyarlarGovde() {
   const tema = useHtmlAttr("theme", "light") === "dark" ? "Gece" : "Gündüz";
   const palet = useHtmlAttr("palette", "signature");
@@ -83,6 +140,7 @@ function AyarlarGovde() {
           <Segmented<(typeof TEMALAR)[number]> label="Tema" options={TEMALAR} value={tema} onChange={(v) => uygula("theme", v === "Gece" ? "dark" : "light")} />
         </div>
       </section>
+      <AtamalarGrubu />
     </div>
   );
 }
@@ -115,7 +173,7 @@ export function Ayarlar() {
   );
 }
 
-/** Telefonda (kenar çubuğu yok) üst çubuktaki Ayarlar düğmesi: aynı içeriği sağdan açılan panelde, açılır-kapanır olmadan gösterir. */
+/** Telefonda (kenar çubuğu yok) üst çubuktaki Ayarlar düğmesi: aynı içeriği sağdan açılan panelde, açılır-kapanır olmadan gösterir (Görünüm ve Atamalar). */
 export function AyarlarDugmesi() {
   const [acik, setAcik] = useState(false);
   return (

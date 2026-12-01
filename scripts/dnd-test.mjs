@@ -7,7 +7,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 const chrome = spawn(process.env.CHROME ?? "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe", [
   "--headless=new", "--disable-gpu", "--remote-debugging-port=9333", "--window-size=1440,1000",
-  "--user-data-dir=" + process.env.TEMP + "\\dnd-profile", "about:blank",
+  "--user-data-dir=" + process.env.TEMP + "\\dnd-profile-" + Date.now(), "about:blank",
 ], { stdio: "ignore" });
 
 let tabs;
@@ -55,7 +55,7 @@ console.log("select açma:", await ev(`(async()=>{const b=document.querySelector
 
 // sıfırla
 // Sıfırla artık onay penceresi açar: pencerede de Sıfırlaàa basılır.
-console.log("sıfırla:", await ev(`(async()=>{const w=(ms)=>new Promise(r=>setTimeout(r,ms));const b=Array.from(document.querySelectorAll('button')).find(x=>x.textContent.trim()==='Sıfırla');if(!b)return 'buton yok';b.click();await w(500);const d=document.querySelector('dialog[open]');if(!d)return 'pencere açılmadı';Array.from(d.querySelectorAll('button')).find(x=>x.textContent.trim()==='Sıfırla').click();await w(600);const li=Array.from(document.querySelectorAll('li[draggable]')).find(l=>l.textContent.includes('MDM-1226'));return li.closest('ul').getAttribute('aria-label')})()`));
+console.log("sıfırla:", await ev(`(async()=>{const w=(ms)=>new Promise(r=>setTimeout(r,ms));const b=Array.from(document.querySelectorAll('button')).find(x=>x.offsetParent!==null&&x.textContent.trim()==='Sıfırla');if(!b)return 'buton yok';b.click();await w(500);const d=document.querySelector('dialog[open]');if(!d)return 'pencere açılmadı';Array.from(d.querySelectorAll('button')).find(x=>x.textContent.trim()==='Sıfırla').click();await w(600);const li=Array.from(document.querySelectorAll('li[draggable]')).find(l=>l.textContent.includes('MDM-1226'));return li.closest('ul').getAttribute('aria-label')})()`));
 
 ws.close(); chrome.kill();
 process.exit(0);
