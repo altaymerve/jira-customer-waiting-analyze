@@ -1,7 +1,9 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { PALETTES } from "@/lib/palettes";
+import { cn } from "@/lib/utils";
 import { Icon } from "./Icon";
 import { Sheet } from "./ds/sheet";
 import { useHtmlAttr } from "./Shell";
@@ -26,25 +28,27 @@ function Baslik({ children }: { children: React.ReactNode }) {
   return <h3 className="mb-1.5 text-micro font-semibold uppercase tracking-[0.08em] text-muted">{children}</h3>;
 }
 
-/** Profil + Görünüm: kenar çubuğunda ve telefondaki yan panelde aynı içerik. */
-export function AyarlarIcerik() {
+/** Profil satırı: MA simgesi, ad ve unvan. */
+function ProfilSatiri() {
+  return (
+    <>
+      <Avatar name={PROFIL.ad} size={36} />
+      <span className="min-w-0 flex-1 leading-tight">
+        <span className="block truncate text-small font-semibold text-strong">{PROFIL.ad}</span>
+        <span className="block truncate text-micro text-muted">{PROFIL.unvan}</span>
+      </span>
+    </>
+  );
+}
+
+/** Görünüm: renk (10 palet) ve tema. Atamalar grubu 2. aşamada buraya eklenir. */
+function AyarlarGovde() {
   const tema = useHtmlAttr("theme", "light") === "dark" ? "Gece" : "Gündüz";
   const palet = useHtmlAttr("palette", "signature");
   const secili = PALETTES.find((p) => p.id === palet) ?? PALETTES[0];
 
   return (
     <div className="space-y-4">
-      <section aria-label="Profil">
-        <Baslik>Profil</Baslik>
-        <div className="flex items-center gap-2.5">
-          <Avatar name={PROFIL.ad} size={36} />
-          <div className="min-w-0 leading-tight">
-            <p className="truncate text-small font-semibold text-strong">{PROFIL.ad}</p>
-            <p className="truncate text-micro text-muted">{PROFIL.unvan}</p>
-          </div>
-        </div>
-      </section>
-
       <section aria-label="Görünüm" className="space-y-3">
         <Baslik>Görünüm</Baslik>
         <div>
@@ -83,17 +87,35 @@ export function AyarlarIcerik() {
   );
 }
 
-/** Kenar çubuğunun altındaki küçük Ayarlar bölümü (geniş ekran). */
+/**
+ * Kenar çubuğunun altındaki Ayarlar bölümü (geniş ekran). Varsayılan KAPALI: yalnızca profil satırı ve küçük bir ok görünür,
+ * böylece kısa ekranda da Sahte Veri notu kaydırmadan görünür. Satıra tıklayınca Görünüm açılır.
+ */
 export function Ayarlar() {
+  const [acik, setAcik] = useState(false);
   return (
-    <section aria-labelledby="ayarlar-baslik" className="rounded-xl bg-surface p-3">
-      <h2 id="ayarlar-baslik" className="mb-3 text-small font-semibold text-strong">Ayarlar</h2>
-      <AyarlarIcerik />
+    <section aria-label="Ayarlar" className="rounded-xl bg-surface">
+      <button
+        type="button"
+        aria-expanded={acik}
+        aria-controls="ayarlar-icerik"
+        onClick={() => setAcik((o) => !o)}
+        className="t-brand flex w-full items-center gap-2.5 rounded-xl p-3 text-left hover:bg-raised pointer-coarse:min-h-11"
+      >
+        <span className="sr-only">Ayarlar: </span>
+        <ProfilSatiri />
+        <ChevronDown aria-hidden className={cn("size-4 shrink-0 text-muted transition-transform", acik && "rotate-180")} strokeWidth={1.75} />
+      </button>
+      {acik && (
+        <div id="ayarlar-icerik" className="px-3 pb-3">
+          <AyarlarGovde />
+        </div>
+      )}
     </section>
   );
 }
 
-/** Telefonda (kenar çubuğu yok) üst çubuktaki Ayarlar düğmesi: aynı içeriği sağdan açılan panelde gösterir. */
+/** Telefonda (kenar çubuğu yok) üst çubuktaki Ayarlar düğmesi: aynı içeriği sağdan açılan panelde, açılır-kapanır olmadan gösterir. */
 export function AyarlarDugmesi() {
   const [acik, setAcik] = useState(false);
   return (
@@ -108,7 +130,12 @@ export function AyarlarDugmesi() {
         <Icon name="settings" />
       </button>
       <Sheet open={acik} onOpenChange={setAcik} side="right" size="md" title="Ayarlar">
-        <AyarlarIcerik />
+        <div className="space-y-4">
+          <div className="flex items-center gap-2.5" aria-label="Profil">
+            <ProfilSatiri />
+          </div>
+          <AyarlarGovde />
+        </div>
       </Sheet>
     </>
   );
