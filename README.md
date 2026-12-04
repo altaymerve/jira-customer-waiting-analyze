@@ -29,7 +29,7 @@ Bu araç, durum geçiş kayıtlarından her durumda geçen süreyi hesaplar ve d
 | **Otomatik Atama** | Havuzdaki işler (yeni gelen talepler, geliştirmeyi bekleyen işler) havuzdan seçilmek yerine sistem tarafından kime, hangi gerekçeyle atanıyor? |
 | **Müşteri Hatırlatmaları** | Müşteri yanıtı bekleyen hangi talep, hangi gün hatırlatma almalı (7., 10., 14. gün)? Aşamaya göre süzülür, dört ölçüte göre sıralanır. |
 | **Sprint Planı** | Geliştirme akışı kanban panosunda ve iş listesinde: Backlog, hazır, geliştiriliyor, test. İşler kapasiteye göre kime yerleştirilebilir? Backlog panodan yönetilir. |
-| **Ekip** | Ekipte kim ne iş yapıyor? Unvan, görev, uzmanlık, teknik beceriler, müsaitlik, yük, hız puanı, süreçte hangi durumu kim üstleniyor |
+| **Ekip** | Ekipte kim ne iş yapıyor? Kartta unvan, doluluk ve yük; **Ayrıntılar** açılınca görev, uzmanlık, teknik beceriler, müsaitlik ve hız puanı. Altta süreçte hangi durumu kim üstleniyor |
 | **Ekip Yükü** | Kim hangi gün müsait (takvim)? Hangi analist ne kadar dolu, ne zaman boşalır? Yük nasıl dağıtılır? Geliştiricilerin sprint kapasitesi ne durumda? |
 | **Statüler** | İki Jira akışı, üç bekleme türü ve bir talebin tam yolculuğu |
 | **Talep Detayı** | Tek bir talep hangi durumda ne kadar kaldı? |
