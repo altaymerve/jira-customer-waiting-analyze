@@ -90,8 +90,9 @@ Ekip iki role ayrılır. **Unvanlar sahte veride yer tutucudur**, gerçek kadroy
 | **BR-11** | **Teknik beceri:** uyumun %30'u, talebin teknik konularında kişinin becerisinden gelir (kalan %70 geçmiş işlerden) | `assign.ts` |
 | **BR-12** | **Müsaitlik takvimi:** izin, toplantı ve eğitim günleri kişinin kapasitesini düşürür, uygun tarihi öteler | `calendar.ts` |
 | **BR-10** | **Benzer işlerde süre ve hız puanı** gösterilir | `durations.ts`, `similarStats.ts` |
+| **BR-13** | **İş skoru (varsayım):** 0–100 zorluk ve büyüklük skoru: %40 iş süresi, %25 benzer işlerin tipik toplam süresi, %20 teknik konu sayısı, %15 testten geliştirmeye dönüş oranı. Kolay / Orta / Zor; boş kapasiteye sığmayan Zor iş "Bölünmeye Aday" diye işaretlenir. Atamayı değiştirmez | `jobScore.ts` |
 
-> BR-06 bu dokümana verilmedi. BR-08 – BR-12 bu çalışmada tanımlanmış önerilerdir; mentorla doğrulanmalıdır.
+> BR-06 bu dokümana verilmedi. BR-08 – BR-13 bu çalışmada tanımlanmış önerilerdir; mentorla doğrulanmalıdır.
 
 ### 6.1 Durum eşleştirmesi
 

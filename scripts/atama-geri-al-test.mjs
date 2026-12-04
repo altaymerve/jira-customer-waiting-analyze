@@ -169,7 +169,7 @@ await ev(`localStorage.removeItem('talep-akis-atamalar-v1')`);
 // ===== H. Sığmayan İşler: satırda yalnızca numara ve ad; tıklayınca detay, oradan elle atama =====
 await go("/havuz"); await hazir();
 const sig = JSON.parse(await ev(`JSON.stringify(Array.from(document.querySelectorAll('ul[aria-label="Sığmayan işler"] li')).map((l) => l.innerText.trim().split('\\n').map((x) => x.trim()).filter(Boolean)))`));
-check("H. Sığmayan İşler: 11 satır, her birinde yalnızca numara ve ad", sig.length === 11 && sig.every((x) => x.length === 2 && /^MDM-[0-9]+$/.test(x[0])), JSON.stringify(sig[0]));
+check("H. Sığmayan İşler: 11 satır; numara, iş skoru rozeti ve ad", sig.length === 11 && sig.every((x) => /^MDM-[0-9]+$/.test(x[0]) && x.some((y) => /^(Kolay|Orta|Zor) · [0-9]+$/.test(y.replace(/^İş skoru: */, ""))) && !x.join(" ").includes("adam/") && !x.join(" ").includes("bekliyor")), JSON.stringify(sig[0]));
 await ev(`document.querySelector('ul[aria-label="Sığmayan işler"] li button').click()`); await sleep(900);
 const det = await ev(`document.querySelector('dialog[open]')?.innerText ?? ''`);
 check("H. tıklayınca iş detayı açılıyor", det.includes("İş Detayı") && det.includes(sig[0][0]) && det.includes("Neden Bu Kişi?") && det.includes("Talep Sayfasını Aç"));

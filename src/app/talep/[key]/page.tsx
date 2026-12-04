@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/Icon";
+import { JobScoreBreakdown } from "@/components/JobScore";
 import { Accent, Badge, Legend, GROUP_LEGEND, GroupMark, Mono, PageHead, Panel, StatTile, groupColor, jiraCase } from "@/components/ui";
 import { currentStatus, firstResponseHours, resolutionDays, segments } from "@/lib/analytics";
-import { dataset } from "@/lib/data";
+import { dataset, jobScores } from "@/lib/data";
 import { dur, fmtDateTime, num, pct } from "@/lib/format";
 import { STATUS_INFO } from "@/lib/statuses";
 
@@ -67,6 +68,10 @@ export default async function TicketPage({ params }: { params: Promise<{ key: st
           <Badge tone="warn">Özel Örnek</Badge> <span className="ml-2">{edge.note}</span>
         </p>
       )}
+
+      <Panel i={5} className="mb-5" title="İş Skoru" note="İşin zorluğu ve büyüklüğü: her bileşen tüm taleplerin dağılımına göre ölçülür.">
+        <JobScoreBreakdown score={jobScores[ticket.key]} />
+      </Panel>
 
       <Panel i={6} title="Durum Zaman Çizelgesi" note="Her durumda geçen takvim süresi. Çubuk, bu talepteki en uzun duruma göre ölçeklenir.">
         <Legend items={GROUP_LEGEND} />

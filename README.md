@@ -113,6 +113,24 @@ Teknik etiketler (EPİAŞ, TEDAŞ, ERP, API, performans, yetkilendirme vb.) tale
 kelimelerle çıkarılır; yanlış bulunanlar arayüzden devre dışı bırakılabilir. Bu bir **ön analizdir**,
 karar sprint toplantısındadır.
 
+### İş skoru: zorluk ve büyüklük (BR-13, varsayım)
+
+Her işe 0–100 arası bir skor verilir. **Ağırlıklar, seviye sınırları ve "bölünmeye aday" kuralı bir varsayımdır**; mentorla doğrulanmalıdır.
+
+| Bileşen | Ağırlık |
+|---|---|
+| İş süresi (adam/gün) | %40 |
+| Benzer işlerin tipik toplam süresi (açılıştan Done'a) | %25 |
+| İşteki teknik konu sayısı | %20 |
+| Benzer işlerde testten geliştirmeye geri dönüş oranı | %15 |
+
+- **Benzer işler:** işin kendisi dışındaki tamamlanmış işlerden en çok benzeyen beşi.
+- **0–1'e çekme:** her bileşen tüm taleplerin dağılımına göre ölçülür: kendisinden küçük değerlerin, en büyükten küçük değerlere oranı. En küçük değer 0, en büyük 1 olur.
+- **Eksik veri:** veri setinde hiç geri dönüş yoksa ya da benzer iş bulunamazsa o bileşen çıkarılır, ağırlığı diğerlerine orantılı dağıtılır. Sahte veride geri dönüş vardır, dört bileşen de kullanılır.
+- **Seviyeler:** 0–39 Kolay, 40–69 Orta, 70–100 Zor.
+- **Bölünmeye aday:** açık, geliştiricisi henüz belli olmayan **Zor** iş, hiçbir geliştiricinin boş kapasitesine (kapasite − devam eden yük, adam/gün) sığmıyorsa işaretlenir. Bölme yapılmaz.
+- Rozet Otomatik Atama'da her işin yanında, döküm Talep Detayı sayfasındadır. Skor atama puanını ve sprint planını **değiştirmez**.
+
 ## Sahte Veri
 
 [src/lib/generate.ts](src/lib/generate.ts) sabit tohumla (`seed = 20261117`) çalışır: her çalıştırmada

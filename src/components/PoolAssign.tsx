@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Icon } from "./Icon";
+import { JobScoreBadge } from "./JobScore";
 import { Avatar, Badge, EmptyState, Panel } from "./ui";
 import { Button } from "./ds/button";
 import { Sheet } from "./ds/sheet";
@@ -20,6 +21,8 @@ export interface PoolRow {
   priority: string;
   effort: number;
   waited: string;
+  /** İş skoru (BR-13) */
+  job: { level: string; total: number; splitCandidate: boolean };
   /** Otomatik seçilen kişi; kapasiteye sığmadıysa null */
   auto: string | null;
   /** Sığmayan işte önerilen kişi */
@@ -179,6 +182,7 @@ export function PoolAssign({ groups }: { groups: Group[] }) {
                 <p className="text-small font-medium text-strong">{row.summary}</p>
                 <p className="text-small text-muted">{row.priority} · {row.effort} adam/gün · {row.waited} bekliyor</p>
                 <p className="text-small text-muted">{row.meta}</p>
+                <div className="flex flex-wrap gap-2 py-1"><JobBadges job={row.job} /></div>
                 <Link href={`/talep/${row.key}`} className="inline-flex min-h-8 items-center text-small font-medium text-primary-ink underline underline-offset-2 pointer-coarse:min-h-11">
                   Talep Sayfasını Aç
                 </Link>
@@ -232,6 +236,15 @@ export function PoolAssign({ groups }: { groups: Group[] }) {
   );
 }
 
+function JobBadges({ job }: { job: PoolRow["job"] }) {
+  return (
+    <>
+      <JobScoreBadge level={job.level} total={job.total} />
+      {job.splitCandidate && <Badge tone="neutral">Bölünmeye Aday</Badge>}
+    </>
+  );
+}
+
 /** İşin numarası ve adı: tıklayınca iş detayı paneli açılır. */
 function JobButton({ row, onOpen, children }: { row: PoolRow; onOpen: (key: string) => void; children?: ReactNode }) {
   return (
@@ -242,8 +255,9 @@ function JobButton({ row, onOpen, children }: { row: PoolRow; onOpen: (key: stri
       className="t-brand group flex min-w-0 flex-1 items-center gap-2 rounded-md text-left pointer-coarse:min-h-11"
     >
       <span className="min-w-0 flex-1">
-        <span className="flex flex-wrap items-baseline gap-x-2">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="font-mono text-[12.5px] text-primary-ink">{row.key}</span>
+          <JobBadges job={row.job} />
           {children}
         </span>
         <span className="block text-[14.5px] font-medium text-strong group-hover:underline">{row.summary}</span>

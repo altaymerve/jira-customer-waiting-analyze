@@ -7,7 +7,7 @@ import { autoAssignAnalysts } from "@/lib/autoassign";
 import { whyPerson } from "@/lib/explain";
 import {
   ANALYST_DEFAULT_CAPACITY, analystFactors, analystHistory, analystLoads, analystPool, analysts, dataset, developerHistory, developerLoads,
-  developers, little,
+  developers, jobScores, little,
 } from "@/lib/data";
 import { dur, num } from "@/lib/format";
 import { planSprint, sprintCandidates } from "@/lib/sprint";
@@ -35,7 +35,7 @@ export default function PoolPage() {
     capacity: ANALYST_DEFAULT_CAPACITY, lambdaPerDay: little.lambdaPerAnalyst, factors: analystFactors, nowMs,
   });
   const analystRows: PoolRow[] = assignments.map((a) => ({
-    key: a.ticket.key, summary: a.ticket.summary, meta: meta(a.ticket), priority: a.ticket.priority, effort: a.ticket.effortDays,
+    job: jobScores[a.ticket.key], key: a.ticket.key, summary: a.ticket.summary, meta: meta(a.ticket), priority: a.ticket.priority, effort: a.ticket.effortDays,
     waited: waited(a.ticket), auto: a.person.name, suggestion: a.person.name, score: a.score, reason: a.reason, why: a.why,
     alternatives: a.alternatives.map((x) => ({
       name: x.person.name, score: x.score, note: x.waitDays === 0 ? "şimdi uygun" : `${x.waitDays} gün sonra uygun`,
@@ -49,6 +49,7 @@ export default function PoolPage() {
     ...plan.unplaced.map((u) => ({ ticket: u.ticket, person: u.suggestion.person.name, score: u.suggestion.score, reason: "", fit: u.suggestion.fit, ok: false, ranked: u.suggestion as Ranked })),
   ].map((x) => ({
     why: whyPerson(x.ranked, toQuery(x.ticket), { nowMs, unit: "adam/gün" }),
+    job: jobScores[x.ticket.key],
     key: x.ticket.key, summary: x.ticket.summary, meta: meta(x.ticket), priority: x.ticket.priority, effort: x.ticket.effortDays,
     waited: waited(x.ticket), auto: x.ok ? x.person : null, suggestion: x.person, score: x.score,
     reason: x.ok
