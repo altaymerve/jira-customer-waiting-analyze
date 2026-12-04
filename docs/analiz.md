@@ -108,8 +108,8 @@ Verilen Jira adlarıyla uygulamadaki durumlar birebir aynı değildir. Aşağıd
 | Ready for Prod Test | `Waiting For Prod` | Karşılığı yok, en yakını |
 | Production Test | `Customer Test` | Karşılığı yok, en yakını |
 | Code Review | `Ready For Test` | Karşılığı yok, en yakını |
-| *(verilmedi)* | `Customer Signature` | Müşteri beklemesi olduğu için analist yüküne eklendi |
 | *(verilmedi)* | `Waiting For Power` | Satışta; yüke sayılmaz |
+| *(verilmedi)* | `Customer Signature` | Müşteri beklemesi olduğu için analist yüküne eklendi |
 
 **Analist yüküne giren durumlar:** Waiting for Support (havuz hariç), Waiting for Customer, In Analyze, In Test, Customer Test, Waiting For Prod, Customer Signature.
 **Geliştirici yüküne giren durumlar:** In Development (kalan oran 0,3) ve Ready For Test (kalan oran 0,1).
@@ -262,7 +262,7 @@ Tamamlanmış (Done) her işten **aşama süreleri** çıkarılır (takvim saati
 **Varsayımlar (doğrulanmalı)**
 1. Müşteri **14 gün** dönmezse kayıt kapanır; kural dört müşteri durumuna da uygulanır.
 2. Hatırlatma günleri 7, 10 ve 14.
-3. Kapsamlı işte sıra `Customer Signature → Waiting For Power → analiste dönüş`.
+3. Kapsamlı işte sıra `Waiting For Power → Customer Signature → analiste dönüş`.
 4. Sprint başına geliştirici kapasitesi (Burak 20, Fatih 14 adam/gün) ve devam eden işlerin kalan efor oranları (0,3 ve 0,1).
 5. Kişilerin teknik becerileri ve izin/eğitim/toplantı günleri **uydurmadır**; gerçek ekiple değiştirilmeli (BR-11, BR-12).
 6. Analist kapasitesi Little Yasası ile hesaplanır; zamanın bir kısmında aşılabilir.

@@ -26,12 +26,12 @@ const OWNER: Partial<Record<StatusName, string>> = {
 };
 
 /** Kapsamsız işler bu iki adımı atlar. */
-const OPTIONAL: StatusName[] = ["Customer Signature", "Waiting For Power"];
+const OPTIONAL: StatusName[] = ["Waiting For Power", "Customer Signature"];
 
 const PHASES: { title: string; who: string; statuses: StatusName[] }[] = [
   {
     title: "Analiz ve Onay", who: "Analist yönetir; müşteri ve satış bekleme noktalarıdır",
-    statuses: ["Waiting for Support", "In Analyze", "Waiting for Customer", "Customer Signature", "Waiting For Power"],
+    statuses: ["Waiting for Support", "In Analyze", "Waiting for Customer", "Waiting For Power", "Customer Signature"],
   },
   {
     title: "Geliştirme ve Test", who: "Geliştirici yapar; ekip içi test analistte",
@@ -161,7 +161,7 @@ export default function StatusPage() {
             </tbody>
           </table>
           <p className="mt-4 max-w-[70ch] text-[12.5px] text-muted">
-            Varsayım: büyük işlerde sıra “Customer Signature → Waiting For Power → analiste dönüş → Ready For Development”.
+            Varsayım: büyük işlerde sıra “Waiting For Power → Customer Signature → analiste dönüş → Ready For Development”.
             Gerçek sıra mentorla doğrulanmalı.
           </p>
         </div>

@@ -52,7 +52,7 @@ Bu araç, durum geçiş kayıtlarından her durumda geçen süreyi hesaplar ve d
 - **İlk dönüş** = talebin `Waiting for Support` durumunda geçirdiği süre. Talep hâlâ destekteyse geçen süre alt sınır olarak sayılır.
 - “Ek geliştirme mi?” kararı için yazılı bir eşik yoktur; veri setinde bu tutarsızlık bilerek vardır.
 - 14 gün kuralının dört müşteri durumuna da uygulanması bir **varsayımdır**.
-- Kapsamlı işlerde sıranın `Customer Signature → Waiting For Power → analiste dönüş` olması bir **varsayımdır**.
+- Kapsamlı işlerde sıranın `Waiting For Power → Customer Signature → analiste dönüş` olması bir **varsayımdır**.
 - Sprint başına kişi kapasitesi (adam/gün) ve devam eden işlerin kalan efor oranı birer **varsayımdır**.
 
 Bu varsayımların hangilerinin doğru olduğu mentorla doğrulanmalıdır.

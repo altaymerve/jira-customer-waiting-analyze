@@ -150,7 +150,9 @@ function normalSteps(
     }
   }
   if (p.scoped) {
-    steps.push(["Customer Signature", r.logn(40, 0.8)], ["Waiting For Power", r.logn(90, 0.8)], ["In Analyze", r.logn(8, 0.5)]);
+    // Önce satış onayı, sonra müşteri imzası. Rastgele sayı sırası eski haliyle kalır (önce imza süresi), diğer veriler değişmesin.
+    const imza = r.logn(40, 0.8), satis = r.logn(90, 0.8);
+    steps.push(["Waiting For Power", satis], ["Customer Signature", imza], ["In Analyze", r.logn(8, 0.5)]);
   }
   steps.push(...tail(r, p.effort, qf, r.chance(0.12)));
   return steps;
@@ -203,7 +205,7 @@ function edgeSpecs(): EdgeSpec[] {
     {
       note: "Satış onayında (Waiting For Power) 25 gün bekliyor",
       module: "Entegrasyonlar", customer: "EDAŞ-E", priority: "Medium", effort: 15, scoped: true, ageDays: 80,
-      steps: (r) => [["Waiting for Support", 18], ["In Analyze", 14], ["Customer Signature", 48], ["Waiting For Power", 600], ["In Analyze", 6], ...tail(r, 15, 1)],
+      steps: (r) => [["Waiting for Support", 18], ["In Analyze", 14], ["Waiting For Power", 600], ["Customer Signature", 48], ["In Analyze", 6], ...tail(r, 15, 1)],
     },
     {
       note: "Analiz ile müşteri arasında 3 kez gidip geliyor",
