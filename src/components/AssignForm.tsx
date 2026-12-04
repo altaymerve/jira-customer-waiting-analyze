@@ -264,31 +264,34 @@ export function AssignForm({
           </div>
         </div>
 
-        <Panel i={3} title="Tüm Adaylar" note="Kişiye tıklayınca en benzer geçmiş işleri görürsün." padded={false}>
-          <p className="px-4 pb-2 text-[13px] text-body sm:px-5">
-            Puan = %{fitPct} uyum + %{availPct} müsaitlik
-          </p>
+        <Panel i={3} title="Tüm Adaylar" note="Kişiye tıklayınca puanın dökümünü ve en benzer geçmiş işleri görürsün." padded={false}>
           <ol className="mx-4 mb-4 space-y-2 rounded-xl bg-surface p-2 sm:mx-5">
             {ranked.map((r, i) => (
               <li key={r.person.id} className="rounded-lg bg-overlay px-3.5 py-3 shadow-raised">
-                <details open={i === 0}>
-                  <summary className="grid grid-cols-[2rem_auto_1fr_auto] items-center gap-x-3 gap-y-3">
+                <details>
+                  <summary className="grid grid-cols-[1.25rem_auto_1fr_auto] items-center gap-x-3 pointer-coarse:min-h-11">
                     <span className="text-[13px] font-medium tabular-nums text-muted">{i + 1}</span>
                     <Avatar name={r.person.name} />
                     <span className="min-w-0">
                       <span className="block text-[15px] font-medium text-strong">{r.person.name}</span>
-                      <span className="block truncate text-[12.5px] text-muted">{r.person.modules.join(" · ")}</span>
+                      <span className="block text-[12.5px] leading-snug text-muted">{when(r)}</span>
                     </span>
                     <span className="flex items-center gap-2">
-                      <span className="text-[22px] font-semibold tabular-nums leading-none text-strong">{bd(r).total}</span>
+                      <span className="text-[22px] font-semibold tabular-nums leading-none text-strong">
+                        {bd(r).total}<span className="sr-only"> puan</span>
+                      </span>
                       <Icon name="chevron" size={16} className="chev t-brand text-muted" />
                     </span>
-                    <span className="col-span-3 col-start-2 text-[12.5px] text-muted">
-                      {bd(r).total} puan = Uyum katkısı {bd(r).fit} + Müsaitlik katkısı {bd(r).availability}
-                      {" · "}{when(r)}
-                      {" · "}Hız puanı {(() => { const sp = speedOf(r); return sp === null ? "—" : Math.round(sp); })()}
-                    </span>
-                    <span className="col-span-3 col-start-2 grid grid-cols-2 gap-x-5">
+                  </summary>
+                  <div className="mt-3 space-y-4 sm:pl-[3.5rem]">
+                    <div>
+                      <p className="text-[12.5px] text-muted">
+                        {bd(r).total} puan = Uyum katkısı {bd(r).fit} + Müsaitlik katkısı {bd(r).availability}
+                        {" · "}Hız puanı {(() => { const sp = speedOf(r); return sp === null ? "—" : Math.round(sp); })()}
+                      </p>
+                      <p className="mt-0.5 text-[12.5px] text-muted">{r.person.modules.join(" · ")}</p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-x-5">
                       <span className="block">
                         <Meter name="Uyum" value={r.fit} text={pct(r.fit)} />
                         <span className="mt-1 block text-[11.5px] text-muted">
@@ -296,7 +299,7 @@ export function AssignForm({
                         </span>
                       </span>
                       <span className="block">
-                        <span className="flex justify-between gap-2 text-[12.5px] text-body">
+                        <span className="flex flex-wrap justify-between gap-x-2 text-[12.5px] text-body">
                           <span>Müsaitlik</span>
                           <span className="text-strong">{num(r.load)} iş var · rahat kapasite {num(r.capacity)}</span>
                         </span>
@@ -309,9 +312,7 @@ export function AssignForm({
                           />
                         </span>
                       </span>
-                    </span>
-                  </summary>
-                  <div className="mt-4 sm:pl-[3.75rem]">
+                    </div>
                     <WhyPersonView why={whyPerson(r, q, { nowMs })} />
                   </div>
                 </details>
@@ -320,13 +321,19 @@ export function AssignForm({
           </ol>
         </Panel>
 
-        <p className="max-w-[70ch] px-1 text-[12.5px] leading-relaxed text-muted">
-          Puan = %{fitPct} × uyum + %{availPct} × müsaitlik. Uyumun %{100 - SKILL_SHARE_PCT}’i, kişinin tamamladığı işlerden
-          talebe en çok benzeyen üçünün ortalamasıdır (az deneyimde hafif düşürülür); %{SKILL_SHARE_PCT}’u talebin teknik konularındaki
-          becerisidir. İş benzerliği: modül {pct(WEIGHTS.module)}, teknik etiket {pct(WEIGHTS.tags)}, metin {pct(WEIGHTS.text)}, iş süresi
-          yakınlığı {pct(WEIGHTS.effort)}, müşteri {pct(WEIGHTS.customer)}. Müsaitlik, açık iş sayısının rahat kapasiteye oranıdır; izin,
-          toplantı ve eğitim günleri kapasiteyi düşürür. Bu bir ön analizdir; karar sprint toplantısındadır.
-        </p>
+        <details className="panel px-5 py-1.5 sm:px-6">
+          <summary className="flex min-h-11 items-center justify-between gap-3 text-[14px] font-medium text-strong">
+            <span>Nasıl Hesaplanır?</span>
+            <Icon name="chevron" size={16} className="chev t-brand text-muted" />
+          </summary>
+          <p className="max-w-[70ch] pb-4 pt-1 text-[12.5px] leading-relaxed text-muted">
+            Puan = %{fitPct} × uyum + %{availPct} × müsaitlik. Uyumun %{100 - SKILL_SHARE_PCT}’i, kişinin tamamladığı işlerden
+            talebe en çok benzeyen üçünün ortalamasıdır (az deneyimde hafif düşürülür); %{SKILL_SHARE_PCT}’u talebin teknik konularındaki
+            becerisidir. İş benzerliği: modül {pct(WEIGHTS.module)}, teknik etiket {pct(WEIGHTS.tags)}, metin {pct(WEIGHTS.text)}, iş süresi
+            yakınlığı {pct(WEIGHTS.effort)}, müşteri {pct(WEIGHTS.customer)}. Müsaitlik, açık iş sayısının rahat kapasiteye oranıdır; izin,
+            toplantı ve eğitim günleri kapasiteyi düşürür. Bu bir ön analizdir; karar sprint toplantısındadır.
+          </p>
+        </details>
       </div>
     </div>
   );
