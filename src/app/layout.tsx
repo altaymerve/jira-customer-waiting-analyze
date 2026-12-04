@@ -11,7 +11,7 @@ import { Brand, MobileNav, SidebarNav } from "@/components/Shell";
 import { currentStatus } from "@/lib/analytics";
 import { analystOverview } from "@/lib/capacity";
 import { ANALYST_DEFAULT_CAPACITY, analystFactors, analysts, developerHistory, developerLoads, developers, little } from "@/lib/data";
-import { buildNotices, menuBadges } from "@/lib/notifications";
+import { buildNotices } from "@/lib/notifications";
 import { allReminders } from "@/lib/reminders";
 import { planSprint, sprintCandidates } from "@/lib/sprint";
 import { dataset } from "@/lib/data";
@@ -61,7 +61,7 @@ const PALETTE_ITEMS: PaletteTicket[] = dataset.tickets.map((t) => ({
   status: STATUS_INFO[currentStatus(t)].tr,
 }));
 
-/** Zil listesi ve menü rozetleri: veriden türetilir (hesap `lib/notifications.ts`'te). */
+/** Zil listesi: veriden türetilir (hesap `lib/notifications.ts`'te). */
 function noticeData() {
   const { tickets, nowMs } = dataset;
   const reminders = allReminders(tickets, nowMs).map((r) => ({ key: r.ticket.key, summary: r.ticket.summary, stage: r.stage, daysLeft: Math.max(0, Math.ceil(r.daysLeft)) }));
@@ -72,11 +72,11 @@ function noticeData() {
     analysts: rows.map((r) => ({ name: r.name, load: r.load, capacity: ANALYST_DEFAULT_CAPACITY, waitDays: r.waitDays })),
     plan: { unplacedCount: plan.unplaced.length, unplacedEffort: plan.unplacedEffort, diff: plan.diff },
   };
-  return { notices: buildNotices(input), badges: menuBadges(input) };
+  return buildNotices(input);
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
-  const { notices, badges } = noticeData();
+  const notices = noticeData();
   return (
     <html lang="tr" data-theme="light" data-palette="signature" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
@@ -93,7 +93,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <div className="px-1">
                 <Brand />
               </div>
-              <SidebarNav badges={badges} />
+              <SidebarNav />
             </div>
             <div className="mt-auto">
               <div className="panel-sunken px-3.5 py-3 text-[12.5px] leading-snug text-muted">
@@ -119,7 +119,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                   <AyarlarDugmesi />
                 </div>
               </div>
-              <MobileNav badges={badges} />
+              <MobileNav />
             </header>
             <main className="mx-auto w-full max-w-[1120px] flex-1 px-4 pb-24 pt-10 sm:px-8 lg:px-12">{children}</main>
           </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildNotices, menuBadges, type NoticeInput, type ReminderLite } from "./notifications";
+import { buildNotices, type NoticeInput, type ReminderLite } from "./notifications";
 
 const NOW = Date.UTC(2026, 10, 17, 9, 0, 0);
 const rem = (key: string, stage: ReminderLite["stage"], daysLeft = 5): ReminderLite => ({ key, summary: `${key} özeti`, stage, daysLeft });
@@ -14,7 +14,6 @@ const base = (over: Partial<NoticeInput> = {}): NoticeInput => ({
 describe("bildirimler", () => {
   it("her şey yolundaysa liste boş", () => {
     expect(buildNotices(base())).toEqual([]);
-    expect(menuBadges(base())).toEqual({});
   });
 
   it("önem sırası: kapanış, kapasite uyarıları, 2. hatırlatma, sığmayan, 1. hatırlatma", () => {
@@ -56,14 +55,5 @@ describe("bildirimler", () => {
     expect(n.body.length).toBeLessThan(120);
     expect(n.title).toBe("MDM-9 İçin 2. Hatırlatma Zamanı");
     expect(n.body.endsWith(".")).toBe(true);
-  });
-
-  it("menü rozetleri: zamanı gelen hatırlatma ve sığmayan iş; sıfır yazılmaz", () => {
-    const b = menuBadges(base({
-      reminders: [rem("a", "yeni"), rem("b", "d7"), rem("c", "kapanis", 0)],
-      plan: { unplacedCount: 10, unplacedEffort: 27, diff: 1 },
-    }));
-    expect(b).toEqual({ "/hatirlatmalar": 2, "/sprint": 10 });
-    expect(menuBadges(base({ reminders: [rem("a", "yeni")] }))).toEqual({});
   });
 });

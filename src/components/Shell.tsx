@@ -33,22 +33,7 @@ export function Brand() {
   );
 }
 
-/** Menü satırının sağındaki sayı rozeti (ör. zamanı gelen hatırlatma). Ekran okuyucu sayıyı ve anlamını okur. */
-function NavCount({ n, on }: { n?: number; on?: boolean }) {
-  if (!n) return null;
-  return (
-    <span
-      className={`ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-micro font-semibold tabular-nums ${
-        on ? "bg-primary text-on-primary" : "bg-primary-wash text-primary-ink"
-      }`}
-    >
-      {n}
-      <span className="sr-only"> bekleyen uyarı</span>
-    </span>
-  );
-}
-
-export function SidebarNav({ badges = {} }: { badges?: Record<string, number> }) {
+export function SidebarNav() {
   const active = useActive();
   return (
     <nav aria-label="Ana gezinme">
@@ -67,7 +52,6 @@ export function SidebarNav({ badges = {} }: { badges?: Record<string, number> })
                 {on && <span aria-hidden className="absolute -left-4 top-2.5 h-6 w-[3px] rounded-r-full bg-primary" />}
                 <Icon name={l.icon} className={on ? "text-primary-ink" : "text-muted group-hover:text-body"} />
                 {l.label}
-                <NavCount n={badges[l.href]} on={on} />
               </Link>
             </li>
           );
@@ -77,7 +61,7 @@ export function SidebarNav({ badges = {} }: { badges?: Record<string, number> })
   );
 }
 
-export function MobileNav({ badges = {} }: { badges?: Record<string, number> }) {
+export function MobileNav() {
   const active = useActive();
   return (
     <nav aria-label="Ana gezinme" className="-mx-4 overflow-x-auto px-4 pb-3 lg:hidden">
@@ -95,12 +79,6 @@ export function MobileNav({ badges = {} }: { badges?: Record<string, number> }) 
               >
                 <Icon name={l.icon} size={16} />
                 {l.label}
-                {badges[l.href] ? (
-                  <span className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-micro font-semibold tabular-nums ${on ? "bg-page/25 text-page" : "bg-primary-wash text-primary-ink"}`}>
-                    {badges[l.href]}
-                    <span className="sr-only"> bekleyen uyarı</span>
-                  </span>
-                ) : null}
               </Link>
             </li>
           );
