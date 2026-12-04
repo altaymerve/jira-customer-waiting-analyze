@@ -1,12 +1,13 @@
+import { Icon } from "@/components/Icon";
 import { PoolAssign, type PoolRow } from "@/components/PoolAssign";
-import { Accent, BannerAlert, Mono, PageHead, Panel, StatTile } from "@/components/ui";
+import { Accent, Mono, PageHead, StatTile } from "@/components/ui";
 import { currentStatus, segments } from "@/lib/analytics";
 import { toQuery, type Ranked } from "@/lib/assign";
 import { autoAssignAnalysts } from "@/lib/autoassign";
 import { whyPerson } from "@/lib/explain";
 import {
   ANALYST_DEFAULT_CAPACITY, analystFactors, analystHistory, analystLoads, analystPool, analysts, dataset, developerHistory, developerLoads,
-  developers, little,
+  developers, jobScores, little,
 } from "@/lib/data";
 import { dur, num } from "@/lib/format";
 import { planSprint, sprintCandidates } from "@/lib/sprint";
@@ -34,7 +35,7 @@ export default function PoolPage() {
     capacity: ANALYST_DEFAULT_CAPACITY, lambdaPerDay: little.lambdaPerAnalyst, factors: analystFactors, nowMs,
   });
   const analystRows: PoolRow[] = assignments.map((a) => ({
-    key: a.ticket.key, summary: a.ticket.summary, meta: meta(a.ticket), priority: a.ticket.priority, effort: a.ticket.effortDays,
+    job: jobScores[a.ticket.key], key: a.ticket.key, summary: a.ticket.summary, meta: meta(a.ticket), priority: a.ticket.priority, effort: a.ticket.effortDays,
     waited: waited(a.ticket), auto: a.person.name, suggestion: a.person.name, score: a.score, reason: a.reason, why: a.why,
     alternatives: a.alternatives.map((x) => ({
       name: x.person.name, score: x.score, note: x.waitDays === 0 ? "şimdi uygun" : `${x.waitDays} gün sonra uygun`,
@@ -48,6 +49,7 @@ export default function PoolPage() {
     ...plan.unplaced.map((u) => ({ ticket: u.ticket, person: u.suggestion.person.name, score: u.suggestion.score, reason: "", fit: u.suggestion.fit, ok: false, ranked: u.suggestion as Ranked })),
   ].map((x) => ({
     why: whyPerson(x.ranked, toQuery(x.ticket), { nowMs, unit: "adam/gün" }),
+    job: jobScores[x.ticket.key],
     key: x.ticket.key, summary: x.ticket.summary, meta: meta(x.ticket), priority: x.ticket.priority, effort: x.ticket.effortDays,
     waited: waited(x.ticket), auto: x.ok ? x.person : null, suggestion: x.person, score: x.score,
     reason: x.ok
@@ -78,13 +80,6 @@ export default function PoolPage() {
         />
       </div>
 
-      {plan.diff > 0 && (
-        <BannerAlert tone="warn" title="Geliştirici Havuzu Kapasiteyi Aşıyor" className="mb-5" i={4}>
-          Geliştirmeyi bekleyen işler boş kapasiteden {num(plan.diff)} adam/gün fazla. Otomatik atama yalnızca kapasiteye sığanları atar;
-          sığmayanlar için en uygun kişi önerilir.
-        </BannerAlert>
-      )}
-
       <PoolAssign
         groups={[
           {
@@ -100,8 +95,13 @@ export default function PoolPage() {
         ]}
       />
 
-      <Panel i={8} className="mt-5" title="Gerçek Jira'da Nasıl Çalışır?" note="Uygulama Jira'ya bağlı değil; kural mantığı hazır, gönderimi Jira Automation yapar.">
-        <div className="grid gap-5 lg:grid-cols-2">
+      <details className="panel mt-5 px-5 py-1.5 sm:px-6">
+        <summary className="flex min-h-11 items-center justify-between gap-3 text-[14px] font-medium text-strong">
+          <span>Gerçek Jira’da Nasıl Çalışır?</span>
+          <Icon name="chevron" size={16} className="chev t-brand text-muted" />
+        </summary>
+        <p className="pb-3 pt-1 text-[13px] text-muted">Uygulama Jira’ya bağlı değil; kural mantığı hazır, gönderimi Jira Automation yapar.</p>
+        <div className="grid gap-5 pb-4 lg:grid-cols-2">
           <ol className="list-decimal space-y-2 pl-5 text-[14px] leading-relaxed text-body">
             <li>Kural tetikleyicisi: talep açıldığında ya da <Mono>Ready For Development</Mono> durumuna geçtiğinde.</li>
             <li>Koşul: işin atanan kişisi boş (havuzda).</li>
@@ -111,7 +111,7 @@ export default function PoolPage() {
           </ol>
           <pre className="panel-sunken whitespace-pre-wrap break-words p-4 font-mono text-[12.5px] leading-relaxed text-strong">{JQL}</pre>
         </div>
-      </Panel>
+      </details>
     </>
   );
 }

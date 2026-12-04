@@ -1,5 +1,5 @@
 /**
- * Uyarılar ve bildirimler: zil listesi ve menü rozetleri için tek kaynak.
+ * Uyarılar ve bildirimler: zil listesi için tek kaynak.
  * Saf fonksiyon: veriyi alır, düz bir liste döner (sunucuda hesaplanır, istemciye düz veri gider).
  * Metinler skill `sade-turkce` kurallarına uyar: başlık Title Case, gövde cümle düzeninde.
  */
@@ -55,7 +55,7 @@ export function buildNotices({ reminders, analysts, plan, nowMs }: NoticeInput):
     out.push({
       id: "analist-dolu", tone: "warning", href: "/ekip",
       title: "Hiçbir Analist Yeni İş Alamıyor",
-      body: `Herkes rahat kapasitesinin üstünde. En erken boşalan ${first.name}, ${first.waitDays} gün sonra.`,
+      body: `Herkes rahat kapasitesinin üstünde. En erken boşalan ${first.name}, ${first.waitDays} gün sonra. Tarihler tahmindir.`,
     });
   }
 
@@ -92,13 +92,4 @@ export function buildNotices({ reminders, analysts, plan, nowMs }: NoticeInput):
   }
 
   return out.map((n, i) => ({ ...n, at: at(i) }));
-}
-
-/** Menü rozetleri: sayfa yolu -> sayı. Sıfır olan yazılmaz. */
-export function menuBadges({ reminders, plan }: Pick<NoticeInput, "reminders" | "plan">): Record<string, number> {
-  const due = reminders.filter((r) => r.stage !== "yeni").length;
-  const out: Record<string, number> = {};
-  if (due > 0) out["/hatirlatmalar"] = due;
-  if (plan.unplacedCount > 0) out["/sprint"] = plan.unplacedCount;
-  return out;
 }

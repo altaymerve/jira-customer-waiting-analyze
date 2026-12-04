@@ -29,7 +29,7 @@ Bu araç, durum geçiş kayıtlarından her durumda geçen süreyi hesaplar ve d
 | **Otomatik Atama** | Havuzdaki işler (yeni gelen talepler, geliştirmeyi bekleyen işler) havuzdan seçilmek yerine sistem tarafından kime, hangi gerekçeyle atanıyor? |
 | **Müşteri Hatırlatmaları** | Müşteri yanıtı bekleyen hangi talep, hangi gün hatırlatma almalı (7., 10., 14. gün)? Aşamaya göre süzülür, dört ölçüte göre sıralanır. |
 | **Sprint Planı** | Geliştirme akışı kanban panosunda ve iş listesinde: Backlog, hazır, geliştiriliyor, test. İşler kapasiteye göre kime yerleştirilebilir? Backlog panodan yönetilir. |
-| **Ekip** | Ekipte kim ne iş yapıyor? Unvan, görev, uzmanlık, teknik beceriler, müsaitlik, yük, hız puanı, süreçte hangi durumu kim üstleniyor |
+| **Ekip** | Ekipte kim ne iş yapıyor? Kartta unvan, doluluk ve yük; **Ayrıntılar** açılınca görev, uzmanlık, teknik beceriler, müsaitlik ve hız puanı. Altta süreçte hangi durumu kim üstleniyor |
 | **Ekip Yükü** | Kim hangi gün müsait (takvim)? Hangi analist ne kadar dolu, ne zaman boşalır? Yük nasıl dağıtılır? Geliştiricilerin sprint kapasitesi ne durumda? |
 | **Statüler** | İki Jira akışı, üç bekleme türü ve bir talebin tam yolculuğu |
 | **Talep Detayı** | Tek bir talep hangi durumda ne kadar kaldı? |
@@ -39,7 +39,7 @@ Bu araç, durum geçiş kayıtlarından her durumda geçen süreyi hesaplar ve d
 2. **Teknik beceri:** talepten çıkan konular (API, rapor, sayaç...) ile kişinin uzmanlık seviyesi eşleşir; uyumun %30'u buradan gelir.
 3. **Müsaitlik takvimi:** açık iş sayısına ek olarak önümüzdeki 10 iş gününde izin, toplantı ve eğitim günleri kapasiteyi düşürür; uygun tarih buna göre kayar.
 
-**Neden Bu Kişi?** yan paneli bunların kanıtını gösterir: hangi MDM işlerine neden benzediği, hangi becerilerin eşleştiği ve takvimdeki durumu. Genel Bakış'ta canlı bir örnek, Ekip Yükü'nde tüm ekibin müsaitlik takvimi, Ekip'te kişi başına beceriler vardır. Beceri ve takvim verisi sahtedir (yer tutucu).
+**Neden Bu Kişi?** bölümü (Otomatik Atama'da işe tıklayınca açılan İş Detayı panelinde) bunların kanıtını gösterir: hangi MDM işlerine neden benzediği, hangi becerilerin eşleştiği ve takvimdeki durumu. Genel Bakış'ta canlı bir örnek, Ekip Yükü'nde tüm ekibin müsaitlik takvimi, Ekip'te kişi başına beceriler vardır. Beceri ve takvim verisi sahtedir (yer tutucu).
 
 **Ekran dili:** Ekranda jargon yerine sade Türkçe kullanılır (şu an üzerinde, rahatça taşıyabileceği, adam/gün, doluluk, tipik). Her sayfada açılır “Bu Sayfadaki Terimler” kutusu vardır; tanımlar `src/lib/glossary.ts` içindedir, teknik karşılıkları `docs/analiz.md` §18'dedir.
 
@@ -52,7 +52,7 @@ Bu araç, durum geçiş kayıtlarından her durumda geçen süreyi hesaplar ve d
 - **İlk dönüş** = talebin `Waiting for Support` durumunda geçirdiği süre. Talep hâlâ destekteyse geçen süre alt sınır olarak sayılır.
 - “Ek geliştirme mi?” kararı için yazılı bir eşik yoktur; veri setinde bu tutarsızlık bilerek vardır.
 - 14 gün kuralının dört müşteri durumuna da uygulanması bir **varsayımdır**.
-- Kapsamlı işlerde sıranın `Customer Signature → Waiting For Power → analiste dönüş` olması bir **varsayımdır**.
+- Kapsamlı işlerde sıranın `Waiting For Power → Customer Signature → analiste dönüş` olması bir **varsayımdır**.
 - Sprint başına kişi kapasitesi (adam/gün) ve devam eden işlerin kalan efor oranı birer **varsayımdır**.
 
 Bu varsayımların hangilerinin doğru olduğu mentorla doğrulanmalıdır.
@@ -81,7 +81,7 @@ varsayılan **1,8 açık iş/analist**. Kapasite ortalama eş zamanlı iştir; o
 demektir. Atama Önerisi sayfasındaki çubukla değiştirilebilir, yenilenince varsayılana döner.
 
 **Herkes doluysa:** her analist için tahmini uygun tarih hesaplanır: `gün = ⌈(açık iş + 1 − kapasite) / λ⌉`.
-Sayfa "Herkes Dolu" uyarısıyla uyumu en yüksek kişiyi ve en erken boşalacak kişiyi tarihleriyle gösterir. Hız sabit
+Sayfa "Herkes dolu" diye başlayan tek bir bilgi satırıyla ilk boşalacak ve uyumu en yüksek kişiyi tarihleriyle gösterir. Hız sabit
 varsayıldığı için tarihler bir tahmindir. Puan formülü bundan etkilenmez.
 
 ### Atama puanı nasıl hesaplanır
@@ -112,6 +112,24 @@ Bir geçmiş işin talebe benzerliği:
 Teknik etiketler (EPİAŞ, TEDAŞ, ERP, API, performans, yetkilendirme vb.) talep metninden anahtar
 kelimelerle çıkarılır; yanlış bulunanlar arayüzden devre dışı bırakılabilir. Bu bir **ön analizdir**,
 karar sprint toplantısındadır.
+
+### İş skoru: zorluk ve büyüklük (BR-13, varsayım)
+
+Her işe 0–100 arası bir skor verilir. **Ağırlıklar, seviye sınırları ve "bölünmeye aday" kuralı bir varsayımdır**; mentorla doğrulanmalıdır.
+
+| Bileşen | Ağırlık |
+|---|---|
+| İş süresi (adam/gün) | %40 |
+| Benzer işlerin tipik toplam süresi (açılıştan Done'a) | %25 |
+| İşteki teknik konu sayısı | %20 |
+| Benzer işlerde testten geliştirmeye geri dönüş oranı | %15 |
+
+- **Benzer işler:** işin kendisi dışındaki tamamlanmış işlerden en çok benzeyen beşi.
+- **0–1'e çekme:** her bileşen tüm taleplerin dağılımına göre ölçülür: kendisinden küçük değerlerin, en büyükten küçük değerlere oranı. En küçük değer 0, en büyük 1 olur.
+- **Eksik veri:** veri setinde hiç geri dönüş yoksa ya da benzer iş bulunamazsa o bileşen çıkarılır, ağırlığı diğerlerine orantılı dağıtılır. Sahte veride geri dönüş vardır, dört bileşen de kullanılır.
+- **Seviyeler:** 0–39 Kolay, 40–69 Orta, 70–100 Zor.
+- **Bölünmeye aday:** açık, geliştiricisi henüz belli olmayan **Zor** iş, hiçbir geliştiricinin boş kapasitesine (kapasite − devam eden yük, adam/gün) sığmıyorsa işaretlenir. Bölme yapılmaz.
+- Rozet Otomatik Atama'da her işin yanında, döküm Talep Detayı sayfasındadır. Skor atama puanını ve sprint planını **değiştirmez**.
 
 ## Sahte Veri
 
@@ -201,7 +219,7 @@ Erişilebilirlik ve tutarlılık için dev-starter kurallarından alınanlar:
 - **Kompakt yoğunluk:** başlıklar tek cümle, paneller ve sayı kutuları daha alçak; ayrıntı açılır kutularda ("Bu Sayılar Nasıl Hesaplanıyor?", "Bu Sayfadaki Terimler").
 - **Pano dili ("board"):** gri kuyu içinde beyaz, yükseltilmiş kartlar; kartın tek kenarına renkli şerit konmaz (ton, yazılı rozetle verilir). Sprint panosu ve Statüler yolculuğu aynı dili kullanır: büyük harfli Jira durum adı (`IN PROGRESS`) ve altında Türkçe karşılığı.
 - **Sürükle-bırak:** Sprint panosunda kart tutulup başka bir sütuna (durum) ya da geliştiriciye bırakılır; hedef hücre vurgulanır, kart yerine "oturur". Telefon ve klavye için her kartta **Yönet** menüsü aynı işi yapar. Taşımalar ortak atama deposunda durur (aşağıya bakın): sayfalar arası geçişte ve yenilemede kalır, toast'taki **Geri Al** ya da Ayarlar'dan geri alınır. Jira'ya yazılmaz.
-- **Ayarlar:** kenar çubuğunun altında (Sahte Veri notunun üstünde), **varsayılan kapalı**: yalnızca profil satırı (yalnızca görüntü, giriş sistemi yok) ve ok görünür; tıklayınca renk (10 palet), tema (Gündüz/Gece) ve Atamalar açılır. Renk ve tema tarayıcıda saklanır. Telefonda kenar çubuğu olmadığı için üst çubuktaki Ayarlar düğmesi aynı içeriği sağdan açılan panelde gösterir. Üst çubukta yalnızca arama ve bildirim kalır; kısa ekranda kenar çubuğu kaydırılır.
+- **Ayarlar:** üst çubuğun sağında, zilin yanındaki profil düğmesi (MA; yalnızca görüntü, giriş sistemi yok). Tıklayınca sağdan açılan panelde profil, renk (10 palet), tema (Gündüz/Gece) ve Atamalar bulunur; geniş ekranda ve telefonda aynıdır. Renk ve tema tarayıcıda saklanır. Kenar çubuğunun altında yalnızca Sahte Veri notu kalır.
 - **Ortak atama deposu ve geri alma:** Otomatik Atama'daki atamalar ve Sprint Planı'ndaki kart taşımaları tek bir depoda (`AtamaDeposu`) tutulur ve tarayıcıda saklanır; sayfa değiştirince ya da yenileyince kaybolmaz. Yapılan her işlem bir **kayıt defterine** satır olarak yazılır ("Tümünü Otomatik Ata" tek satır). Ayarlar > Atamalar: **Son Atamayı Geri Al** en son işlemi çevirir (geri alınacak bir şey yoksa pasif), **Tüm Atamaları Sıfırla** "Emin misin?" onayıyla her şeyi başlangıçtaki örnek veriye döndürür. Hiçbir şey Jira'ya yazılmaz; defter en çok 100 satır tutar.
 - **Seçim kutuları** dev-starter `Select` bileşenidir (klavye, arama harfi, ekran okuyucu uyumlu); yerel `<select>` kullanılmaz.
 - **Yükleme ve geçiş:** sayfa geçişlerinde üstte ilerleme çubuğu, sayfa açılışında yumuşak giriş; "hareketi azalt" ayarında kapanır.

@@ -90,8 +90,9 @@ Ekip iki role ayrılır. **Unvanlar sahte veride yer tutucudur**, gerçek kadroy
 | **BR-11** | **Teknik beceri:** uyumun %30'u, talebin teknik konularında kişinin becerisinden gelir (kalan %70 geçmiş işlerden) | `assign.ts` |
 | **BR-12** | **Müsaitlik takvimi:** izin, toplantı ve eğitim günleri kişinin kapasitesini düşürür, uygun tarihi öteler | `calendar.ts` |
 | **BR-10** | **Benzer işlerde süre ve hız puanı** gösterilir | `durations.ts`, `similarStats.ts` |
+| **BR-13** | **İş skoru (varsayım):** 0–100 zorluk ve büyüklük skoru: %40 iş süresi, %25 benzer işlerin tipik toplam süresi, %20 teknik konu sayısı, %15 testten geliştirmeye dönüş oranı. Kolay / Orta / Zor; boş kapasiteye sığmayan Zor iş "Bölünmeye Aday" diye işaretlenir. Atamayı değiştirmez | `jobScore.ts` |
 
-> BR-06 bu dokümana verilmedi. BR-08 – BR-12 bu çalışmada tanımlanmış önerilerdir; mentorla doğrulanmalıdır.
+> BR-06 bu dokümana verilmedi. BR-08 – BR-13 bu çalışmada tanımlanmış önerilerdir; mentorla doğrulanmalıdır.
 
 ### 6.1 Durum eşleştirmesi
 
@@ -108,8 +109,8 @@ Verilen Jira adlarıyla uygulamadaki durumlar birebir aynı değildir. Aşağıd
 | Ready for Prod Test | `Waiting For Prod` | Karşılığı yok, en yakını |
 | Production Test | `Customer Test` | Karşılığı yok, en yakını |
 | Code Review | `Ready For Test` | Karşılığı yok, en yakını |
-| *(verilmedi)* | `Customer Signature` | Müşteri beklemesi olduğu için analist yüküne eklendi |
 | *(verilmedi)* | `Waiting For Power` | Satışta; yüke sayılmaz |
+| *(verilmedi)* | `Customer Signature` | Müşteri beklemesi olduğu için analist yüküne eklendi |
 
 **Analist yüküne giren durumlar:** Waiting for Support (havuz hariç), Waiting for Customer, In Analyze, In Test, Customer Test, Waiting For Prod, Customer Signature.
 **Geliştirici yüküne giren durumlar:** In Development (kalan oran 0,3) ve Ready For Test (kalan oran 0,1).
@@ -162,7 +163,7 @@ Yeni iş için yer: `yük + 1 ≤ kapasite`. Değilse fazlalık, analistin kapan
 gün = ⌈(açık iş + 1 − kapasite) / λ⌉        # 0 = şimdi uygun
 ```
 
-Sayfa "Herkes Dolu" uyarısıyla **uyumu en yüksek** kişiyi ve **en erken boşalacak** kişiyi tarihleriyle gösterir. Hız sabit varsayıldığı için tarihler bir **tahmindir**.
+Sayfa "Herkes dolu" diye başlayan tek, nötr bir bilgi satırıyla **en erken boşalacak** ve **uyumu en yüksek** kişiyi tarihleriyle gösterir. Ekip Yükü ve Otomatik Atama sayfalarında uyarı kutusu yoktur; genel kapasite uyarıları zildeki bildirimlerdedir. Hız sabit varsayıldığı için tarihler bir **tahmindir**.
 
 ## 8. Otomatik atama (havuzdan atama)
 
@@ -194,7 +195,7 @@ Sayfa "Herkes Dolu" uyarısıyla **uyumu en yüksek** kişiyi ve **en erken boş
 project = MDM AND assignee IS EMPTY AND status IN ("Waiting for Support")   # analist havuzu
 ```
 
-**Havuz sayfası (Otomatik Atama).** Havuzdaki işler, seçilen kişi ve gerekçeyle listelenir; "Tümünü Otomatik Ata" kararları uygular, satırda kişi elle değiştirilebilir.
+**Havuz sayfası (Otomatik Atama).** Havuzdaki işler, seçilen kişi ve gerekçeyle listelenir; "Tümünü Otomatik Ata" kararları uygular. Kartta yalnızca numara, ad, öncelik, iş süresi ve önerilen kişi görünür; işe tıklayınca açılan **İş Detayı** panelinde kalan bilgiler, gerekçe ve elle kişi seçimi bulunur. Kapasiteye sığmayan işler ayrı **Sığmayan İşler** bölümünde yalnızca numara ve adla listelenir.
 
 ## 9. Sprint planı ve pano
 
@@ -262,7 +263,7 @@ Tamamlanmış (Done) her işten **aşama süreleri** çıkarılır (takvim saati
 **Varsayımlar (doğrulanmalı)**
 1. Müşteri **14 gün** dönmezse kayıt kapanır; kural dört müşteri durumuna da uygulanır.
 2. Hatırlatma günleri 7, 10 ve 14.
-3. Kapsamlı işte sıra `Customer Signature → Waiting For Power → analiste dönüş`.
+3. Kapsamlı işte sıra `Waiting For Power → Customer Signature → analiste dönüş`.
 4. Sprint başına geliştirici kapasitesi (Burak 20, Fatih 14 adam/gün) ve devam eden işlerin kalan efor oranları (0,3 ve 0,1).
 5. Kişilerin teknik becerileri ve izin/eğitim/toplantı günleri **uydurmadır**; gerçek ekiple değiştirilmeli (BR-11, BR-12).
 6. Analist kapasitesi Little Yasası ile hesaplanır; zamanın bir kısmında aşılabilir.

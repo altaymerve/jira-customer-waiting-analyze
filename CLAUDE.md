@@ -12,7 +12,7 @@ Sahte (sentetik) Jira verisiyle çalışan Türkçe bir analiz ve atama aracı: 
 | Test / tür / lint | `npm test` · `npm run typecheck` · `npm run lint` (üçü de temiz olmadan iş bitmiş sayılmaz) |
 | Ekran görüntüsü | `node scripts/screenshot.mjs sprint 1440 3000 koyu` (bkz. skill: `gorsel-inceleme`) |
 | Etkileşim testleri | `node scripts/dnd-test.mjs` (sürükle-bırak), `node scripts/panel-test.mjs` (yan panel, toast, pencereler), `node scripts/ayarlar-test.mjs` (Ayarlar, renk/tema kalıcılığı), `node scripts/atama-geri-al-test.mjs` (ortak atama deposu, geri alma, sıfırlama) |
-| Tıklayınca açılanı görmek | `node scripts/shot-click.mjs havuz "Neden Bu Kişi?"` |
+| Tıklayınca açılanı görmek | `node scripts/shot-click.mjs sprint "Liste"` |
 | Tarayıcı konsol hataları | `node scripts/console-errors.mjs ana sprint ekip` (Next'in "Issue" göstergesinin nedeni) |
 
 ## Yapı

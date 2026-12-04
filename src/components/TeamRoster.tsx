@@ -8,6 +8,7 @@ import {
 } from "@/lib/teamView";
 import { Avatar, Badge, EmptyState, FilterChip, Ring, TickMeter } from "./ui";
 import { SelectField } from "./ds/select";
+import { Icon } from "./Icon";
 import { AvailabilityStrip, SkillChips } from "./Why";
 import { Button } from "./ds/button";
 
@@ -29,7 +30,7 @@ function MemberCard({ m, i }: { m: TeamMember; i: number }) {
   const density = densityOf(ratio);
   const analyst = m.role === "Analist";
   return (
-    <li className="panel rise flex h-full flex-col p-5" style={{ ["--i" as string]: Math.min(i, 8) }}>
+    <li className="panel rise flex flex-col p-5" style={{ ["--i" as string]: Math.min(i, 8) }}>
       <div className="flex items-start gap-3.5">
         <Avatar name={m.name} size={52} />
         <div className="min-w-0 flex-1">
@@ -46,62 +47,62 @@ function MemberCard({ m, i }: { m: TeamMember; i: number }) {
         </span>
       </div>
 
-      <dl className="mt-4 grid grid-cols-[1fr_auto_auto] items-end gap-x-6 gap-y-2">
-        <div className="min-w-0">
-          <dt className="text-[12px] text-muted">Şu an üzerinde</dt>
-          <dd className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-[34px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-strong">{num(m.load)}</span>
-            <span className="text-[13px] text-muted">{m.unit}</span>
-          </dd>
-        </div>
-        <div className="text-center">
-          <dt className="mb-1.5 text-[12px] text-muted">Hız puanı</dt>
-          <dd className="flex justify-center"><SpeedRing score={m.speed} /></dd>
-        </div>
-        <div className="text-right">
-          <dt className="text-[12px] text-muted">Bitirdiği iş</dt>
-          <dd className="mt-1 text-[34px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-strong">{m.done}</dd>
-        </div>
-        <div className="col-span-3">
-          <TickMeter
-            capacity={m.capacity}
-            base={m.load}
-            label={`${m.name} yükü`}
-            valueText={`${num(m.load)} / ${num(m.capacity)} ${m.unit}`}
-          />
-        </div>
-      </dl>
+      <div className="mt-4">
+        <p className="text-[12px] text-muted">Şu an üzerinde</p>
+        <p className="mt-1 mb-2 flex items-baseline gap-1.5">
+          <span className="text-[34px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-strong">{num(m.load)}</span>
+          <span className="text-[13px] text-muted">{m.unit}</span>
+        </p>
+        <TickMeter capacity={m.capacity} base={m.load} label={`${m.name} yükü`} valueText={`${num(m.load)} / ${num(m.capacity)} ${m.unit}`} />
+      </div>
 
-      <p className="mt-3 text-[13px] leading-snug text-body">{loadSentence(m)}</p>
+      <details className="mt-3 border-t border-line pt-1">
+        <summary className="flex min-h-11 items-center justify-between gap-3 text-[13.5px] font-medium text-primary-ink">
+          <span>Ayrıntılar<span className="sr-only">: {m.name}</span></span>
+          <Icon name="chevron" size={16} className="chev t-brand text-muted" />
+        </summary>
 
-      <p className="mt-2 text-[12.5px] text-muted">
-        {m.medianLabel}:{" "}
-        <span className="font-medium text-strong">{m.medianHours === null ? "—" : dur(m.medianHours)}</span>
-        {" · "}her kutucuk 1 {analyst ? "iş" : "adam/gün"}
-      </p>
+        <p className="mt-1 text-[13px] leading-snug text-body">{loadSentence(m)}</p>
+        <p className="mt-2 text-[12.5px] text-muted">
+          {m.medianLabel}:{" "}
+          <span className="font-medium text-strong">{m.medianHours === null ? "—" : dur(m.medianHours)}</span>
+          {" · "}her kutucuk 1 {analyst ? "iş" : "adam/gün"}
+        </p>
 
-      <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Uzmanlık modülleri">
-        {m.modules.map((mod) => (
-          <li key={mod} className="rounded-full bg-sunken px-2.5 py-1 text-[12px] text-body">{mod}</li>
-        ))}
-      </ul>
+        <dl className="mt-3 flex flex-wrap items-end gap-x-8 gap-y-3">
+          <div className="text-center">
+            <dt className="mb-1.5 text-[12px] text-muted">Hız puanı</dt>
+            <dd className="flex justify-center"><SpeedRing score={m.speed} /></dd>
+          </div>
+          <div>
+            <dt className="text-[12px] text-muted">Bitirdiği iş</dt>
+            <dd className="mt-1 text-[28px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-strong">{m.done}</dd>
+          </div>
+        </dl>
 
-      {m.skills && m.skills.length > 0 && (
-        <div className="mt-3">
-          <h4 className="mb-1.5 text-small font-semibold text-strong">Teknik Beceriler</h4>
-          <SkillChips skills={m.skills} />
-        </div>
-      )}
+        <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Uzmanlık modülleri">
+          {m.modules.map((mod) => (
+            <li key={mod} className="rounded-full bg-sunken px-2.5 py-1 text-[12px] text-body">{mod}</li>
+          ))}
+        </ul>
 
-      {m.agenda && (
-        <div className="mt-3">
-          <h4 className="mb-1 text-small font-semibold text-strong">Müsaitlik</h4>
-          <p className="mb-1.5 text-small leading-snug text-muted">{m.availability}</p>
-          <AvailabilityStrip days={m.agenda} />
-        </div>
-      )}
+        {m.skills && m.skills.length > 0 && (
+          <div className="mt-3">
+            <h4 className="mb-1.5 text-small font-semibold text-strong">Teknik Beceriler</h4>
+            <SkillChips skills={m.skills} />
+          </div>
+        )}
 
-      <p className="mt-4 border-t border-line pt-3 text-[13px] leading-snug text-body">{m.duty}</p>
+        {m.agenda && (
+          <div className="mt-3">
+            <h4 className="mb-1 text-small font-semibold text-strong">Müsaitlik</h4>
+            <p className="mb-1.5 text-small leading-snug text-muted">{m.availability}</p>
+            <AvailabilityStrip days={m.agenda} />
+          </div>
+        )}
+
+        <p className="mt-4 border-t border-line pt-3 text-[13px] leading-snug text-body">{m.duty}</p>
+      </details>
     </li>
   );
 }
@@ -171,7 +172,7 @@ export function TeamRoster({ members, modules }: { members: TeamMember[]; module
       {shown.length === 0 ? (
         <EmptyState title="Bu Filtreye Uyan Kimse Yok">Aramayı ya da filtreleri değiştirip tekrar dene.</EmptyState>
       ) : (
-        <ul className="grid gap-4 md:grid-cols-2">
+        <ul className="grid items-start gap-4 md:grid-cols-2">
           {shown.map((m, i) => <MemberCard key={m.id} m={m} i={i} />)}
         </ul>
       )}

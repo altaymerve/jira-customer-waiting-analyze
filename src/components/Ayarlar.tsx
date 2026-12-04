@@ -1,12 +1,9 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { atamaSayisi, bosMu, geriAlinabilir } from "@/lib/atamaGecmisi";
 import { PALETTES } from "@/lib/palettes";
-import { cn } from "@/lib/utils";
 import { atamaEylemleri, useAtamalar } from "./AtamaDeposu";
-import { Icon } from "./Icon";
 import { Button } from "./ds/button";
 import { Dialog } from "./ds/dialog";
 import { Sheet } from "./ds/sheet";
@@ -146,34 +143,9 @@ function AyarlarGovde() {
 }
 
 /**
- * Kenar çubuğunun altındaki Ayarlar bölümü (geniş ekran). Varsayılan KAPALI: yalnızca profil satırı ve küçük bir ok görünür,
- * böylece kısa ekranda da Sahte Veri notu kaydırmadan görünür. Satıra tıklayınca Görünüm açılır.
+ * Sağ üstte, zilin yanındaki profil düğmesi (MA). Tıklayınca sağdan açılan panelde profil, Görünüm ve Atamalar durur.
+ * Geniş ekranda ve telefonda aynı düğme kullanılır.
  */
-export function Ayarlar() {
-  const [acik, setAcik] = useState(false);
-  return (
-    <section aria-label="Ayarlar" className="rounded-xl bg-surface">
-      <button
-        type="button"
-        aria-expanded={acik}
-        aria-controls="ayarlar-icerik"
-        onClick={() => setAcik((o) => !o)}
-        className="t-brand flex w-full items-center gap-2.5 rounded-xl p-3 text-left hover:bg-raised pointer-coarse:min-h-11"
-      >
-        <span className="sr-only">Ayarlar: </span>
-        <ProfilSatiri />
-        <ChevronDown aria-hidden className={cn("size-4 shrink-0 text-muted transition-transform", acik && "rotate-180")} strokeWidth={1.75} />
-      </button>
-      {acik && (
-        <div id="ayarlar-icerik" className="px-3 pb-3">
-          <AyarlarGovde />
-        </div>
-      )}
-    </section>
-  );
-}
-
-/** Telefonda (kenar çubuğu yok) üst çubuktaki Ayarlar düğmesi: aynı içeriği sağdan açılan panelde, açılır-kapanır olmadan gösterir (Görünüm ve Atamalar). */
 export function AyarlarDugmesi() {
   const [acik, setAcik] = useState(false);
   return (
@@ -182,14 +154,15 @@ export function AyarlarDugmesi() {
         type="button"
         onClick={() => setAcik(true)}
         aria-label="Ayarlar"
-        title="Ayarlar"
-        className="t-brand flex size-10 items-center justify-center rounded-full bg-surface text-body hover:bg-raised hover:text-strong pointer-coarse:size-11 lg:hidden"
+        aria-haspopup="dialog"
+        title={`Ayarlar: ${PROFIL.ad}`}
+        className="t-brand flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-raised pointer-coarse:size-11"
       >
-        <Icon name="settings" />
+        <Avatar name={PROFIL.ad} size={32} />
       </button>
       <Sheet open={acik} onOpenChange={setAcik} side="right" size="md" title="Ayarlar">
         <div className="space-y-4">
-          <div className="flex items-center gap-2.5" aria-label="Profil">
+          <div role="group" className="flex items-center gap-2.5" aria-label="Profil">
             <ProfilSatiri />
           </div>
           <AyarlarGovde />

@@ -3,6 +3,7 @@ import { adjustCapacity, capacityFactor } from "./calendar";
 import type { HistoryItem } from "./assign";
 import { analystLoads as countAnalystLoads, littleCapacity } from "./capacity";
 import { durationsByKey } from "./durations";
+import { scoreTickets } from "./jobScore";
 import { ANALYSTS, DEVELOPERS, generateDataset } from "./generate";
 import { DEVELOPER_REMAINING } from "./statuses";
 import { NOW_MS } from "./generate";
@@ -63,3 +64,10 @@ export const analystPool: Ticket[] = dataset.tickets.filter((t) => !t.analyst &&
 export const little = littleCapacity(dataset.tickets, dataset.nowMs, ANALYSTS.length);
 /** Atama sayfasındaki kaydırma çubuğunun varsayılanı: analist başına açık iş, 0,1 hassasiyetle. */
 export const ANALYST_DEFAULT_CAPACITY = Math.round(little.capacity * 10) / 10;
+
+/** BR-13: her talebin iş skoru (zorluk / büyüklük). Boş kapasite = geliştiricinin kapasitesi − devam eden işlerin kalanı. */
+export const jobScores = scoreTickets(
+  dataset.tickets,
+  durations,
+  developers.map((d) => Math.max(0, d.capacityDays - (developerLoads()[d.name] ?? 0))),
+);
