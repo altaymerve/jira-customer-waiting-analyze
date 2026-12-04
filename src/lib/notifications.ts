@@ -55,7 +55,7 @@ export function buildNotices({ reminders, analysts, plan, nowMs }: NoticeInput):
     out.push({
       id: "analist-dolu", tone: "warning", href: "/ekip",
       title: "Hiçbir Analist Yeni İş Alamıyor",
-      body: `Herkes rahat kapasitesinin üstünde. En erken boşalan ${first.name}, ${first.waitDays} gün sonra.`,
+      body: `Herkes rahat kapasitesinin üstünde. En erken boşalan ${first.name}, ${first.waitDays} gün sonra. Tarihler tahmindir.`,
     });
   }
 

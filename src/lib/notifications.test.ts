@@ -40,6 +40,7 @@ describe("bildirimler", () => {
     const w = buildNotices(all).find((x) => x.id === "analist-dolu")!;
     expect(w.body).toContain("B");
     expect(w.body).toContain("2 gün");
+    expect(w.body).toContain("Tarihler tahmindir");
   });
 
   it("kapasite uyarısı yalnızca iş kapasiteden fazlaysa çıkar", () => {

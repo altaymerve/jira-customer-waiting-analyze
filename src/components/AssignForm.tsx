@@ -9,11 +9,11 @@ import {
 import { capacityFactor, shiftWait } from "@/lib/calendar";
 import type { Durations } from "@/lib/durations";
 import { SKILL_SHARE_PCT, whyPerson } from "@/lib/explain";
-import { availabilityText, dur, num, pct, sentenceCase } from "@/lib/format";
+import { availabilityText, dur, fmtDate, num, pct, sentenceCase } from "@/lib/format";
 import { METRICS, similarJobStats, speedScore } from "@/lib/similarStats";
 import { CUSTOMERS, MODULES, PRIORITIES, type Customer, type ModuleName, type Person, type Priority } from "@/lib/types";
 import { Icon } from "./Icon";
-import { Avatar, BannerAlert, Badge, EmptyState, Panel, Ring, Segmented, TickMeter } from "./ui";
+import { Avatar, Badge, EmptyState, Panel, Ring, Segmented, TickMeter } from "./ui";
 import { SelectField } from "./ds/select";
 import { WhyPersonView } from "./Why";
 
@@ -81,6 +81,9 @@ export function AssignForm({
   const phrase = (r: { load: number; capacity: number; person: Person }) =>
     availabilityText(wait(r) + shift(r), nowMs) + (shift(r) > 0 ? " · izin ya da hafta sonu nedeniyle ertelendi" : "");
   const when = (r: { load: number; capacity: number; person: Person }) => sentenceCase(phrase(r));
+  // Tek satırlık bilgi için kısa tarih (tahmin)
+  const freeOn = (r: { load: number; capacity: number; person: Person }) =>
+    Number.isFinite(wait(r)) ? fmtDate(nowMs + (wait(r) + shift(r)) * 86_400_000) : "uygun tarih yok";
   const bestWhy = whyPerson(best, q, { nowMs });
   const allFull = ranked.every((r) => wait(r) > 0);
   const bestFit = allFull ? [...ranked].sort((a, b) => b.fit - a.fit)[0] : null;
@@ -227,17 +230,17 @@ export function AssignForm({
 
       <div aria-live="polite" className="space-y-4">
         {allFull && bestFit && earliest && (
-          <BannerAlert tone="warn" title="Herkes Dolu" i={1}>
-            <p>
-              Şu an hiçbir analist yeni iş alamıyor (rahatça taşıyabileceği {num(capacity)} iş).{" "}
-              <span className="font-medium text-strong">Uyumu en yüksek: {bestFit.person.name}</span>, {phrase(bestFit)}.{" "}
-              <span className="font-medium text-strong">En erken boşalan: {earliest.person.name}</span>, {phrase(earliest)}.
-              {bestFit.person.id === earliest.person.id
-                ? " İkisi aynı kişi: işi ona vermek hem uyumlu hem en hızlı çözüm."
-                : " Acil değilse uyumlu olanı bekleyin; acilse en erken boşalana verin."}
-            </p>
-            <p className="mt-1.5 text-[12px] text-muted">Tarihler tahmindir: analistlerin kapanış hızının sabit kalacağı varsayılır.</p>
-          </BannerAlert>
+          <p role="status" className="rounded-lg bg-surface px-4 py-3 text-[13.5px] leading-snug text-body">
+            Herkes dolu.{" "}
+            {bestFit.person.id === earliest.person.id ? (
+              <>İlk boşalan ve en uyumlu: <span className="font-semibold text-strong">{earliest.person.name}</span>, {freeOn(earliest)}.</>
+            ) : (
+              <>
+                İlk boşalan: <span className="font-semibold text-strong">{earliest.person.name}</span>, {freeOn(earliest)}. En uyumlu:{" "}
+                <span className="font-semibold text-strong">{bestFit.person.name}</span>, {freeOn(bestFit)}.
+              </>
+            )}
+          </p>
         )}
         <div className="panel rise relative overflow-hidden p-6" style={{ ["--i" as string]: 2 }}>
           <div aria-hidden className="pointer-events-none absolute -right-10 -top-10 size-48 rounded-full bg-primary-wash blur-2xl" />

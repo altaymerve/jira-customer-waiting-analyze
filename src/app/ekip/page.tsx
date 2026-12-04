@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
-import { Accent, Avatar, BannerAlert, Badge, EmptyState, Glossary, GroupMark, PageHead, Panel, StatTile, TickMeter } from "@/components/ui";
+import { Accent, Avatar, Badge, EmptyState, Glossary, GroupMark, PageHead, Panel, StatTile, TickMeter } from "@/components/ui";
 import { TeamCalendar } from "@/components/Why";
 import { agenda } from "@/lib/calendar";
 import { analystOverview, openAnalystTickets } from "@/lib/capacity";
@@ -20,7 +20,6 @@ export default function TeamPage() {
 
   const totalOpen = rows.reduce((s, r) => s + r.load, 0);
   const totalCap = cap * analysts.length;
-  const allFull = rows.every((r) => r.waitDays > 0);
   const earliest = rows[0];
 
   const plan = planSprint(sprintCandidates(tickets), developers, developerHistory, developerLoads());
@@ -65,21 +64,6 @@ export default function TeamPage() {
         />
       </div>
 
-      <div className="mb-5 grid gap-3">
-        {allFull && (
-          <BannerAlert tone="warn" title="Hiçbir Analist Yeni İş Alamıyor" i={5}>
-            Herkesin üzerinde, rahatça taşıyabileceğinden ({num(cap)} iş) fazla iş var. En erken boşalan {earliest.name}: {availabilityText(earliest.waitDays, nowMs)}.
-            Tarihler tahmindir: analistlerin kapanış hızının sabit kalacağı varsayılır.
-          </BannerAlert>
-        )}
-        {plan.diff > 0 && (
-          <BannerAlert tone="critical" title="Geliştirici Kapasitesi Yetmiyor" i={6}>
-            Geliştirmeye hazır işler, boş kapasiteden {num(plan.diff)} adam/gün fazla. Ayrıntı için{" "}
-            <Link href="/sprint" className="font-medium text-primary-ink underline underline-offset-2">Sprint Planı</Link>.
-          </BannerAlert>
-        )}
-      </div>
-
       <Panel
         i={6}
         title="Müsaitlik Takvimi"
@@ -93,6 +77,7 @@ export default function TeamPage() {
 
       <Panel
         i={7}
+        className="mt-5"
         title="Analistler"
         note={`Her kutucuk 1 iş. Kırmızı kutucuklar, kişinin rahatça taşıyabileceğinin (${num(cap)} iş) üstündeki işlerdir. Satıra tıklayınca işler açılır.`}
         padded={false}

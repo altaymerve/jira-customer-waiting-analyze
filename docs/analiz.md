@@ -162,7 +162,7 @@ Yeni iş için yer: `yük + 1 ≤ kapasite`. Değilse fazlalık, analistin kapan
 gün = ⌈(açık iş + 1 − kapasite) / λ⌉        # 0 = şimdi uygun
 ```
 
-Sayfa "Herkes Dolu" uyarısıyla **uyumu en yüksek** kişiyi ve **en erken boşalacak** kişiyi tarihleriyle gösterir. Hız sabit varsayıldığı için tarihler bir **tahmindir**.
+Sayfa "Herkes dolu" diye başlayan tek, nötr bir bilgi satırıyla **en erken boşalacak** ve **uyumu en yüksek** kişiyi tarihleriyle gösterir. Ekip Yükü ve Otomatik Atama sayfalarında uyarı kutusu yoktur; genel kapasite uyarıları zildeki bildirimlerdedir. Hız sabit varsayıldığı için tarihler bir **tahmindir**.
 
 ## 8. Otomatik atama (havuzdan atama)
 

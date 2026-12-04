@@ -1,6 +1,6 @@
 import { Icon } from "@/components/Icon";
 import { PoolAssign, type PoolRow } from "@/components/PoolAssign";
-import { Accent, BannerAlert, Mono, PageHead, StatTile } from "@/components/ui";
+import { Accent, Mono, PageHead, StatTile } from "@/components/ui";
 import { currentStatus, segments } from "@/lib/analytics";
 import { toQuery, type Ranked } from "@/lib/assign";
 import { autoAssignAnalysts } from "@/lib/autoassign";
@@ -78,13 +78,6 @@ export default function PoolPage() {
           delta={plan.diff > 0 ? `${num(plan.diff)} gün fazla` : undefined} tone="serious" foot="Sonraki sprinte kalır, kimseye atanmaz"
         />
       </div>
-
-      {plan.diff > 0 && (
-        <BannerAlert tone="warn" title="Geliştirici Havuzu Kapasiteyi Aşıyor" className="mb-5" i={4}>
-          Geliştirmeyi bekleyen işler boş kapasiteden {num(plan.diff)} adam/gün fazla. Otomatik atama yalnızca kapasiteye sığanları atar;
-          sığmayanlar için en uygun kişi önerilir.
-        </BannerAlert>
-      )}
 
       <PoolAssign
         groups={[

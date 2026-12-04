@@ -81,7 +81,7 @@ varsayılan **1,8 açık iş/analist**. Kapasite ortalama eş zamanlı iştir; o
 demektir. Atama Önerisi sayfasındaki çubukla değiştirilebilir, yenilenince varsayılana döner.
 
 **Herkes doluysa:** her analist için tahmini uygun tarih hesaplanır: `gün = ⌈(açık iş + 1 − kapasite) / λ⌉`.
-Sayfa "Herkes Dolu" uyarısıyla uyumu en yüksek kişiyi ve en erken boşalacak kişiyi tarihleriyle gösterir. Hız sabit
+Sayfa "Herkes dolu" diye başlayan tek bir bilgi satırıyla ilk boşalacak ve uyumu en yüksek kişiyi tarihleriyle gösterir. Hız sabit
 varsayıldığı için tarihler bir tahmindir. Puan formülü bundan etkilenmez.
 
 ### Atama puanı nasıl hesaplanır
