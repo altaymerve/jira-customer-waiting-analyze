@@ -1,5 +1,6 @@
+import { Icon } from "@/components/Icon";
 import { PoolAssign, type PoolRow } from "@/components/PoolAssign";
-import { Accent, BannerAlert, Mono, PageHead, Panel, StatTile } from "@/components/ui";
+import { Accent, BannerAlert, Mono, PageHead, StatTile } from "@/components/ui";
 import { currentStatus, segments } from "@/lib/analytics";
 import { toQuery, type Ranked } from "@/lib/assign";
 import { autoAssignAnalysts } from "@/lib/autoassign";
@@ -100,8 +101,13 @@ export default function PoolPage() {
         ]}
       />
 
-      <Panel i={8} className="mt-5" title="Gerçek Jira'da Nasıl Çalışır?" note="Uygulama Jira'ya bağlı değil; kural mantığı hazır, gönderimi Jira Automation yapar.">
-        <div className="grid gap-5 lg:grid-cols-2">
+      <details className="panel mt-5 px-5 py-1.5 sm:px-6">
+        <summary className="flex min-h-11 items-center justify-between gap-3 text-[14px] font-medium text-strong">
+          <span>Gerçek Jira’da Nasıl Çalışır?</span>
+          <Icon name="chevron" size={16} className="chev t-brand text-muted" />
+        </summary>
+        <p className="pb-3 pt-1 text-[13px] text-muted">Uygulama Jira’ya bağlı değil; kural mantığı hazır, gönderimi Jira Automation yapar.</p>
+        <div className="grid gap-5 pb-4 lg:grid-cols-2">
           <ol className="list-decimal space-y-2 pl-5 text-[14px] leading-relaxed text-body">
             <li>Kural tetikleyicisi: talep açıldığında ya da <Mono>Ready For Development</Mono> durumuna geçtiğinde.</li>
             <li>Koşul: işin atanan kişisi boş (havuzda).</li>
@@ -111,7 +117,7 @@ export default function PoolPage() {
           </ol>
           <pre className="panel-sunken whitespace-pre-wrap break-words p-4 font-mono text-[12.5px] leading-relaxed text-strong">{JQL}</pre>
         </div>
-      </Panel>
+      </details>
     </>
   );
 }

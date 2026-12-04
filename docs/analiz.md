@@ -194,7 +194,7 @@ Sayfa "Herkes Dolu" uyarısıyla **uyumu en yüksek** kişiyi ve **en erken boş
 project = MDM AND assignee IS EMPTY AND status IN ("Waiting for Support")   # analist havuzu
 ```
 
-**Havuz sayfası (Otomatik Atama).** Havuzdaki işler, seçilen kişi ve gerekçeyle listelenir; "Tümünü Otomatik Ata" kararları uygular, satırda kişi elle değiştirilebilir.
+**Havuz sayfası (Otomatik Atama).** Havuzdaki işler, seçilen kişi ve gerekçeyle listelenir; "Tümünü Otomatik Ata" kararları uygular. Kartta yalnızca numara, ad, öncelik, iş süresi ve önerilen kişi görünür; işe tıklayınca açılan **İş Detayı** panelinde kalan bilgiler, gerekçe ve elle kişi seçimi bulunur. Kapasiteye sığmayan işler ayrı **Sığmayan İşler** bölümünde yalnızca numara ve adla listelenir.
 
 ## 9. Sprint planı ve pano
 

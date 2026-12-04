@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Icon } from "./Icon";
 import { Avatar, Badge, EmptyState, Panel } from "./ui";
 import { Button } from "./ds/button";
@@ -46,12 +46,14 @@ interface Group {
  * sayfalar arası geçişte ve yenilemede kalır, Ayarlar'dan geri alınır. Jira'ya yazılmaz (gerçek Jira'da bunu Jira Automation yapar).
  */
 export function PoolAssign({ groups }: { groups: Group[] }) {
-  const [whyKey, setWhyKey] = useState<string | null>(null);
+  const [openKey, setOpenKey] = useState<string | null>(null);
   const durum = useAtamalar();
   // talep → atanan kişi (uygulanmış karar) ve talep → elle seçilen kişi (henüz uygulanmamış): ikisi de ortak depoda
   const done = durum.havuz;
   const pick = durum.secimler;
   const rows = groups.flatMap((g) => g.rows);
+  // Kapasiteye sığmayanlar ayrı bölümde, yalnızca numara ve ad ile listelenir
+  const unfit = rows.filter((r) => !r.auto);
 
   const chosen = (r: PoolRow) => pick[r.key] ?? r.auto;
   const assign = (r: PoolRow, who: string) => {
@@ -91,11 +93,12 @@ export function PoolAssign({ groups }: { groups: Group[] }) {
 
       {groups.map((g, gi) => {
         const todo = g.rows.filter((r) => !done[r.key] && chosen(r)).length;
+        const fits = g.rows.filter((r) => r.auto);
         return (
           <Panel
             key={g.id}
             i={gi + 2}
-            title={`${g.title} (${g.rows.length})`}
+            title={`${g.title} (${fits.length})`}
             note={g.note}
             padded={false}
             aside={
@@ -107,63 +110,28 @@ export function PoolAssign({ groups }: { groups: Group[] }) {
               )
             }
           >
-            {g.rows.length === 0 ? (
+            {fits.length === 0 ? (
               <div className="px-4 pb-4 sm:px-5">
                 <EmptyState icon="check" title="Havuz Boş">Atanmayı bekleyen iş yok.</EmptyState>
               </div>
             ) : (
               <ul className="mx-4 mb-4 grid items-start gap-2 rounded-xl bg-surface p-2 sm:mx-5 lg:grid-cols-2">
-                {g.rows.map((r) => {
+                {fits.map((r) => {
                   const who = chosen(r);
                   const final = done[r.key];
                   return (
-                    <li key={r.key} className="rounded-lg bg-overlay px-3.5 py-3 shadow-raised">
-                      <div className="grid grid-cols-[1fr_auto] items-start gap-x-4 gap-y-3">
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-x-2">
-                            <Link href={`/talep/${r.key}`} className="font-mono text-[12.5px] text-primary-ink underline-offset-2 hover:underline">
-                              {r.key}
-                            </Link>
-                            <span className="text-[12px] text-muted">{r.priority} · {r.effort} adam/gün · {r.waited} bekliyor</span>
-                          </div>
-                          <p className="mt-0.5 text-[14.5px] font-medium text-strong">{r.summary}</p>
-                          <p className="mt-0.5 text-[12.5px] text-muted">{r.meta}</p>
-                        </div>
-                        <div className="flex flex-col items-end gap-2">
-                          {final ? (
-                            <Badge tone="ok">Atandı: {final}</Badge>
-                          ) : who ? (
-                            <Badge tone="primary">Öneri: {who}</Badge>
-                          ) : (
-                            <Badge tone="serious">Kapasiteye Sığmadı</Badge>
-                          )}
-                        </div>
-                        <div className="col-span-2 flex flex-wrap items-center gap-3">
-                          {who ? <Avatar name={who} size={28} /> : <Avatar name={r.suggestion} size={28} />}
-                          <div className="flex items-center gap-2 text-[12.5px] text-muted">
-                            <span aria-hidden>Kişi</span>
-                            <SelectField
-                              compact hideLabel label={`${r.key} için kişi`} className="min-w-44"
-                              value={pick[r.key] ?? r.auto ?? ""} disabled={!!final}
-                              onChange={(v) => atamaEylemleri.secimYap(r.key, v)}
-                              options={[
-                                ...(!r.auto && !pick[r.key] ? [{ value: "", label: `Seçilmedi (öneri: ${r.suggestion})` }] : []),
-                                ...g.people.map((n) => ({ value: n, label: n + (n === r.auto ? " (otomatik)" : "") })),
-                              ]}
-                            />
-                          </div>
-                          {!final && who && (
-                            <Button variant="soft" size="sm" onClick={() => assign(r, who)} className="pointer-coarse:h-11">
-                              Ata
-                            </Button>
-                          )}
-                          <span className="text-[12.5px] tabular-nums text-muted">Puan {Math.round(r.score)}</span>
-                        </div>
+                    <li key={r.key} className="flex h-full flex-col gap-2 rounded-lg bg-overlay px-3.5 py-3 shadow-raised">
+                      <JobButton row={r} onOpen={setOpenKey}>
+                        <span className="text-[12px] text-muted">{r.priority} · {r.effort} adam/gün</span>
+                      </JobButton>
+                      <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
+                        {final ? <Badge tone="ok">Atandı: {final}</Badge> : <Badge tone="primary">Öneri: {who}</Badge>}
+                        {!final && who && (
+                          <Button variant="soft" size="sm" onClick={() => assign(r, who)} className="pointer-coarse:h-11">
+                            Ata
+                          </Button>
+                        )}
                       </div>
-                      <Button variant="ghost" size="sm" className="mt-2 -ml-2 text-primary-ink pointer-coarse:h-11" onClick={() => setWhyKey(r.key)}>
-                        <Icon name="chevron" size={14} />
-                        Neden Bu Kişi?
-                      </Button>
                     </li>
                   );
                 })}
@@ -173,23 +141,75 @@ export function PoolAssign({ groups }: { groups: Group[] }) {
         );
       })}
 
+      {unfit.length > 0 && (
+        <Panel
+          i={groups.length + 2}
+          title={`Sığmayan İşler (${unfit.length})`}
+          note="Kimsenin kalan kapasitesine sığmadı. Ayrıntı ve elle atama için işe tıkla."
+          padded={false}
+        >
+          <ul aria-label="Sığmayan işler" className="mx-4 mb-4 grid gap-2 rounded-xl bg-surface p-2 sm:mx-5 lg:grid-cols-2">
+            {unfit.map((r) => (
+              <li key={r.key} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-overlay px-3.5 py-2 shadow-raised">
+                <JobButton row={r} onOpen={setOpenKey} />
+                {done[r.key] && <Badge tone="ok">Atandı: {done[r.key]}</Badge>}
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+
       {(() => {
-        const row = rows.find((x) => x.key === whyKey);
-        if (!row) return <Sheet open={false} onOpenChange={() => setWhyKey(null)} title="" />;
+        const row = rows.find((x) => x.key === openKey);
+        if (!row) return <Sheet open={false} onOpenChange={() => setOpenKey(null)} title="" />;
+        const group = groups.find((g) => g.rows.includes(row))!;
+        const who = chosen(row);
+        const final = done[row.key];
         return (
           <Sheet
             open
             side="right"
             size="lg"
-            onOpenChange={(o) => { if (!o) setWhyKey(null); }}
-            title="Neden Bu Kişi?"
-            description={`${row.key} · önerilen kişi: ${row.suggestion}`}
+            onOpenChange={(o) => { if (!o) setOpenKey(null); }}
+            title="İş Detayı"
+            description={`${row.key} · ${row.auto ? "önerilen" : "kapasiteye sığmadı, en uygun"} kişi: ${row.suggestion}`}
           >
             <div className="space-y-5">
-              <p className="text-small font-medium text-strong">{row.summary}</p>
-              {row.why ? <WhyPersonView why={row.why} /> : <p className="text-small leading-snug text-body">{row.reason}</p>}
-              <section className="space-y-1.5">
-                <h4 className="text-small font-semibold text-strong">Karar</h4>
+              <div className="space-y-1">
+                <p className="text-small font-medium text-strong">{row.summary}</p>
+                <p className="text-small text-muted">{row.priority} · {row.effort} adam/gün · {row.waited} bekliyor</p>
+                <p className="text-small text-muted">{row.meta}</p>
+                <Link href={`/talep/${row.key}`} className="inline-flex min-h-8 items-center text-small font-medium text-primary-ink underline underline-offset-2 pointer-coarse:min-h-11">
+                  Talep Sayfasını Aç
+                </Link>
+              </div>
+              <section className="space-y-2">
+                <h4 className="text-small font-semibold text-strong">Atama</h4>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Avatar name={who ?? row.suggestion} size={28} />
+                  <SelectField
+                    compact hideLabel label={`${row.key} için kişi`} className="min-w-44"
+                    value={pick[row.key] ?? row.auto ?? ""} disabled={!!final}
+                    onChange={(v) => atamaEylemleri.secimYap(row.key, v)}
+                    options={[
+                      // Bu satır seçim yapıldıktan sonra da listede kalmalı: kalkarsa seçim kutusu değeri hemen sıfırlıyor
+                      ...(!row.auto ? [{ value: "", label: `Seçilmedi (öneri: ${row.suggestion})` }] : []),
+                      ...group.people.map((n) => ({ value: n, label: n + (n === row.auto ? " (otomatik)" : "") })),
+                    ]}
+                  />
+                  {final ? (
+                    <Badge tone="ok">Atandı: {final}</Badge>
+                  ) : (
+                    <Button variant="soft" size="sm" disabled={!who} onClick={() => who && assign(row, who)} className="pointer-coarse:h-11">
+                      Ata
+                    </Button>
+                  )}
+                  <span className="text-small tabular-nums text-muted">Puan {Math.round(row.score)}</span>
+                </div>
+              </section>
+              <section className="space-y-2">
+                <h4 className="text-small font-semibold text-strong">Neden Bu Kişi?</h4>
+                {row.why && <WhyPersonView why={row.why} />}
                 <p className="text-small leading-snug text-body">{row.reason}</p>
               </section>
               {row.alternatives.length > 0 && (
@@ -209,5 +229,26 @@ export function PoolAssign({ groups }: { groups: Group[] }) {
         );
       })()}
     </div>
+  );
+}
+
+/** İşin numarası ve adı: tıklayınca iş detayı paneli açılır. */
+function JobButton({ row, onOpen, children }: { row: PoolRow; onOpen: (key: string) => void; children?: ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(row.key)}
+      aria-haspopup="dialog"
+      className="t-brand group flex min-w-0 flex-1 items-center gap-2 rounded-md text-left pointer-coarse:min-h-11"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="flex flex-wrap items-baseline gap-x-2">
+          <span className="font-mono text-[12.5px] text-primary-ink">{row.key}</span>
+          {children}
+        </span>
+        <span className="block text-[14.5px] font-medium text-strong group-hover:underline">{row.summary}</span>
+      </span>
+      <Icon name="chevron" size={14} className="shrink-0 text-muted" />
+    </button>
   );
 }

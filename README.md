@@ -39,7 +39,7 @@ Bu araç, durum geçiş kayıtlarından her durumda geçen süreyi hesaplar ve d
 2. **Teknik beceri:** talepten çıkan konular (API, rapor, sayaç...) ile kişinin uzmanlık seviyesi eşleşir; uyumun %30'u buradan gelir.
 3. **Müsaitlik takvimi:** açık iş sayısına ek olarak önümüzdeki 10 iş gününde izin, toplantı ve eğitim günleri kapasiteyi düşürür; uygun tarih buna göre kayar.
 
-**Neden Bu Kişi?** yan paneli bunların kanıtını gösterir: hangi MDM işlerine neden benzediği, hangi becerilerin eşleştiği ve takvimdeki durumu. Genel Bakış'ta canlı bir örnek, Ekip Yükü'nde tüm ekibin müsaitlik takvimi, Ekip'te kişi başına beceriler vardır. Beceri ve takvim verisi sahtedir (yer tutucu).
+**Neden Bu Kişi?** bölümü (Otomatik Atama'da işe tıklayınca açılan İş Detayı panelinde) bunların kanıtını gösterir: hangi MDM işlerine neden benzediği, hangi becerilerin eşleştiği ve takvimdeki durumu. Genel Bakış'ta canlı bir örnek, Ekip Yükü'nde tüm ekibin müsaitlik takvimi, Ekip'te kişi başına beceriler vardır. Beceri ve takvim verisi sahtedir (yer tutucu).
 
 **Ekran dili:** Ekranda jargon yerine sade Türkçe kullanılır (şu an üzerinde, rahatça taşıyabileceği, adam/gün, doluluk, tipik). Her sayfada açılır “Bu Sayfadaki Terimler” kutusu vardır; tanımlar `src/lib/glossary.ts` içindedir, teknik karşılıkları `docs/analiz.md` §18'dedir.
 

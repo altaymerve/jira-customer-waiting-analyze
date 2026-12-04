@@ -166,6 +166,31 @@ await go("/sprint"); await hazir();
 check("F. geçersiz şerit/sütun ve bilinmeyen talep yok sayılıyor", (await ev(`window.__where('MDM-1226')`)).endsWith("BACKLOG") && (await ev(`document.body.innerText`)).length > 500);
 await ev(`localStorage.removeItem('talep-akis-atamalar-v1')`);
 
+// ===== H. Sığmayan İşler: satırda yalnızca numara ve ad; tıklayınca detay, oradan elle atama =====
+await go("/havuz"); await hazir();
+const sig = JSON.parse(await ev(`JSON.stringify(Array.from(document.querySelectorAll('ul[aria-label="Sığmayan işler"] li')).map((l) => l.innerText.trim().split('\\n').map((x) => x.trim()).filter(Boolean)))`));
+check("H. Sığmayan İşler: 11 satır, her birinde yalnızca numara ve ad", sig.length === 11 && sig.every((x) => x.length === 2 && /^MDM-[0-9]+$/.test(x[0])), JSON.stringify(sig[0]));
+await ev(`document.querySelector('ul[aria-label="Sığmayan işler"] li button').click()`); await sleep(900);
+const det = await ev(`document.querySelector('dialog[open]')?.innerText ?? ''`);
+check("H. tıklayınca iş detayı açılıyor", det.includes("İş Detayı") && det.includes(sig[0][0]) && det.includes("Neden Bu Kişi?") && det.includes("Talep Sayfasını Aç"));
+check("H. kişi seçilmeden 'Ata' pasif", await ev(`window.__btn('Ata', document.querySelector('dialog[open]'))?.disabled`) === true);
+// Seçim kutusu gerçek fare olaylarıyla denenir: açılan liste panelin ÖNÜNDE ve tıklanabilir olmalı
+const tikla = async (ifade) => {
+  const k = JSON.parse(await ev(`(() => { const e = ${ifade}; if (!e) return 'null'; const r = e.getBoundingClientRect(); return JSON.stringify({ x: r.x + r.width / 2, y: r.y + r.height / 2 }); })()`));
+  if (!k) return false;
+  await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: k.x - 6, y: k.y }); await sleep(120);
+  await send("Input.dispatchMouseEvent", { type: "mouseMoved", ...k }); await sleep(350);
+  await send("Input.dispatchMouseEvent", { type: "mousePressed", ...k, button: "left", buttons: 1, clickCount: 1 }); await sleep(120);
+  await send("Input.dispatchMouseEvent", { type: "mouseReleased", ...k, button: "left", buttons: 0, clickCount: 1 });
+  return true;
+};
+await tikla(`document.querySelector('dialog[open] [role=combobox]')`); await sleep(600);
+await tikla(`Array.from(document.querySelectorAll('dialog[open] [role=option]')).find((o) => o.textContent.includes('Fatih'))`); await sleep(600);
+await ev(`window.__btn('Ata', document.querySelector('dialog[open]')).click()`); await sleep(600);
+const dH = await depo();
+check("H. detaydan elle atama kaydedildi", await ev(`window.__atandi()`) === 1 && dH?.havuz?.[sig[0][0]] === "Fatih M.", JSON.stringify(dH?.havuz));
+await ev(`localStorage.removeItem('talep-akis-atamalar-v1')`);
+
 // ===== G. Telefon: Ayarlar panelinde Atamalar =====
 await go("/havuz", 390, 844, true); await hazir();
 await ev(`window.__btn('Ata').click()`); await sleep(500);
